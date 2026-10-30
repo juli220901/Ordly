@@ -131,7 +131,7 @@ private struct FavoritesBar: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 if favorites.isEmpty {
-                    Text("Favoriten legst du in den Einstellungen bei den Kategorien fest.")
+                    Text("Favoriten legst du unter Einstellungen → Favoritenleiste fest.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

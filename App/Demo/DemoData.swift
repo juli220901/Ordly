@@ -11,6 +11,8 @@ enum DemoScene: String {
     case settings
     /// Einstellungen → Kategorien
     case kategorien
+    /// Einstellungen → Favoritenleiste
+    case favoriten
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -22,14 +24,22 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .onboarding, .editor, .settings, .kategorien: []
+        case .onboarding, .editor, .settings, .kategorien, .favoriten: []
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
         }
     }
 
     var showsSettings: Bool {
-        self == .settings || self == .kategorien
+        !settingsPath.isEmpty || self == .settings
+    }
+
+    var settingsPath: [SettingsRoute] {
+        switch self {
+        case .kategorien: [.categories]
+        case .favoriten: [.favorites]
+        default: []
+        }
     }
 }
 

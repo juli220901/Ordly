@@ -68,6 +68,12 @@ struct CategoryConfigurationTests {
         #expect(configuration.favorites.map(\.id) == ["einkauf"])
     }
 
+    @Test func reorderFavorites() {
+        var configuration = CategoryConfiguration(favoriteIDs: ["einkauf", "todo", "filme"])
+        configuration.reorderFavorites(["filme", "gibtsnicht", "einkauf"])
+        #expect(configuration.favoriteIDs == ["filme", "einkauf", "todo"])
+    }
+
     @Test func examplesAreCappedDedupedAndShortened() {
         var configuration = CategoryConfiguration()
         for index in 0..<(CategoryConfiguration.maxExamples + 5) {

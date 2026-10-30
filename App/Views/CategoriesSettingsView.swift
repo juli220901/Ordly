@@ -114,7 +114,7 @@ struct CategoryOptionsView: View {
             Section {
                 Toggle("In der Favoritenleiste", isOn: favoriteBinding)
             } footer: {
-                Text("Die Favoritenleiste schaltest du unter Einstellungen → Funktionen ein.")
+                Text("Reihenfolge und alle Favoriten auf einen Blick: Einstellungen → Favoritenleiste.")
             }
 
             if isCustom {
@@ -267,5 +267,70 @@ struct CustomCategoryForm: View {
             store.configuration.addCustomCategory(name: trimmedName, symbol: symbol, hint: trimmedHint)
         }
         dismiss()
+    }
+}
+
+/// Favoriten für die Leiste über der Tastatur auswählen und sortieren.
+struct FavoritesSettingsView: View {
+    @Environment(CategoryStore.self) private var store
+    @AppStorage(AppFeature.favoritesBar.settingsKey)
+    private var showsFavoritesBar = AppFeature.favoritesBar.isEnabledByDefault
+
+    var body: some View {
+        let favorites = store.configuration.favorites
+        let others = store.configuration.activeCategories.filter { !store.configuration.isFavorite($0.id) }
+
+        List {
+            Section {
+                Toggle("Favoritenleiste anzeigen", isOn: $showsFavoritesBar)
+            }
+
+            Section {
+                ForEach(favorites) { category in
+                    Label(category.name, systemImage: category.symbol)
+                }
+                .onMove { source, destination in
+                    var ids = favorites.map(\.id)
+                    ids.move(fromOffsets: source, toOffset: destination)
+                    store.configuration.reorderFavorites(ids)
+                }
+                .onDelete { offsets in
+                    for index in offsets {
+                        store.configuration.setFavorite(false, for: favorites[index].id)
+                    }
+                }
+            } header: {
+                Text("In der Leiste")
+            } footer: {
+                Text(favorites.isEmpty
+                     ? "Noch keine Favoriten. Füge unten Kategorien hinzu."
+                     : "Zum Sortieren „Bearbeiten“ tippen und an den Griffen ziehen. Zum Entfernen nach links wischen.")
+            }
+
+            if !others.isEmpty {
+                Section("Hinzufügen") {
+                    ForEach(others) { category in
+                        Button {
+                            withAnimation {
+                                store.configuration.setFavorite(true, for: category.id)
+                            }
+                        } label: {
+                            HStack {
+                                Label(category.name, systemImage: category.symbol)
+                                Spacer()
+                                Image(systemName: "plus.circle.fill")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Favoritenleiste")
+        .toolbar {
+            EditButton()
+        }
     }
 }

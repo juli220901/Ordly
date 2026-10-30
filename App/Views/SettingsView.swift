@@ -3,6 +3,7 @@ import SwiftUI
 
 enum SettingsRoute: Hashable {
     case categories
+    case favorites
 }
 
 struct SettingsView: View {
@@ -10,7 +11,7 @@ struct SettingsView: View {
     @Environment(SortingCoordinator.self) private var coordinator
     @Environment(CategoryStore.self) private var store
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
-    @State private var path: [SettingsRoute] = DemoScene.current == .kategorien ? [.categories] : []
+    @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -28,8 +29,11 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.categories) {
                         LabeledContent("Kategorien", value: "\(store.configuration.activeCategories.count)")
                     }
+                    NavigationLink(value: SettingsRoute.favorites) {
+                        LabeledContent("Favoritenleiste", value: "\(store.configuration.favorites.count)")
+                    }
                 } footer: {
-                    Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und Favoriten.")
+                    Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und die Favoriten für die Leiste über der Tastatur.")
                 }
 
                 Section {
@@ -51,8 +55,11 @@ struct SettingsView: View {
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: SettingsRoute.self) { _ in
-                CategoriesSettingsView()
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .categories: CategoriesSettingsView()
+                case .favorites: FavoritesSettingsView()
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

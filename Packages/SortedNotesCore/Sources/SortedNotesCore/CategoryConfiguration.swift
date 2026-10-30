@@ -127,6 +127,13 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    /// Legt die Reihenfolge der Favoriten fest. Unbekannte IDs werden ignoriert,
+    /// nicht genannte Favoriten bleiben in ihrer Reihenfolge dahinter.
+    public mutating func reorderFavorites(_ orderedIDs: [String]) {
+        let ordered = orderedIDs.filter(favoriteIDs.contains)
+        favoriteIDs = ordered + favoriteIDs.filter { !ordered.contains($0) }
+    }
+
     /// Legt eine eigene Kategorie an und wählt sie direkt aus.
     @discardableResult
     public mutating func addCustomCategory(name: String, symbol: String, hint: String) -> NoteCategory {
