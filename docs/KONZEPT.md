@@ -70,14 +70,14 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 - [x] F4 Eigene Kategorien
 - [x] F1 Einstellungen pro Kategorie, Ankreuzlisten
 - [x] F9 Auf das Nötigste kürzen (pro Kategorie, zusammen mit F1)
-- [ ] I1 Notizen mit mehreren Themen aufteilen
+- [x] I1 Notizen mit mehreren Themen aufteilen
 - [x] I2 Lernen aus Korrekturen
 - [x] I4 Suche
-- [ ] I5 Rückgängig
+- [x] I5 Papierkorb (Wiederherstellen statt Rückgängig)
 
 ### Version 3 – Mehr KI
 
-- [ ] F2 Textbearbeitung pro Kategorie (korrigieren, ausformulieren)
+- [x] F2 Textbearbeitung pro Kategorie (korrigieren, ausformulieren)
 - [ ] F5 Live-Klassifikation mit Rückfrage bei Unsicherheit
 - [ ] F8 Bilder in Notizen (mit Texterkennung fürs Sortieren)
 

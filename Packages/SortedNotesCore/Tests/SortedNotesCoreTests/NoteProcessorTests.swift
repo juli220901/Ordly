@@ -35,46 +35,89 @@ private struct StubShortener: NoteShortener {
     }
 }
 
+private struct StubRewriter: NoteRewriter {
+    let result: Result<String, any Error>
+
+    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+        try result.get()
+    }
+}
+
 private struct SomeError: Error {}
+
+private func makeProcessor(
+    shortener: Result<[String], any Error> = .failure(SomeError()),
+    rewriter: Result<String, any Error> = .failure(SomeError())
+) -> NoteProcessor {
+    NoteProcessor(shortener: StubShortener(result: shortener), rewriter: StubRewriter(result: rewriter))
+}
 
 struct NoteProcessorTests {
     let shopping = CategoryCatalog.category(withID: "einkauf")!
     let sentence = "Ich muss noch Milch und zwei Packungen Eier kaufen"
 
     @Test func shortenedChecklistUsesModelEntries() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .success(["Milch", " 2 Packungen Eier ", ""])))
+        let processor = makeProcessor(shortener: .success(["Milch", " 2 Packungen Eier ", ""]))
         let result = await processor.process(sentence, in: shopping, options: .init(display: .checklist, textProcessing: .shortened))
-        #expect(result == ProcessedNote(text: sentence, items: ["Milch", "2 Packungen Eier"]))
+        #expect(result == ProcessedNote(text: "Milch\n2 Packungen Eier", items: ["Milch", "2 Packungen Eier"]))
     }
 
     @Test func shortenedTextReplacesTheText() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .success(["Dune Teil 3"])))
+        let processor = makeProcessor(shortener: .success(["Dune Teil 3"]))
         let result = await processor.process("Unbedingt Dune Teil 3 schauen", in: shopping, options: .init(textProcessing: .shortened))
         #expect(result == ProcessedNote(text: "Dune Teil 3", items: []))
     }
 
     @Test func originalChecklistSplitsWithoutModel() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .failure(SomeError())))
+        let processor = makeProcessor(shortener: .failure(SomeError()))
         let result = await processor.process("Milch, Eier", in: shopping, options: .init(display: .checklist))
         #expect(result == ProcessedNote(text: "Milch, Eier", items: ["Milch", "Eier"]))
     }
 
     @Test func modelErrorFallsBackToSplitting() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .failure(SomeError())))
+        let processor = makeProcessor(shortener: .failure(SomeError()))
         let result = await processor.process("Milch, Eier", in: shopping, options: .init(display: .checklist, textProcessing: .shortened))
         #expect(result?.items == ["Milch", "Eier"])
     }
 
     @Test func unavailableModelMeansLater() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .failure(ClassificationError.temporarilyUnavailable)))
+        let processor = makeProcessor(shortener: .failure(ClassificationError.temporarilyUnavailable))
         let result = await processor.process(sentence, in: shopping, options: .init(textProcessing: .shortened))
         #expect(result == nil)
     }
 
     @Test func plainOptionsKeepTheNote() async {
-        let processor = NoteProcessor(shortener: StubShortener(result: .success(["egal"])))
+        let processor = makeProcessor(shortener: .success(["egal"]))
         let result = await processor.process("  Ein Gedanke \n", in: shopping, options: .init())
         #expect(result == ProcessedNote(text: "Ein Gedanke", items: []))
+    }
+
+    @Test func correctedTextReplacesTextAndFeedsTheChecklist() async {
+        let result = await makeProcessor(rewriter: .success(" Milch, Eier \n")).process(
+            "milch, eir", in: shopping, options: .init(display: .checklist, textProcessing: .corrected)
+        )
+        #expect(result == ProcessedNote(text: "Milch, Eier", items: ["Milch", "Eier"]))
+    }
+
+    @Test func rewriteErrorsKeepTheOriginalUnlessRetryable() async {
+        let failed = await makeProcessor(rewriter: .failure(SomeError()))
+            .process("ein gedanke", in: shopping, options: .init(textProcessing: .polished))
+        #expect(failed == ProcessedNote(text: "ein gedanke", items: []))
+
+        let empty = await makeProcessor(rewriter: .success("  "))
+            .process("ein gedanke", in: shopping, options: .init(textProcessing: .corrected))
+        #expect(empty?.text == "ein gedanke")
+
+        let later = await makeProcessor(rewriter: .failure(ClassificationError.temporarilyUnavailable))
+            .process("ein gedanke", in: shopping, options: .init(textProcessing: .polished))
+        #expect(later == nil)
+    }
+
+    @Test func rewritePromptsDiffer() {
+        let corrected = RewritePrompt(note: "test", style: .corrected, category: shopping)
+        let polished = RewritePrompt(note: "test", style: .polished, category: shopping)
+        #expect(corrected.instructions != polished.instructions)
+        #expect(corrected.text.contains("test") && corrected.text.contains("Einkaufsliste"))
     }
 
     @Test func shorteningPromptContainsCategoryAndNote() {

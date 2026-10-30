@@ -4,6 +4,7 @@ enum Route: Hashable {
     case categories
     /// `nil` steht für „Noch nicht sortiert“.
     case category(String?)
+    case trash
 }
 
 struct RootView: View {

@@ -13,6 +13,7 @@ enum DemoScene: String {
     case kategorien
     /// Einstellungen → Favoritenleiste
     case favoriten
+    case papierkorb
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -25,6 +26,7 @@ enum DemoScene: String {
     var initialPath: [Route] {
         switch self {
         case .onboarding, .editor, .settings, .kategorien, .favoriten: []
+        case .papierkorb: [.categories, .trash]
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
         }
@@ -84,6 +86,9 @@ enum DemoData {
             ("Interessante Wolkenform heute gesehen", "sonstiges", 150_000),
             ("Lea mag Bouldern", nil, 60),
         ]
+        let trashed = Note(text: "Alter Einkaufszettel vom Wochenende", createdAt: now - 900_000, categoryID: "sonstiges", needsProcessing: false)
+        trashed.deletedAt = now - 86_400
+        context.insert(trashed)
         for (text, categoryID, age) in notes {
             let note = Note(text: text, createdAt: now - age, categoryID: categoryID, needsProcessing: false)
             context.insert(note)
@@ -106,9 +111,18 @@ struct DemoClassifier: NoteClassifier {
     }
 }
 
-/// Zerlegt im Demo-Modus nur nach Zeilen und Kommas, ohne Sprachmodell.
-struct DemoShortener: NoteShortener {
+/// Ersetzt im Demo-Modus das Sprachmodell: zerlegt nur nach Zeilen und Kommas,
+/// teilt nicht auf und lässt den Text unverändert.
+struct DemoTextModel: NoteShortener, NoteRewriter, NoteSplitter {
     func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
         NoteItemSplitter.items(from: note)
+    }
+
+    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+        note
+    }
+
+    func segments(of note: String) async throws -> [String] {
+        [note]
     }
 }

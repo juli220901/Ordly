@@ -3,15 +3,19 @@ import SortedNotesCore
 import SwiftData
 import UIKit
 
-/// Speichert neue Notizen, sortiert unsortierte ein und bereitet sie danach je
-/// nach Kategorie auf (kürzen, in Listeneinträge zerlegen).
+/// Speichert neue Notizen, sortiert unsortierte ein (und teilt sie bei mehreren
+/// Themen auf) und bereitet sie danach je nach Kategorie auf. Verwaltet auch den
+/// Papierkorb.
 @MainActor
 @Observable
 final class SortingCoordinator {
     struct SortResult: Equatable {
         let id = UUID()
-        let category: NoteCategory
+        /// Mehrere Kategorien, wenn die Notiz aufgeteilt wurde.
+        let categories: [NoteCategory]
     }
+
+    static let trashRetention: TimeInterval = 30 * 24 * 60 * 60
 
     private(set) var isSorting = false
     /// Zuletzt einsortierte Notiz, für die kurze Rückmeldung im Editor.
@@ -19,6 +23,7 @@ final class SortingCoordinator {
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let sorter: NoteSorter
+    @ObservationIgnored private let splitter: any NoteSplitter
     @ObservationIgnored private let processor: NoteProcessor
     @ObservationIgnored private let categories: CategoryStore
     @ObservationIgnored private let status: @MainActor () -> String?
@@ -27,12 +32,14 @@ final class SortingCoordinator {
     init(
         context: ModelContext,
         sorter: NoteSorter,
+        splitter: any NoteSplitter,
         processor: NoteProcessor,
         categories: CategoryStore,
         status: @escaping @MainActor () -> String?
     ) {
         self.context = context
         self.sorter = sorter
+        self.splitter = splitter
         self.processor = processor
         self.categories = categories
         self.status = status
@@ -55,7 +62,7 @@ final class SortingCoordinator {
             note.isManuallyAssigned = true
             categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
             if let category = categories.configuration.category(withID: categoryID) {
-                lastResult = SortResult(category: category)
+                lastResult = SortResult(categories: [category])
             }
         }
         context.insert(note)
@@ -74,6 +81,44 @@ final class SortingCoordinator {
         try? context.save()
         sortPending()
     }
+
+    // MARK: Papierkorb
+
+    /// Legt die Notiz in den Papierkorb oder löscht sie endgültig, wenn er ausgeschaltet ist.
+    func delete(_ note: Note) {
+        if AppFeature.trash.isEnabled {
+            note.deletedAt = .now
+        } else {
+            context.delete(note)
+        }
+        try? context.save()
+    }
+
+    func restore(_ note: Note) {
+        note.deletedAt = nil
+        try? context.save()
+    }
+
+    func deletePermanently(_ notes: [Note]) {
+        for note in notes {
+            context.delete(note)
+        }
+        try? context.save()
+    }
+
+    /// Löscht Notizen, die länger als 30 Tage im Papierkorb liegen.
+    func purgeTrash() {
+        let cutoff = Date.now.addingTimeInterval(-Self.trashRetention)
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt != nil })
+        let expired = ((try? context.fetch(descriptor)) ?? []).filter { note in
+            note.deletedAt.map { $0 < cutoff } ?? false
+        }
+        if !expired.isEmpty {
+            deletePermanently(expired)
+        }
+    }
+
+    // MARK: Sortieren
 
     /// Startet Sortieren und Aufbereiten, falls es nicht schon läuft.
     func sortPending() {
@@ -123,7 +168,7 @@ final class SortingCoordinator {
     private func pendingNotes() -> [Note] {
         guard AppFeature.automaticSorting.isEnabled else { return [] }
         let descriptor = FetchDescriptor<Note>(
-            predicate: #Predicate { $0.categoryID == nil },
+            predicate: #Predicate { $0.categoryID == nil && $0.deletedAt == nil },
             sortBy: [SortDescriptor(\.createdAt)]
         )
         return (try? context.fetch(descriptor)) ?? []
@@ -131,7 +176,7 @@ final class SortingCoordinator {
 
     private func unprocessedNotes() -> [Note] {
         let descriptor = FetchDescriptor<Note>(
-            predicate: #Predicate { $0.needsProcessing && $0.categoryID != nil },
+            predicate: #Predicate { $0.needsProcessing && $0.categoryID != nil && $0.deletedAt == nil },
             sortBy: [SortDescriptor(\.createdAt)]
         )
         return (try? context.fetch(descriptor)) ?? []
@@ -142,20 +187,33 @@ final class SortingCoordinator {
         let configuration = categories.configuration
         let candidates = configuration.activeCategories
         let examples = configuration.examples(for: candidates)
+        let splitter = AppFeature.splitNotes.isEnabled ? splitter : nil
 
         for note in notes {
             guard !Task.isCancelled else { return false }
-            guard let categoryID = await sorter.categoryID(for: note.text, among: candidates, examples: examples) else {
+            guard let assignments = await sorter.assignments(
+                for: note.text, among: candidates, examples: examples, splitter: splitter
+            ), let first = assignments.first else {
                 return false
             }
             // Notiz könnte während des Sortierens gelöscht oder von Hand zugeordnet worden sein.
-            guard isAlive(note), note.categoryID == nil else { continue }
+            guard isAlive(note), note.categoryID == nil, note.deletedAt == nil else { continue }
 
-            note.categoryID = categoryID
+            // Bei mehreren Themen behält die Notiz den ersten Teil, für die übrigen
+            // entstehen neue Notizen mit demselben Zeitpunkt.
+            if assignments.count > 1 {
+                note.text = first.text
+                for assignment in assignments.dropFirst() {
+                    context.insert(Note(text: assignment.text, createdAt: note.createdAt, categoryID: assignment.categoryID))
+                }
+            }
+            note.categoryID = first.categoryID
             note.sortedAt = .now
             try? context.save()
-            if let category = configuration.category(withID: categoryID) {
-                lastResult = SortResult(category: category)
+
+            let sortedInto = assignments.compactMap { configuration.category(withID: $0.categoryID) }
+            if !sortedInto.isEmpty {
+                lastResult = SortResult(categories: sortedInto)
             }
         }
         return true

@@ -62,6 +62,7 @@ struct MainView: View {
                     switch route {
                     case .categories: CategoriesView()
                     case .category(let id): CategoryDetailView(categoryID: id)
+                    case .trash: TrashView()
                     }
                 }
         }
@@ -81,6 +82,7 @@ struct MainView: View {
             }
         }
         .task {
+            coordinator.purgeTrash()
             coordinator.sortPending()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -164,8 +166,15 @@ private struct SortingToast: View {
 
     var body: some View {
         Group {
-            if let result {
-                Label("Einsortiert in \(result.category.name)", systemImage: result.category.symbol)
+            if let result, let first = result.categories.first {
+                if result.categories.count == 1 {
+                    Label("Einsortiert in \(first.name)", systemImage: first.symbol)
+                } else {
+                    Label(
+                        "Aufgeteilt: \(result.categories.map(\.name).joined(separator: ", "))",
+                        systemImage: "scissors"
+                    )
+                }
             } else if isSorting {
                 HStack(spacing: 8) {
                     ProgressView()

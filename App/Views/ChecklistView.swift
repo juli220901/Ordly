@@ -12,7 +12,10 @@ struct ChecklistView: View {
     init(categoryID: String, symbol: String) {
         self.categoryID = categoryID
         self.symbol = symbol
-        _notes = Query(filter: #Predicate<Note> { $0.categoryID == categoryID }, sort: \Note.createdAt)
+        _notes = Query(
+            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil },
+            sort: \Note.createdAt
+        )
     }
 
     var body: some View {

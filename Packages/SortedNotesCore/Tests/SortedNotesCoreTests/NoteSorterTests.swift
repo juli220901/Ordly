@@ -75,3 +75,76 @@ struct NoteSorterTests {
         #expect(await sorter.categoryID(for: "Milch", among: categories) == "sonstiges")
     }
 }
+
+private struct StubSplitter: NoteSplitter {
+    let result: Result<[String], any Error>
+
+    func segments(of note: String) async throws -> [String] {
+        try result.get()
+    }
+}
+
+/// Ordnet anhand von Stichwörtern zu, um das Aufteilen ohne Modell zu testen.
+private struct KeywordClassifier: NoteClassifier {
+    func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+        if note.contains("Milch") || note.contains("Eier") { return "einkauf" }
+        if note.contains("Dune") { return "filme" }
+        return "sonstiges"
+    }
+}
+
+struct NoteSplittingTests {
+    let categories = CategoryConfiguration(selectedIDs: ["einkauf", "filme"]).activeCategories
+    let sorter = NoteSorter(classifier: KeywordClassifier())
+    let note = "Milch und Eier kaufen, außerdem Dune 3 anschauen"
+
+    @Test func splitsIntoCategories() async {
+        let splitter = StubSplitter(result: .success(["Milch und Eier kaufen", "außerdem Dune 3 anschauen"]))
+        let result = await sorter.assignments(for: note, among: categories, splitter: splitter)
+        #expect(result == [
+            Assignment(text: "Milch und Eier kaufen", categoryID: "einkauf"),
+            Assignment(text: "außerdem Dune 3 anschauen", categoryID: "filme"),
+        ])
+    }
+
+    @Test func segmentsOfTheSameCategoryKeepTheOriginalNote() async {
+        let shopping = "Milch und Eier kaufen heute Abend"
+        let splitter = StubSplitter(result: .success(["Milch und", "Eier kaufen heute Abend"]))
+        #expect(await sorter.assignments(for: shopping, among: categories, splitter: splitter)
+                == [Assignment(text: shopping, categoryID: "einkauf")])
+    }
+
+    @Test func groupsSegmentsByCategory() async {
+        let splitter = StubSplitter(result: .success(["Milch kaufen", "Dune 3 anschauen", "Eier kaufen"]))
+        let result = await sorter.assignments(for: "Milch kaufen, Dune 3 anschauen, Eier kaufen", among: categories, splitter: splitter)
+        #expect(result == [
+            Assignment(text: "Milch kaufen\nEier kaufen", categoryID: "einkauf"),
+            Assignment(text: "Dune 3 anschauen", categoryID: "filme"),
+        ])
+    }
+
+    @Test func losingContentPreventsSplitting() async {
+        let splitter = StubSplitter(result: .success(["Milch", "Dune"]))
+        let result = await sorter.assignments(for: note, among: categories, splitter: splitter)
+        #expect(result?.count == 1)
+        #expect(result?.first?.text == note)
+    }
+
+    @Test func noSplitterOrShortNoteOrErrorClassifiesWhole() async {
+        #expect(await sorter.assignments(for: note, among: categories, splitter: nil)?.count == 1)
+
+        let failing = StubSplitter(result: .failure(ClassificationError.temporarilyUnavailable))
+        #expect(await sorter.assignments(for: "Milch und Dune", among: categories, splitter: failing)
+                == [Assignment(text: "Milch und Dune", categoryID: "einkauf")])
+
+        #expect(await sorter.assignments(for: note, among: categories, splitter: failing) == nil)
+
+        struct Broken: Error {}
+        let broken = StubSplitter(result: .failure(Broken()))
+        #expect(await sorter.assignments(for: note, among: categories, splitter: broken)?.count == 1)
+    }
+
+    @Test func splitPromptContainsTheNote() {
+        #expect(SplitPrompt(note: note).text.contains(note))
+    }
+}

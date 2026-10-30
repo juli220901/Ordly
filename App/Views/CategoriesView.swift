@@ -6,7 +6,10 @@ struct CategoriesView: View {
     @Environment(SortingCoordinator.self) private var coordinator
     @Environment(CategoryStore.self) private var store
     @AppStorage(AppFeature.search.settingsKey) private var showsSearch = AppFeature.search.isEnabledByDefault
-    @Query(sort: \Note.createdAt, order: .reverse) private var notes: [Note]
+    @AppStorage(AppFeature.trash.settingsKey) private var showsTrash = AppFeature.trash.isEnabledByDefault
+    @Query(filter: #Predicate<Note> { $0.deletedAt == nil }, sort: \Note.createdAt, order: .reverse)
+    private var notes: [Note]
+    @Query(filter: #Predicate<Note> { $0.deletedAt != nil }) private var trashedNotes: [Note]
     @State private var query = ""
 
     var body: some View {
@@ -55,6 +58,18 @@ struct CategoriesView: View {
                             Label(category.name, systemImage: category.symbol)
                             Spacer()
                             CountText(count: counts[category.id] ?? 0)
+                        }
+                    }
+                }
+            }
+
+            if showsTrash, !trashedNotes.isEmpty {
+                Section {
+                    NavigationLink(value: Route.trash) {
+                        HStack {
+                            Label("Papierkorb", systemImage: "trash")
+                            Spacer()
+                            CountText(count: trashedNotes.count)
                         }
                     }
                 }

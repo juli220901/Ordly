@@ -26,15 +26,21 @@ struct SortedNotesApp: App {
         let store = CategoryStore()
         let classifier: any NoteClassifier
         let shortener: any NoteShortener
+        let rewriter: any NoteRewriter
+        let splitter: any NoteSplitter
         let status: @MainActor () -> String?
         if let demo {
             DemoData.insertNotes(for: demo, in: container.mainContext)
             classifier = DemoClassifier()
-            shortener = DemoShortener()
+            shortener = DemoTextModel()
+            rewriter = DemoTextModel()
+            splitter = DemoTextModel()
             status = { nil }
         } else {
             classifier = FoundationModelsClassifier()
             shortener = FoundationModelsShortener()
+            rewriter = FoundationModelsRewriter()
+            splitter = FoundationModelsSplitter()
             status = { FoundationModelsClassifier.unavailableMessage }
         }
 
@@ -42,7 +48,8 @@ struct SortedNotesApp: App {
         _coordinator = State(initialValue: SortingCoordinator(
             context: container.mainContext,
             sorter: NoteSorter(classifier: classifier),
-            processor: NoteProcessor(shortener: shortener),
+            splitter: splitter,
+            processor: NoteProcessor(shortener: shortener, rewriter: rewriter),
             categories: store,
             status: status
         ))

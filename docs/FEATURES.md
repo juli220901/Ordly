@@ -34,6 +34,8 @@ Liste mit Checkboxen (Einkaufsliste, To-dos).
 - Die Einstellungen pro Kategorie sind die Grundlage für F2.
 
 ### F2 – Textbearbeitung pro Kategorie: korrigieren oder ausformulieren
+**Status: umgesetzt (Version 3).**
+
 Pro Kategorie wählbar: *aus*, *nur Rechtschreibung/Grammatik korrigieren* oder
 *schön ausformulieren*.
 
@@ -153,11 +155,11 @@ gespeichert.
 
 | ID | Idee | Aufwand | Kurz-Einschätzung |
 | --- | --- | --- | --- |
-| I1 | **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
+| I1 | ✅ **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
 | I2 | ✅ **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
 | I3 | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiche Technik wie F7 |
 | I4 | ✅ **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
-| I5 | **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
+| I5 | ✅ **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
 | I6 | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
 | I7 | **Siri, Kurzbefehle und Action-Button:** „Notiere: …“ | mittel | Notizen ohne App zu öffnen |
 | I8 | **Teilen-Menü:** Links, Texte und Bilder aus anderen Apps an sortedNotes schicken | mittel | z. B. Rezept-Link aus Safari → Rezepte |

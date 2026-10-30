@@ -36,14 +36,14 @@ struct CategoryDetailView: View {
 private struct NotesListView: View {
     let categoryID: String?
     let symbol: String
-    @Environment(\.modelContext) private var context
+    @Environment(SortingCoordinator.self) private var coordinator
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
         self.categoryID = categoryID
         self.symbol = symbol
         _notes = Query(
-            filter: #Predicate<Note> { $0.categoryID == categoryID },
+            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil },
             sort: \Note.createdAt,
             order: .reverse
         )
@@ -60,13 +60,13 @@ private struct NotesListView: View {
                 .contextMenu {
                     MoveMenu(note: note)
                     Button("Löschen", systemImage: "trash", role: .destructive) {
-                        context.delete(note)
+                        coordinator.delete(note)
                     }
                 }
             }
             .onDelete { offsets in
-                for index in offsets {
-                    context.delete(notes[index])
+                for note in offsets.map({ notes[$0] }) {
+                    coordinator.delete(note)
                 }
             }
         }

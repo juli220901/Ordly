@@ -5,6 +5,18 @@ public protocol NoteShortener: Sendable {
     func essentials(of note: String, in category: NoteCategory) async throws -> [String]
 }
 
+public enum RewriteStyle: Sendable {
+    /// Nur Rechtschreibung, Grammatik und Zeichensetzung.
+    case corrected
+    /// In klaren, ganzen Sätzen ausformuliert.
+    case polished
+}
+
+/// Überarbeitet den Text einer Notiz, z. B. per Sprachmodell.
+public protocol NoteRewriter: Sendable {
+    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String
+}
+
 /// Anweisungen und Eingabe für das Kürzen aufs Nötigste.
 public struct ShorteningPrompt: Sendable, Equatable {
     public let instructions: String
@@ -23,8 +35,11 @@ public struct ShorteningPrompt: Sendable, Equatable {
         „Unbedingt mal Dune Teil 3 im Kino anschauen“ → Dune Teil 3
         „Bis Freitag die Steuererklärung fertig machen“ → Steuererklärung bis Freitag
         """
+        text = Self.noteBlock(note: note, category: category)
+    }
 
-        text = """
+    static func noteBlock(note: String, category: NoteCategory) -> String {
+        """
         Kategorie: \(category.name) (\(category.hint))
 
         Notiz:
@@ -32,6 +47,32 @@ public struct ShorteningPrompt: Sendable, Equatable {
         \(note.prefix(ClassificationPrompt.maxNoteLength))
         \"\"\"
         """
+    }
+}
+
+/// Anweisungen und Eingabe für Korrigieren und Ausformulieren.
+public struct RewritePrompt: Sendable, Equatable {
+    public let instructions: String
+    public let text: String
+
+    public init(note: String, style: RewriteStyle, category: NoteCategory) {
+        switch style {
+        case .corrected:
+            instructions = """
+            Du korrigierst persönliche Notizen. Korrigiere nur Rechtschreibung, Grammatik und \
+            Zeichensetzung. Ändere keine Wörter, nicht den Stil und nicht die Reihenfolge. \
+            Stichpunkte bleiben Stichpunkte, Zeilenumbrüche bleiben erhalten. \
+            Gib nur den korrigierten Text zurück, ohne Einleitung oder Kommentar.
+            """
+        case .polished:
+            instructions = """
+            Du formulierst persönliche Notizen aus. Mach aus der Notiz einen klaren, gut \
+            lesbaren Text in ganzen Sätzen, in der Ich-Form und im Ton der Notiz. Behalte alle \
+            Informationen und erfinde nichts dazu. Aufzählungen dürfen Aufzählungen bleiben. \
+            Gib nur den Text zurück, ohne Überschrift, Einleitung oder Kommentar.
+            """
+        }
+        text = ShorteningPrompt.noteBlock(note: note, category: category)
     }
 }
 
@@ -49,46 +90,74 @@ public struct ProcessedNote: Equatable, Sendable {
 /// Bereitet eine einsortierte Notiz gemäß den Einstellungen ihrer Kategorie auf.
 public struct NoteProcessor: Sendable {
     private let shortener: any NoteShortener
+    private let rewriter: any NoteRewriter
 
-    public init(shortener: any NoteShortener) {
+    public init(shortener: any NoteShortener, rewriter: any NoteRewriter) {
         self.shortener = shortener
+        self.rewriter = rewriter
     }
 
     /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
     public func process(_ note: String, in category: NoteCategory, options: CategoryOptions) async -> ProcessedNote? {
         let original = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text: String
         var entries: [String] = []
 
-        switch options.textProcessing {
-        case .original:
-            if options.display == .checklist {
-                entries = NoteItemSplitter.items(from: original)
+        do {
+            switch options.textProcessing {
+            case .original:
+                text = original
+            case .corrected:
+                text = try await rewritten(original, style: .corrected, in: category)
+            case .polished:
+                text = try await rewritten(original, style: .polished, in: category)
+            case .shortened:
+                entries = try await essentials(of: original, in: category)
+                text = entries.isEmpty ? original : entries.joined(separator: "\n")
             }
-        case .shortened:
-            do {
-                entries = try await shortener.essentials(of: original, in: category)
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty }
-            } catch ClassificationError.temporarilyUnavailable {
-                return nil
-            } catch is CancellationError {
-                return nil
-            } catch {
-                entries = []
-            }
-            if entries.isEmpty {
-                entries = NoteItemSplitter.items(from: original)
-            }
+        } catch {
+            return nil
         }
 
         switch options.display {
         case .text:
-            let text = options.textProcessing == .shortened && !entries.isEmpty
-                ? entries.joined(separator: "\n")
-                : original
             return ProcessedNote(text: text, items: [])
         case .checklist:
-            return ProcessedNote(text: original, items: entries.isEmpty ? [original] : entries)
+            let items = entries.isEmpty ? NoteItemSplitter.items(from: text) : entries
+            return ProcessedNote(text: text, items: items.isEmpty ? [text] : items)
         }
+    }
+
+    /// Wirft nur, wenn später erneut versucht werden soll. Andere Fehler ergeben das Original.
+    private func rewritten(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+        do {
+            let result = try await rewriter.rewrite(note, style: style, in: category)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return result.isEmpty ? note : result
+        } catch let error where Self.isRetryable(error) {
+            throw error
+        } catch {
+            return note
+        }
+    }
+
+    /// Wirft nur, wenn später erneut versucht werden soll. Bei anderen Fehlern wird ohne
+    /// Modell zerlegt.
+    private func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
+        var entries: [String]
+        do {
+            entries = try await shortener.essentials(of: note, in: category)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        } catch let error where Self.isRetryable(error) {
+            throw error
+        } catch {
+            entries = []
+        }
+        return entries.isEmpty ? NoteItemSplitter.items(from: note) : entries
+    }
+
+    static func isRetryable(_ error: any Error) -> Bool {
+        error is CancellationError || (error as? ClassificationError) == .temporarilyUnavailable
     }
 }

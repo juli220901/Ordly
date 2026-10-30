@@ -16,6 +16,8 @@ final class Note {
     /// Muss nach dem Einsortieren noch gekürzt bzw. in Einträge zerlegt werden.
     /// Standardwert `false`, damit Notizen aus älteren Versionen unverändert bleiben.
     var needsProcessing: Bool = false
+    /// Zeitpunkt, zu dem die Notiz in den Papierkorb gelegt wurde.
+    var deletedAt: Date? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem] = []
 

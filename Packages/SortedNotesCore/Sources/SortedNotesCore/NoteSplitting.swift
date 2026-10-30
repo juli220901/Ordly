@@ -1,0 +1,100 @@
+import Foundation
+
+/// Teilt eine Notiz in Abschnitte zu verschiedenen Themen, z. B. per Sprachmodell.
+public protocol NoteSplitter: Sendable {
+    func segments(of note: String) async throws -> [String]
+}
+
+/// Anweisungen und Eingabe für das Aufteilen einer Notiz.
+public struct SplitPrompt: Sendable, Equatable {
+    public let instructions: String
+    public let text: String
+
+    public init(note: String) {
+        instructions = """
+        Eine persönliche Notiz kann mehrere unabhängige Themen enthalten, z. B. Einkäufe und \
+        einen Film. Teile die Notiz in Abschnitte, sodass jeder Abschnitt genau ein Thema hat. \
+        Übernimm den Wortlaut, lass nichts weg und erfinde nichts. Gehört alles zu einem Thema, \
+        gib genau einen Abschnitt zurück: die ganze Notiz. Eine Einkaufsliste ist ein Thema.
+
+        Beispiele:
+        „Milch und Eier kaufen, außerdem Dune 3 anschauen“ → „Milch und Eier kaufen“ | „Dune 3 anschauen“
+        „Brot, Butter, Käse“ → „Brot, Butter, Käse“
+        """
+        text = """
+        Notiz:
+        \"\"\"
+        \(note.prefix(ClassificationPrompt.maxNoteLength))
+        \"\"\"
+        """
+    }
+}
+
+/// Ein Teil einer Notiz und die Kategorie, in die er gehört.
+public struct Assignment: Equatable, Sendable {
+    public let text: String
+    public let categoryID: String
+
+    public init(text: String, categoryID: String) {
+        self.text = text
+        self.categoryID = categoryID
+    }
+}
+
+extension NoteSorter {
+    /// Ordnet eine Notiz zu und teilt sie bei mehreren Themen auf. Abschnitte mit
+    /// derselben Kategorie werden wieder zusammengeführt. Ohne `splitter` oder wenn
+    /// alles zu einer Kategorie gehört, gibt es genau eine Zuordnung mit dem
+    /// unveränderten Text. `nil` heißt: später erneut versuchen.
+    public func assignments(
+        for note: String,
+        among categories: [NoteCategory],
+        examples: [SortingExample] = [],
+        splitter: (any NoteSplitter)?
+    ) async -> [Assignment]? {
+        let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let splitter, Self.mightContainSeveralTopics(text) {
+            do {
+                let segments = try await splitter.segments(of: text)
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if segments.count > 1, Self.segments(segments, cover: text) {
+                    var groups: [(categoryID: String, texts: [String])] = []
+                    for segment in segments {
+                        guard let id = await categoryID(for: segment, among: categories, examples: examples) else {
+                            return nil
+                        }
+                        if let index = groups.firstIndex(where: { $0.categoryID == id }) {
+                            groups[index].texts.append(segment)
+                        } else {
+                            groups.append((id, [segment]))
+                        }
+                    }
+                    if groups.count == 1 {
+                        return [Assignment(text: text, categoryID: groups[0].categoryID)]
+                    }
+                    return groups.map { Assignment(text: $0.texts.joined(separator: "\n"), categoryID: $0.categoryID) }
+                }
+            } catch let error where NoteProcessor.isRetryable(error) {
+                return nil
+            } catch {
+                // Aufteilen fehlgeschlagen: als Ganzes einsortieren.
+            }
+        }
+
+        guard let id = await categoryID(for: text, among: categories, examples: examples) else { return nil }
+        return [Assignment(text: text, categoryID: id)]
+    }
+
+    /// Sehr kurze Notizen werden nicht aufgeteilt.
+    static func mightContainSeveralTopics(_ text: String) -> Bool {
+        text.split(whereSeparator: \.isWhitespace).count >= 4
+    }
+
+    /// Schutz davor, dass beim Aufteilen Inhalt verloren geht.
+    static func segments(_ segments: [String], cover text: String) -> Bool {
+        let letters = { (string: String) in string.filter(\.isLetter).count }
+        return Double(segments.map(letters).reduce(0, +)) >= 0.8 * Double(letters(text))
+    }
+}
