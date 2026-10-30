@@ -2,7 +2,12 @@
 
 iOS-Notiz-App (iOS 26, SwiftUI, SwiftData), die Notizen mit Apples
 Foundation Models Framework lokal in Kategorien sortiert. Konzept und
-Ausbaustufen: `docs/KONZEPT.md`. UI-Texte und Doku auf Deutsch.
+Ausbaustufen: `docs/KONZEPT.md`, Feature-Ideen: `docs/FEATURES.md`.
+UI-Texte und Doku auf Deutsch.
+
+**Leitprinzip:** Die App bleibt schlicht. Beim Öffnen gibt es nur das leere
+Blatt. Jede Zusatzfunktion muss in den Einstellungen einzeln an- und
+ausschaltbar sein.
 
 ## Aufbau
 

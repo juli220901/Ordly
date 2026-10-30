@@ -13,6 +13,13 @@ zum Beispiel „Einkaufsliste“, „Business-Ideen“ oder „Filme & Serien“
 - Was nirgends passt, landet in **„Sonstiges“** (immer vorhanden).
 - Keine Cloud, keine API: Alles bleibt auf dem Gerät.
 
+## Leitprinzip
+
+**Die App bleibt schlicht.** Beim Öffnen gibt es immer nur das leere Blatt.
+Jede Zusatzfunktion lässt sich in den Einstellungen einzeln an- und
+ausschalten. Alle gesammelten Feature-Ideen mit Einschätzung stehen in
+[FEATURES.md](FEATURES.md).
+
 ## Technische Entscheidungen
 
 | Thema | Entscheidung |
@@ -54,23 +61,27 @@ landen in „Sonstiges“.
 - [x] Notizen bearbeiten, verschieben, löschen
 - [x] Lokale Speicherung mit SwiftData
 
-### Version 2
+Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 
-- [ ] Notizen mit mehreren Themen automatisch aufteilen
-  („Milch, Eier und Dune 3 schauen“ → Einkaufsliste + Filme)
-- [ ] Pro Kategorie wählbar: Darstellung als Ankreuzliste (z. B. Einkaufsliste)
-- [ ] Eigene Kategorien anlegen
+### Version 2 – Kontrolle und Einstellungen
 
-### Version 3
+- [ ] Einstellungsbereich „Funktionen“ zum An- und Ausschalten
+- [ ] F6 Manuelles Sortieren mit Favoritenleiste
+- [ ] F4 Eigene Kategorien
+- [ ] F1 Einstellungen pro Kategorie, Ankreuzlisten
+- [ ] I1 Notizen mit mehreren Themen aufteilen
+- [ ] I2 Lernen aus Korrekturen
+- [ ] I4 Suche, I5 Rückgängig
 
-- [ ] Pro Kategorie wählbare Textbearbeitung: korrigieren, schön aufbereiten,
-      ausformulieren
-- [ ] iCloud-Sync zwischen Geräten
-- [ ] Widgets, Siri/Kurzbefehle
+### Version 3 – Mehr KI
 
-### Ideen für später
+- [ ] F2 Textbearbeitung pro Kategorie (korrigieren, ausformulieren)
+- [ ] F5 Live-Klassifikation mit Rückfrage bei Unsicherheit
 
-- Englisch und weitere Sprachen
-- Plan B ohne Apple Intelligence für ältere iPhones (Ähnlichkeitsvergleich
-  mit dem NaturalLanguage-Framework)
-- Suche über alle Notizen
+### Version 4 – Anbindungen
+
+- [ ] F7 Kalender, I3 Erinnerungen
+- [ ] I6 Widgets, I7 Siri/Kurzbefehle, I8 Teilen-Menü
+- [ ] I12 iCloud-Sync
+
+Weitere Ideen ohne feste Version: siehe [FEATURES.md](FEATURES.md).
