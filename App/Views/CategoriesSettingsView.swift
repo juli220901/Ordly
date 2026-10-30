@@ -42,6 +42,7 @@ struct CategoriesSettingsView: View {
                             .padding()
                     }
                     .navigationTitle("Kategorien auswählen")
+                    .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     Label("Kategorien auswählen", systemImage: "checklist")
                 }
@@ -53,6 +54,7 @@ struct CategoriesSettingsView: View {
             }
         }
         .navigationTitle("Kategorien")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showsNewCategory) {
             CustomCategoryForm(category: nil)
         }
@@ -131,6 +133,7 @@ struct CategoryOptionsView: View {
             }
         }
         .navigationTitle(category.name)
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $editsCategory) {
             CustomCategoryForm(category: category)
         }
@@ -329,6 +332,7 @@ struct FavoritesSettingsView: View {
             }
         }
         .navigationTitle("Favoritenleiste")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             EditButton()
         }
