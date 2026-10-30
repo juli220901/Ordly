@@ -2,10 +2,15 @@ name: CI
 
 on:
   push:
+    branches-ignore:
+      - ci-ergebnisse
     paths-ignore:
       - "**.md"
       - "docs/**"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -55,18 +60,29 @@ jobs:
           chmod +x scripts/screenshots.sh
           scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/SortedNotes.app screenshots
 
-      - name: Screenshots hochladen
+      # Screenshots und Warnungen landen als einzelner Commit auf dem Branch
+      # ci-ergebnisse, damit sie auch ohne Zugriff auf Artefakte abrufbar sind.
+      - name: Ergebnisse auf Branch ci-ergebnisse
+        if: always()
+        run: |
+          grep -E "(error|warning):" build.log | sort -u > build-warnings.txt || true
+          OUT="$RUNNER_TEMP/ergebnisse"
+          mkdir -p "$OUT"
+          cp -R screenshots/. "$OUT"/ 2>/dev/null || true
+          cp build-warnings.txt "$OUT"/
+          printf "Branch: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s\n" \
+            "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$OUT/INFO.txt"
+          cd "$OUT"
+          git init -q -b ci-ergebnisse
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "CI-Ergebnisse für $GITHUB_REF_NAME ($GITHUB_SHA)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" ci-ergebnisse
+
+      - name: Screenshots als Artefakt
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: screenshots/
-          if-no-files-found: ignore
-
-      - name: Build-Log hochladen
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
           if-no-files-found: ignore

@@ -18,7 +18,10 @@ Ausbaustufen: `docs/KONZEPT.md`. UI-Texte und Doku auf Deutsch.
   GitHub Actions (`.github/workflows/ci.yml`):
   - `core-tests`: `swift test` für `SortedNotesCore` auf Linux (günstig)
   - `ios`: XcodeGen, Simulator-Build und Screenshots aus dem Demo-Modus
-    (`scripts/screenshots.sh`), als Artefakt `screenshots` hochgeladen
+    (`scripts/screenshots.sh`). Screenshots, `build-warnings.txt` und
+    `INFO.txt` landen als einzelner Commit auf dem Branch `ci-ergebnisse`
+    (`git fetch origin ci-ergebnisse`), weil Artefakt-Downloads aus der
+    Cloud-Umgebung blockiert sind.
 - Das Repo ist privat: macOS-Minuten zählen zehnfach. Unnötige Pushes
   vermeiden, Änderungen bündeln.
 - Das Sprachmodell läuft nicht in der CI. Echte Sortierqualität wird auf
