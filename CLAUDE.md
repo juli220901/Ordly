@@ -1,0 +1,25 @@
+# sortedNotes
+
+iOS-Notiz-App (iOS 26, SwiftUI, SwiftData), die Notizen mit Apples
+Foundation Models Framework lokal in Kategorien sortiert. Konzept und
+Ausbaustufen: `docs/KONZEPT.md`. UI-Texte und Doku auf Deutsch.
+
+## Aufbau
+
+- `Packages/SortedNotesCore`: plattformunabhängige Logik (nur Foundation),
+  läuft und wird getestet auf Linux. Neue Logik möglichst hier ablegen.
+- `App/`: SwiftUI-App. `FoundationModelsClassifier` kapselt das Sprachmodell
+  hinter dem Protokoll `NoteClassifier`.
+- `project.yml`: XcodeGen-Projekt; `SortedNotes.xcodeproj` wird nicht eingecheckt.
+
+## Testen
+
+- Cloud-Sitzungen haben keine lokale Swift-Toolchain. Getestet wird über
+  GitHub Actions (`.github/workflows/ci.yml`):
+  - `core-tests`: `swift test` für `SortedNotesCore` auf Linux (günstig)
+  - `ios`: XcodeGen, Simulator-Build und Screenshots aus dem Demo-Modus
+    (`scripts/screenshots.sh`), als Artefakt `screenshots` hochgeladen
+- Das Repo ist privat: macOS-Minuten zählen zehnfach. Unnötige Pushes
+  vermeiden, Änderungen bündeln.
+- Das Sprachmodell läuft nicht in der CI. Echte Sortierqualität wird auf
+  einem Gerät mit Apple Intelligence getestet.

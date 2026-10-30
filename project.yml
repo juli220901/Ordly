@@ -1,0 +1,49 @@
+name: SortedNotes
+options:
+  bundleIdPrefix: com.juli220901
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: de
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+
+packages:
+  SortedNotesCore:
+    path: Packages/SortedNotesCore
+
+targets:
+  SortedNotes:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: SortedNotesCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.juli220901.sortednotes
+        PRODUCT_NAME: SortedNotes
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: sortedNotes
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+
+schemes:
+  SortedNotes:
+    build:
+      targets:
+        SortedNotes: all
+    run:
+      config: Debug
