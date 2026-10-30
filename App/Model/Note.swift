@@ -6,18 +6,45 @@ final class Note {
     var text: String
     var createdAt: Date
     var updatedAt: Date
-    /// ID aus `CategoryCatalog`, `nil` solange die Notiz noch nicht sortiert ist.
+    /// ID aus der `CategoryConfiguration`, `nil` solange die Notiz noch nicht sortiert ist.
     var categoryID: String?
     var sortedAt: Date?
-    /// Vom Nutzer verschoben statt vom Modell einsortiert.
+    /// Vom Nutzer zugeordnet statt vom Modell einsortiert.
     var isManuallyAssigned: Bool
+    /// Ursprünglicher Text, falls er beim Kürzen ersetzt wurde.
+    var originalText: String? = nil
+    /// Muss nach dem Einsortieren noch gekürzt bzw. in Einträge zerlegt werden.
+    /// Standardwert `false`, damit Notizen aus älteren Versionen unverändert bleiben.
+    var needsProcessing: Bool = false
+    @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
+    var items: [ListItem] = []
 
-    init(text: String, createdAt: Date = .now, categoryID: String? = nil) {
+    init(text: String, createdAt: Date = .now, categoryID: String? = nil, needsProcessing: Bool = true) {
         self.text = text
         self.createdAt = createdAt
         self.updatedAt = createdAt
         self.categoryID = categoryID
         self.sortedAt = categoryID == nil ? nil : createdAt
         self.isManuallyAssigned = false
+        self.needsProcessing = needsProcessing
+    }
+
+    var sortedItems: [ListItem] {
+        items.sorted { $0.position < $1.position }
+    }
+}
+
+/// Ein Eintrag einer Ankreuzliste, gehört zu einer Notiz.
+@Model
+final class ListItem {
+    var text: String
+    var isDone: Bool
+    var position: Int
+    var note: Note?
+
+    init(text: String, position: Int, isDone: Bool = false) {
+        self.text = text
+        self.position = position
+        self.isDone = isDone
     }
 }

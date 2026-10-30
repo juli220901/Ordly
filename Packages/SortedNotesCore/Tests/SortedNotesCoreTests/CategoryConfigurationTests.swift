@@ -1,0 +1,116 @@
+import Foundation
+import Testing
+@testable import SortedNotesCore
+
+struct CategoryConfigurationTests {
+    @Test func otherIsAlwaysActiveAndLast() {
+        let configuration = CategoryConfiguration(selectedIDs: ["filme", "einkauf"])
+        #expect(configuration.activeCategories.map(\.id) == ["einkauf", "filme", "sonstiges"])
+        #expect(configuration.isSelected("sonstiges"))
+    }
+
+    @Test func toggleSelection() {
+        var configuration = CategoryConfiguration(selectedIDs: ["todo"])
+        configuration.toggleSelection(of: "einkauf")
+        configuration.toggleSelection(of: "todo")
+        configuration.toggleSelection(of: "sonstiges")
+        configuration.toggleSelection(of: "gibtsnicht")
+        #expect(configuration.selectedIDs == ["einkauf"])
+    }
+
+    @Test func customCategoryGetsReadableUniqueID() {
+        var configuration = CategoryConfiguration()
+        let first = configuration.addCustomCategory(name: " Ideen für Urlaub! ", symbol: "star", hint: "")
+        let second = configuration.addCustomCategory(name: "Ideen für Urlaub", symbol: "star", hint: "Reisen")
+        let clash = configuration.addCustomCategory(name: "Einkauf", symbol: "cart", hint: "")
+        let symbolsOnly = configuration.addCustomCategory(name: "🍷", symbol: "wineglass", hint: "")
+
+        #expect(first.id == "ideen-fuer-urlaub")
+        #expect(first.name == "Ideen für Urlaub!")
+        #expect(first.hint == "Ideen für Urlaub!")
+        #expect(second.id == "ideen-fuer-urlaub-2")
+        #expect(clash.id == "einkauf-2")
+        #expect(symbolsOnly.id == "eigene")
+        #expect(configuration.isSelected(first.id))
+        #expect(configuration.activeCategories.last == CategoryCatalog.other)
+        #expect(configuration.category(withID: second.id)?.hint == "Reisen")
+    }
+
+    @Test func removingCustomCategoryCleansUp() {
+        var configuration = CategoryConfiguration()
+        let wine = configuration.addCustomCategory(name: "Weinliste", symbol: "wineglass", hint: "Weine")
+        configuration.setFavorite(true, for: wine.id)
+        configuration.setOptions(CategoryOptions(display: .checklist), for: wine.id)
+        configuration.recordExample(text: "Riesling", categoryID: wine.id)
+
+        configuration.removeCustomCategory(withID: wine.id)
+
+        #expect(configuration.category(withID: wine.id) == nil)
+        #expect(!configuration.selectedIDs.contains(wine.id))
+        #expect(!configuration.favoriteIDs.contains(wine.id))
+        #expect(configuration.options(for: wine.id) == CategoryOptions())
+        #expect(configuration.examples.isEmpty)
+    }
+
+    @Test func catalogCategoriesCannotBeRemoved() {
+        var configuration = CategoryConfiguration()
+        configuration.removeCustomCategory(withID: "einkauf")
+        #expect(configuration.isSelected("einkauf"))
+    }
+
+    @Test func favoritesOnlyShowSelectedCategoriesInOrder() {
+        var configuration = CategoryConfiguration(selectedIDs: ["einkauf", "filme", "todo"], favoriteIDs: [])
+        configuration.setFavorite(true, for: "filme")
+        configuration.setFavorite(true, for: "einkauf")
+        configuration.setFavorite(true, for: "reisen")
+        #expect(configuration.favorites.map(\.id) == ["filme", "einkauf"])
+        configuration.setFavorite(false, for: "filme")
+        #expect(configuration.favorites.map(\.id) == ["einkauf"])
+    }
+
+    @Test func examplesAreCappedDedupedAndShortened() {
+        var configuration = CategoryConfiguration()
+        for index in 0..<(CategoryConfiguration.maxExamples + 5) {
+            configuration.recordExample(text: "Notiz \(index)", categoryID: "einkauf")
+        }
+        configuration.recordExample(text: "Notiz 10", categoryID: "todo")
+        configuration.recordExample(text: "Zeile 1\nZeile 2" + String(repeating: "x", count: 200), categoryID: "todo")
+        configuration.recordExample(text: "  \n ", categoryID: "todo")
+
+        #expect(configuration.examples.count == CategoryConfiguration.maxExamples)
+        #expect(configuration.examples.filter { $0.text == "Notiz 10" }.map(\.categoryID) == ["todo"])
+        let long = configuration.examples.last
+        #expect(long?.text.hasPrefix("Zeile 1 Zeile 2") == true)
+        #expect(long?.text.count == SortingExample.maxTextLength)
+
+        let onlyTodo = configuration.examples(for: [CategoryCatalog.category(withID: "todo")!], limit: 1)
+        #expect(onlyTodo.count == 1 && onlyTodo[0].categoryID == "todo")
+    }
+
+    @Test func defaultsMakeShoppingAChecklist() {
+        let configuration = CategoryConfiguration.default
+        #expect(configuration.options(for: "einkauf") == CategoryOptions(display: .checklist, textProcessing: .shortened))
+        #expect(configuration.options(for: "gedanken") == CategoryOptions())
+        #expect(!CategoryOptions().needsProcessing)
+        #expect(CategoryOptions(display: .checklist).needsProcessing)
+        #expect(CategoryOptions(textProcessing: .shortened).needsProcessing)
+    }
+
+    @Test func migrationKeepsTheOldSelection() {
+        let configuration = CategoryConfiguration.migrated(fromSelection: "reisen,einkauf,gibtsnicht")
+        #expect(configuration.activeCategories.map(\.id) == ["einkauf", "reisen", "sonstiges"])
+        #expect(configuration.options(for: "einkauf").display == .checklist)
+    }
+
+    @Test func jsonRoundTripAndMissingFields() throws {
+        var configuration = CategoryConfiguration()
+        configuration.addCustomCategory(name: "Weinliste", symbol: "wineglass", hint: "Weine")
+        configuration.recordExample(text: "Riesling", categoryID: "weinliste")
+        let data = try JSONEncoder().encode(configuration)
+        #expect(try JSONDecoder().decode(CategoryConfiguration.self, from: data) == configuration)
+
+        let partial = try JSONDecoder().decode(CategoryConfiguration.self, from: Data(#"{"selectedIDs":["todo"]}"#.utf8))
+        #expect(partial.selectedIDs == ["todo"])
+        #expect(partial.favoriteIDs == CategoryCatalog.defaultFavoriteIDs)
+    }
+}

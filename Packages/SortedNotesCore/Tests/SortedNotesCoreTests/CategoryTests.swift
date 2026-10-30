@@ -26,42 +26,27 @@ struct CategoryCatalogTests {
     }
 }
 
-struct CategorySelectionTests {
-    @Test func otherIsAlwaysIncludedLast() {
-        let selection = CategorySelection(ids: ["filme", "einkauf"])
-        #expect(selection.categories.map(\.id) == ["einkauf", "filme", "sonstiges"])
-        #expect(selection.contains("sonstiges"))
-    }
-
-    @Test func ignoresUnknownAndDuplicateIDs() {
-        let selection = CategorySelection(ids: ["einkauf", "gibtsnicht", "einkauf", "sonstiges"])
-        #expect(selection.ids == ["einkauf"])
-    }
-
-    @Test func rawValueRoundTrip() {
-        let selection = CategorySelection(ids: ["todo", "reisen", "buecher"])
-        #expect(CategorySelection(rawValue: selection.rawValue) == selection)
-        #expect(CategorySelection(rawValue: "").categories == [CategoryCatalog.other])
-    }
-
-    @Test func toggle() {
-        var selection = CategorySelection(ids: ["todo"])
-        selection.toggle("einkauf")
-        #expect(selection.ids == ["einkauf", "todo"])
-        selection.toggle("todo")
-        #expect(selection.ids == ["einkauf"])
-    }
-}
-
 struct ClassificationPromptTests {
     @Test func listsEveryCategoryAndTheNote() {
-        let categories = CategorySelection(ids: ["einkauf", "filme"]).categories
+        let categories = CategoryConfiguration(selectedIDs: ["einkauf", "filme"]).activeCategories
         let prompt = ClassificationPrompt(note: "Milch und Brot", categories: categories)
         for category in categories {
             #expect(prompt.text.contains("- \(category.id): \(category.name)"))
         }
         #expect(prompt.text.contains("Milch und Brot"))
         #expect(prompt.instructions.contains("sonstiges"))
+        #expect(!prompt.text.contains("früher"))
+    }
+
+    @Test func includesOnlyMatchingExamples() {
+        let categories = CategoryConfiguration(selectedIDs: ["einkauf"]).activeCategories
+        let examples = [
+            SortingExample(text: "Hafermilch", categoryID: "einkauf"),
+            SortingExample(text: "Dune", categoryID: "filme"),
+        ]
+        let prompt = ClassificationPrompt(note: "Brot", categories: categories, examples: examples)
+        #expect(prompt.text.contains("„Hafermilch“ → einkauf"))
+        #expect(!prompt.text.contains("Dune"))
     }
 
     @Test func truncatesLongNotes() {

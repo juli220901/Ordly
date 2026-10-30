@@ -12,13 +12,26 @@ struct MainView: View {
     private var showsSortButton = AppFeature.sortButton.isEnabledByDefault
     @AppStorage(AppFeature.sortingFeedback.settingsKey)
     private var showsSortingFeedback = AppFeature.sortingFeedback.isEnabledByDefault
+    @AppStorage(AppFeature.favoritesBar.settingsKey)
+    private var showsFavoritesBar = AppFeature.favoritesBar.isEnabledByDefault
     @State private var path = DemoScene.current?.initialPath ?? []
-    @State private var showsSettings = DemoScene.current == .settings
+    @State private var showsSettings = DemoScene.current?.showsSettings ?? false
     @State private var toast: SortingCoordinator.SortResult?
+
+    private var draftIsEmpty: Bool {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
-            EditorView(text: $draft, paperStyle: paperStyle, focusOnAppear: DemoScene.current != .settings)
+            EditorView(text: $draft, paperStyle: paperStyle, focusOnAppear: !(DemoScene.current?.showsSettings ?? false))
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if showsFavoritesBar {
+                        FavoritesBar(isEnabled: !draftIsEmpty) { category in
+                            commitDraft(to: category.id)
+                        }
+                    }
+                }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         NavigationLink(value: Route.categories) {
@@ -36,7 +49,7 @@ struct MainView: View {
                                 commitDraft()
                                 coordinator.sortPending()
                             }
-                            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(draftIsEmpty)
                         }
 
                         Button("Einstellungen", systemImage: "gearshape") {
@@ -52,10 +65,10 @@ struct MainView: View {
                     }
                 }
         }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
             if showsSortingFeedback {
                 SortingToast(isSorting: coordinator.isSorting, result: toast)
-                    .padding(.bottom, 12)
+                    .padding(.top, 56)
             }
         }
         .sheet(isPresented: $showsSettings) {
@@ -96,10 +109,51 @@ struct MainView: View {
         }
     }
 
-    private func commitDraft() {
-        if coordinator.addNote(draft) {
+    /// Speichert den Entwurf als Notiz, mit `categoryID` direkt in dieser Kategorie.
+    private func commitDraft(to categoryID: String? = nil) {
+        if coordinator.addNote(draft, categoryID: categoryID) {
             draft = ""
         }
+        if categoryID != nil {
+            coordinator.sortPending()
+        }
+    }
+}
+
+/// Leiste über der Tastatur: Notiz mit einem Tipp in eine Lieblingskategorie legen.
+private struct FavoritesBar: View {
+    @Environment(CategoryStore.self) private var store
+    let isEnabled: Bool
+    let onSelect: (NoteCategory) -> Void
+
+    var body: some View {
+        let favorites = store.configuration.favorites
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if favorites.isEmpty {
+                    Text("Favoriten legst du in den Einstellungen bei den Kategorien fest.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(favorites) { category in
+                    Button {
+                        onSelect(category)
+                    } label: {
+                        Label(category.name, systemImage: category.symbol)
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color.accentColor.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
+        .background(.bar)
     }
 }
 
@@ -124,6 +178,7 @@ private struct SortingToast: View {
         .padding(.vertical, 10)
         .background(.regularMaterial, in: Capsule())
         .opacity(result == nil && !isSorting ? 0 : 1)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .allowsHitTesting(false)
     }
 }

@@ -10,7 +10,11 @@ private final class StubClassifier: NoteClassifier, @unchecked Sendable {
         self.result = result
     }
 
-    func classify(_ note: String, among categories: [NoteCategory]) async throws -> String {
+    func classify(
+        _ note: String,
+        among categories: [NoteCategory],
+        examples: [SortingExample]
+    ) async throws -> String {
         receivedCategories.append(categories)
         return try result.get()
     }
@@ -19,7 +23,7 @@ private final class StubClassifier: NoteClassifier, @unchecked Sendable {
 private struct SomeError: Error {}
 
 struct NoteSorterTests {
-    let categories = CategorySelection(ids: ["einkauf", "filme"]).categories
+    let categories = CategoryConfiguration(selectedIDs: ["einkauf", "filme"]).activeCategories
 
     @Test func returnsTheClassifiedCategory() async {
         let sorter = NoteSorter(classifier: StubClassifier(.success("filme")))

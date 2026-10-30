@@ -1,14 +1,19 @@
 import SortedNotesCore
 import SwiftUI
 
+enum SettingsRoute: Hashable {
+    case categories
+}
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(SortingCoordinator.self) private var coordinator
+    @Environment(CategoryStore.self) private var store
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
-    @AppStorage(SettingsKey.selectedCategories) private var selection = CategorySelection.default
+    @State private var path: [SettingsRoute] = DemoScene.current == .kategorien ? [.categories] : []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section("Papier") {
                     Picker("Papier", selection: $paperStyle) {
@@ -20,17 +25,11 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        ScrollView {
-                            CategoryGrid(selection: $selection)
-                                .padding()
-                        }
-                        .navigationTitle("Kategorien")
-                    } label: {
-                        LabeledContent("Kategorien", value: "\(selection.categories.count)")
+                    NavigationLink(value: SettingsRoute.categories) {
+                        LabeledContent("Kategorien", value: "\(store.configuration.activeCategories.count)")
                     }
                 } footer: {
-                    Text("Neue Notizen werden nur in die ausgewählten Kategorien einsortiert.")
+                    Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und Favoriten.")
                 }
 
                 Section {
@@ -40,7 +39,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Funktionen")
                 } footer: {
-                    Text("Schalte aus, was du nicht brauchst. Das Schreiben und automatische Sortieren bleibt immer gleich.")
+                    Text("Schalte aus, was du nicht brauchst. Das Schreiben auf dem leeren Blatt bleibt immer gleich.")
                 }
 
                 Section("Apple Intelligence") {
@@ -52,6 +51,9 @@ struct SettingsView: View {
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: SettingsRoute.self) { _ in
+                CategoriesSettingsView()
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }

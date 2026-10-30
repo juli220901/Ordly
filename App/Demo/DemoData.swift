@@ -9,6 +9,8 @@ enum DemoScene: String {
     case categories
     case einkauf
     case settings
+    /// Einstellungen → Kategorien
+    case kategorien
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -20,40 +22,68 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .onboarding, .editor, .settings: []
+        case .onboarding, .editor, .settings, .kategorien: []
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
         }
     }
+
+    var showsSettings: Bool {
+        self == .settings || self == .kategorien
+    }
 }
 
 enum DemoData {
-    @MainActor
-    static func prepare(_ scene: DemoScene, in context: ModelContext) {
+    /// Muss vor dem Anlegen des `CategoryStore` laufen, der die Einstellungen liest.
+    static func prepareSettings(for scene: DemoScene) {
         let defaults = UserDefaults.standard
         defaults.set(scene != .onboarding, forKey: SettingsKey.onboardingCompleted)
-        defaults.set(CategorySelection.default.rawValue, forKey: SettingsKey.selectedCategories)
         defaults.set(PaperStyle.lined.rawValue, forKey: SettingsKey.paperStyle)
         defaults.set(scene == .editor ? "Morgen Oma anrufen\nGeburtstagsgeschenk für Lea: Kletterkurs?" : "",
                      forKey: SettingsKey.draft)
+        for feature in AppFeature.allCases {
+            defaults.removeObject(forKey: feature.settingsKey)
+        }
+        defaults.set(true, forKey: AppFeature.favoritesBar.settingsKey)
 
+        var configuration = CategoryConfiguration.default
+        let wine = configuration.addCustomCategory(
+            name: "Weinliste", symbol: "wineglass", hint: "Weine, die ich probieren oder kaufen möchte"
+        )
+        configuration.setFavorite(true, for: wine.id)
+        if let data = try? JSONEncoder().encode(configuration) {
+            defaults.set(data, forKey: SettingsKey.categoryConfiguration)
+        }
+    }
+
+    @MainActor
+    static func insertNotes(for scene: DemoScene, in context: ModelContext) {
         guard scene != .onboarding else { return }
         let now = Date.now
         let notes: [(String, String?, TimeInterval)] = [
             ("Hafermilch, Eier, Tomaten, Basilikum", "einkauf", 600),
-            ("Spülmittel und Backpapier", "einkauf", 7_200),
+            ("Spülmittel\nBackpapier", "einkauf", 7_200),
             ("Kaffeebohnen", "einkauf", 90_000),
-            ("Dune Teil 3 im Kino anschauen", "filme", 3_600),
+            ("Dune Teil 3", "filme", 3_600),
             ("Severance Staffel 3", "filme", 200_000),
             ("App, die Notizen automatisch sortiert", "business", 400_000),
             ("Steuererklärung bis Ende Juli", "todo", 20_000),
             ("Der Gesang der Flusskrebse", "buecher", 500_000),
             ("Ofengemüse mit Feta und Honig", "rezepte", 300_000),
+            ("Grüner Veltliner vom Weingut Bründlmayer", "weinliste", 250_000),
             ("Interessante Wolkenform heute gesehen", "sonstiges", 150_000),
             ("Lea mag Bouldern", nil, 60),
         ]
         for (text, categoryID, age) in notes {
-            context.insert(Note(text: text, createdAt: now - age, categoryID: categoryID))
+            let note = Note(text: text, createdAt: now - age, categoryID: categoryID, needsProcessing: false)
+            context.insert(note)
+            if categoryID == "einkauf" {
+                for (position, entry) in NoteItemSplitter.items(from: text).enumerated() {
+                    let item = ListItem(text: entry, position: position, isDone: entry == "Kaffeebohnen")
+                    context.insert(item)
+                    item.note = note
+                }
+            }
         }
         try? context.save()
     }
@@ -61,7 +91,14 @@ enum DemoData {
 
 /// Sortiert im Demo-Modus alles nach „Sonstiges“, ohne Sprachmodell.
 struct DemoClassifier: NoteClassifier {
-    func classify(_ note: String, among categories: [NoteCategory]) async throws -> String {
+    func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
         CategoryCatalog.otherID
+    }
+}
+
+/// Zerlegt im Demo-Modus nur nach Zeilen und Kommas, ohne Sprachmodell.
+struct DemoShortener: NoteShortener {
+    func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
+        NoteItemSplitter.items(from: note)
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 
 struct OnboardingView: View {
     @AppStorage(SettingsKey.onboardingCompleted) private var onboardingCompleted = false
-    @AppStorage(SettingsKey.selectedCategories) private var selection = CategorySelection.default
 
     var body: some View {
         NavigationStack {
@@ -11,7 +10,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Du schreibst, sortedNotes sortiert. Wähle die Kategorien, in die deine Notizen einsortiert werden sollen. Das kannst du später jederzeit ändern.")
                         .foregroundStyle(.secondary)
-                    CategoryGrid(selection: $selection)
+                    CategoryGrid()
                 }
                 .padding()
             }
@@ -33,18 +32,18 @@ struct OnboardingView: View {
 
 /// Raster zum An- und Abwählen der Kategorien. „Sonstiges“ ist immer aktiv.
 struct CategoryGrid: View {
-    @Binding var selection: CategorySelection
+    @Environment(CategoryStore.self) private var store
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-            ForEach(CategoryCatalog.selectable) { category in
-                CategoryChip(category: category, isSelected: selection.contains(category.id)) {
-                    selection.toggle(category.id)
+            ForEach(store.configuration.selectableCategories) { category in
+                CategoryChip(category: category, isSelected: store.configuration.isSelected(category.id)) {
+                    store.configuration.toggleSelection(of: category.id)
                 }
             }
             CategoryChip(category: CategoryCatalog.other, isSelected: true, action: nil)
         }
-        .sensoryFeedback(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: store.configuration.selectedIDs)
     }
 }
 

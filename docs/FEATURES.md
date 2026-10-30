@@ -19,6 +19,8 @@ Gemeint ist der Aufwand für die Umsetzung inklusive Testen am Gerät.
 ## Vom Nutzer gewünscht
 
 ### F1 – Einstellungen pro Kategorie: Darstellung als Ankreuzliste
+**Status: umgesetzt (Version 2).**
+
 Für jede Kategorie einstellbar, wie die Notizen dargestellt werden, z. B. als
 Liste mit Checkboxen (Einkaufsliste, To-dos).
 
@@ -48,6 +50,8 @@ Pro Kategorie wählbar: *aus*, *nur Rechtschreibung/Grammatik korrigieren* oder
   sortiert die Notiz sofort.
 
 ### F4 – Eigene Kategorien
+**Status: umgesetzt (Version 2).**
+
 Eigene Kategorien mit Name und Symbol anlegen.
 
 - **Umsetzbarkeit:** sehr gut
@@ -77,6 +81,8 @@ richtige an.
   Kategorie-Leiste sein.
 
 ### F6 – Manuelles Sortieren mit Favoritenleiste
+**Status: umgesetzt (Version 2).**
+
 Zusätzlich oder statt der KI: Nach dem Schreiben tippt man direkt auf eine
 Kategorie. Dafür gibt es eine selbst zusammengestellte Leiste mit häufig
 genutzten Kategorien über der Tastatur.
@@ -121,6 +127,8 @@ z. B. ein Foto vom Buchcover, einem Rezept oder einem Weinetikett.
 - Eigener Schalter unter „Funktionen“ (Bild-Knopf im Editor).
 
 ### F9 – Auf das Nötigste kürzen, pro Kategorie
+**Status: umgesetzt (Version 2).**
+
 Pro Kategorie einstellbar: Statt des ganzen Satzes wird nur das Wesentliche
 gespeichert.
 
@@ -146,9 +154,9 @@ gespeichert.
 | ID | Idee | Aufwand | Kurz-Einschätzung |
 | --- | --- | --- | --- |
 | I1 | **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
-| I2 | **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
+| I2 | ✅ **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
 | I3 | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiche Technik wie F7 |
-| I4 | **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
+| I4 | ✅ **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
 | I5 | **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
 | I6 | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
 | I7 | **Siri, Kurzbefehle und Action-Button:** „Notiere: …“ | mittel | Notizen ohne App zu öffnen |

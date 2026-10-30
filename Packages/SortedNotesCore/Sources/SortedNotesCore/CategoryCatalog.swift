@@ -87,6 +87,17 @@ public enum CategoryCatalog {
         "einkauf", "todo", "business", "filme", "buecher", "rezepte", "geschenke",
     ]
 
+    /// Vorausgewählte Favoriten für die Favoritenleiste.
+    public static let defaultFavoriteIDs = ["einkauf", "todo", "filme", "business"]
+
+    /// Voreinstellungen pro Kategorie, alle anderen nutzen `CategoryOptions()`.
+    public static let defaultOptions: [String: CategoryOptions] = [
+        "einkauf": CategoryOptions(display: .checklist, textProcessing: .shortened),
+        "todo": CategoryOptions(display: .checklist, textProcessing: .original),
+        "filme": CategoryOptions(display: .text, textProcessing: .shortened),
+        "buecher": CategoryOptions(display: .text, textProcessing: .shortened),
+    ]
+
     public static func category(withID id: String) -> NoteCategory? {
         lookup[id]
     }

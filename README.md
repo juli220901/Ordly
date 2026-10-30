@@ -36,5 +36,5 @@ Nach jedem `git pull` mit neuen Dateien einmal `xcodegen generate` ausführen.
 ## Demo-Modus
 
 Mit dem Startargument `-demo <szene>` startet die App mit Beispieldaten in
-einem temporären Speicher (`onboarding`, `editor`, `categories`, `einkauf`, `settings`).
+einem temporären Speicher (`onboarding`, `editor`, `categories`, `einkauf`, `settings`, `kategorien`).
 Die CI nutzt das für Screenshots.

@@ -1,5 +1,5 @@
 /// Eine Kategorie, in die Notizen einsortiert werden.
-public struct NoteCategory: Identifiable, Hashable, Sendable {
+public struct NoteCategory: Identifiable, Hashable, Codable, Sendable {
     /// Stabile ID, wird gespeichert und dem Sprachmodell als Antwortwert vorgegeben.
     public let id: String
     public let name: String

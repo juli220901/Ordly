@@ -4,14 +4,28 @@ import SwiftUI
 
 struct CategoriesView: View {
     @Environment(SortingCoordinator.self) private var coordinator
-    @AppStorage(SettingsKey.selectedCategories) private var selection = CategorySelection.default
-    @Query private var notes: [Note]
+    @Environment(CategoryStore.self) private var store
+    @AppStorage(AppFeature.search.settingsKey) private var showsSearch = AppFeature.search.isEnabledByDefault
+    @Query(sort: \Note.createdAt, order: .reverse) private var notes: [Note]
+    @State private var query = ""
 
     var body: some View {
+        Group {
+            if query.isEmpty {
+                overview
+            } else {
+                searchResults
+            }
+        }
+        .navigationTitle("Kategorien")
+        .searchField(if: showsSearch, text: $query)
+    }
+
+    private var overview: some View {
         let counts = Dictionary(grouping: notes, by: \.categoryID).mapValues(\.count)
         let pending = counts[nil] ?? 0
 
-        List {
+        return List {
             if pending > 0 {
                 Section {
                     NavigationLink(value: Route.category(nil)) {
@@ -28,6 +42,8 @@ struct CategoriesView: View {
                 } footer: {
                     if let message = coordinator.unavailableMessage {
                         Text(message)
+                    } else if !AppFeature.automaticSorting.isEnabled {
+                        Text("Automatisches Sortieren ist ausgeschaltet. Verschiebe die Notizen selbst.")
                     }
                 }
             }
@@ -44,13 +60,31 @@ struct CategoriesView: View {
                 }
             }
         }
-        .navigationTitle("Kategorien")
+    }
+
+    private var searchResults: some View {
+        let matches = notes.filter { note in
+            note.text.localizedStandardContains(query)
+                || (note.originalText?.localizedStandardContains(query) ?? false)
+                || note.items.contains { $0.text.localizedStandardContains(query) }
+        }
+        return List(matches) { note in
+            NavigationLink {
+                NoteDetailView(note: note)
+            } label: {
+                NoteRow(note: note, showsCategory: true)
+            }
+        }
+        .overlay {
+            if matches.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
     }
 
     /// Ausgewählte Kategorien plus abgewählte, in denen noch Notizen liegen. „Sonstiges“ zuletzt.
     private func visibleCategories(counts: [String?: Int]) -> [NoteCategory] {
-        CategoryCatalog.selectable.filter { selection.contains($0.id) || counts[$0.id] != nil }
-            + [CategoryCatalog.other]
+        store.configuration.allCategories.filter { store.configuration.isSelected($0.id) || counts[$0.id] != nil }
     }
 }
 
@@ -61,5 +95,16 @@ private struct CountText: View {
         Text(count, format: .number)
             .foregroundStyle(.secondary)
             .monospacedDigit()
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func searchField(if isEnabled: Bool, text: Binding<String>) -> some View {
+        if isEnabled {
+            searchable(text: text, prompt: "Alle Notizen durchsuchen")
+        } else {
+            self
+        }
     }
 }

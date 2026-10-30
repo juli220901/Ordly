@@ -66,13 +66,14 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 ### Version 2 – Kontrolle und Einstellungen
 
 - [x] Einstellungsbereich „Funktionen“ zum An- und Ausschalten
-- [ ] F6 Manuelles Sortieren mit Favoritenleiste
-- [ ] F4 Eigene Kategorien
-- [ ] F1 Einstellungen pro Kategorie, Ankreuzlisten
-- [ ] F9 Auf das Nötigste kürzen (pro Kategorie, zusammen mit F1)
+- [x] F6 Manuelles Sortieren mit Favoritenleiste (+ Schalter „Automatisch sortieren“)
+- [x] F4 Eigene Kategorien
+- [x] F1 Einstellungen pro Kategorie, Ankreuzlisten
+- [x] F9 Auf das Nötigste kürzen (pro Kategorie, zusammen mit F1)
 - [ ] I1 Notizen mit mehreren Themen aufteilen
-- [ ] I2 Lernen aus Korrekturen
-- [ ] I4 Suche, I5 Rückgängig
+- [x] I2 Lernen aus Korrekturen
+- [x] I4 Suche
+- [ ] I5 Rückgängig
 
 ### Version 3 – Mehr KI
 

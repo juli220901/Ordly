@@ -1,0 +1,271 @@
+import SortedNotesCore
+import SwiftData
+import SwiftUI
+
+/// Einstellungen → Kategorien: aktive Kategorien, Auswahl und eigene Kategorien.
+struct CategoriesSettingsView: View {
+    @Environment(CategoryStore.self) private var store
+    @State private var showsNewCategory = false
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(store.configuration.activeCategories) { category in
+                    NavigationLink {
+                        CategoryOptionsView(categoryID: category.id)
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(category.name)
+                                let detail = summary(for: category.id)
+                                if !detail.isEmpty {
+                                    Text(detail)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } icon: {
+                            Image(systemName: category.symbol)
+                        }
+                    }
+                }
+            } header: {
+                Text("Aktive Kategorien")
+            } footer: {
+                Text("Tippe auf eine Kategorie, um Darstellung, Kürzen und Favoriten einzustellen.")
+            }
+
+            Section {
+                NavigationLink {
+                    ScrollView {
+                        CategoryGrid()
+                            .padding()
+                    }
+                    .navigationTitle("Kategorien auswählen")
+                } label: {
+                    Label("Kategorien auswählen", systemImage: "checklist")
+                }
+                Button {
+                    showsNewCategory = true
+                } label: {
+                    Label("Eigene Kategorie erstellen", systemImage: "plus")
+                }
+            }
+        }
+        .navigationTitle("Kategorien")
+        .sheet(isPresented: $showsNewCategory) {
+            CustomCategoryForm(category: nil)
+        }
+    }
+
+    private func summary(for id: String) -> String {
+        let options = store.configuration.options(for: id)
+        var parts: [String] = []
+        if options.display == .checklist { parts.append("Ankreuzliste") }
+        if options.textProcessing == .shortened { parts.append("gekürzt") }
+        if store.configuration.isFavorite(id) { parts.append("Favorit") }
+        if store.configuration.isCustom(id) { parts.append("eigene") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Einstellungen einer einzelnen Kategorie.
+struct CategoryOptionsView: View {
+    let categoryID: String
+    @Environment(CategoryStore.self) private var store
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var editsCategory = false
+    @State private var confirmsDeletion = false
+
+    var body: some View {
+        if let category = store.configuration.category(withID: categoryID) {
+            form(for: category)
+        } else {
+            ContentUnavailableView("Kategorie gelöscht", systemImage: "trash")
+        }
+    }
+
+    private func form(for category: NoteCategory) -> some View {
+        let options = store.configuration.options(for: categoryID)
+        let isCustom = store.configuration.isCustom(categoryID)
+
+        return Form {
+            Section {
+                Picker("Darstellung", selection: optionBinding(\.display)) {
+                    ForEach(CategoryOptions.Display.allCases, id: \.self) { display in
+                        Text(display.title).tag(display)
+                    }
+                }
+            } footer: {
+                Text(options.display.summary)
+            }
+
+            Section {
+                Picker("Text", selection: optionBinding(\.textProcessing)) {
+                    ForEach(CategoryOptions.TextProcessing.allCases, id: \.self) { processing in
+                        Text(processing.title).tag(processing)
+                    }
+                }
+            } footer: {
+                Text(options.textProcessing.summary + " Gilt für neue Notizen.")
+            }
+
+            Section {
+                Toggle("In der Favoritenleiste", isOn: favoriteBinding)
+            } footer: {
+                Text("Die Favoritenleiste schaltest du unter Einstellungen → Funktionen ein.")
+            }
+
+            if isCustom {
+                Section {
+                    Button("Bearbeiten", systemImage: "pencil") {
+                        editsCategory = true
+                    }
+                    Button("Kategorie löschen", systemImage: "trash", role: .destructive) {
+                        confirmsDeletion = true
+                    }
+                } footer: {
+                    Text("Beim Löschen wandern die Notizen dieser Kategorie nach „Sonstiges“.")
+                }
+            }
+        }
+        .navigationTitle(category.name)
+        .sheet(isPresented: $editsCategory) {
+            CustomCategoryForm(category: category)
+        }
+        .confirmationDialog("„\(category.name)“ löschen?", isPresented: $confirmsDeletion, titleVisibility: .visible) {
+            Button("Kategorie löschen", role: .destructive) {
+                deleteCategory()
+            }
+        } message: {
+            Text("Die Notizen bleiben erhalten und wandern nach „Sonstiges“.")
+        }
+    }
+
+    private func optionBinding<Value>(_ keyPath: WritableKeyPath<CategoryOptions, Value>) -> Binding<Value> {
+        Binding(
+            get: { store.configuration.options(for: categoryID)[keyPath: keyPath] },
+            set: { newValue in
+                var options = store.configuration.options(for: categoryID)
+                options[keyPath: keyPath] = newValue
+                store.configuration.setOptions(options, for: categoryID)
+            }
+        )
+    }
+
+    private var favoriteBinding: Binding<Bool> {
+        Binding(
+            get: { store.configuration.isFavorite(categoryID) },
+            set: { store.configuration.setFavorite($0, for: categoryID) }
+        )
+    }
+
+    private func deleteCategory() {
+        let id: String? = categoryID
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.categoryID == id })
+        for note in (try? context.fetch(descriptor)) ?? [] {
+            note.categoryID = CategoryCatalog.otherID
+            note.needsProcessing = true
+        }
+        try? context.save()
+        store.configuration.removeCustomCategory(withID: categoryID)
+        dismiss()
+    }
+}
+
+/// Formular zum Anlegen oder Bearbeiten einer eigenen Kategorie.
+struct CustomCategoryForm: View {
+    /// `nil`: neue Kategorie anlegen.
+    let category: NoteCategory?
+    @Environment(CategoryStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var hint: String
+    @State private var symbol: String
+
+    private static let symbols = [
+        "folder", "star", "heart", "bookmark", "tag", "flag", "bell", "lightbulb",
+        "sparkles", "cart", "bag", "gift", "wineglass", "cup.and.saucer", "fork.knife", "birthday.cake",
+        "leaf", "pawprint", "car", "bicycle", "airplane", "house", "briefcase", "graduationcap",
+        "book", "film", "music.note", "gamecontroller", "camera", "paintbrush", "hammer", "wrench.and.screwdriver",
+        "dumbbell", "figure.walk", "stethoscope", "pills", "eurosign", "person", "person.3", "globe",
+    ]
+
+    init(category: NoteCategory?) {
+        self.category = category
+        _name = State(initialValue: category?.name ?? "")
+        _hint = State(initialValue: category?.hint ?? "")
+        _symbol = State(initialValue: category?.symbol ?? "folder")
+    }
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("z. B. Weinliste", text: $name)
+                }
+
+                Section {
+                    TextField("Was gehört in diese Kategorie?", text: $hint, axis: .vertical)
+                        .lineLimit(2...4)
+                } header: {
+                    Text("Beschreibung")
+                } footer: {
+                    Text("Hilft Apple Intelligence beim Einsortieren, z. B. „Weine, die ich probieren oder kaufen möchte“.")
+                }
+
+                Section("Symbol") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
+                        ForEach(Self.symbols, id: \.self) { candidate in
+                            Button {
+                                symbol = candidate
+                            } label: {
+                                Image(systemName: candidate)
+                                    .font(.title3)
+                                    .frame(width: 44, height: 44)
+                                    .background(
+                                        symbol == candidate ? Color.accentColor.opacity(0.2) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 10)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(candidate)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+            .navigationTitle(category == nil ? "Neue Kategorie" : "Kategorie bearbeiten")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Sichern") { save() }
+                        .disabled(trimmedName.isEmpty)
+                }
+            }
+        }
+    }
+
+    private func save() {
+        let trimmedHint = hint.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let category {
+            store.configuration.updateCustomCategory(NoteCategory(
+                id: category.id,
+                name: trimmedName,
+                symbol: symbol,
+                hint: trimmedHint.isEmpty ? trimmedName : trimmedHint
+            ))
+        } else {
+            store.configuration.addCustomCategory(name: trimmedName, symbol: symbol, hint: trimmedHint)
+        }
+        dismiss()
+    }
+}

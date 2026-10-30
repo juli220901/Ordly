@@ -6,7 +6,7 @@ public struct ClassificationPrompt: Sendable, Equatable {
     public let instructions: String
     public let text: String
 
-    public init(note: String, categories: [NoteCategory]) {
+    public init(note: String, categories: [NoteCategory], examples: [SortingExample] = []) {
         instructions = """
         Du sortierst kurze persönliche Notizen in Kategorien. \
         Wähle genau eine Kategorie aus der Liste und antworte nur mit ihrer ID. \
@@ -17,9 +17,17 @@ public struct ClassificationPrompt: Sendable, Equatable {
             .map { "- \($0.id): \($0.name) (\($0.hint))" }
             .joined(separator: "\n")
 
+        let ids = Set(categories.map(\.id))
+        let exampleLines = examples
+            .filter { ids.contains($0.categoryID) }
+            .map { "- „\($0.text)“ → \($0.categoryID)" }
+        let exampleBlock = exampleLines.isEmpty
+            ? ""
+            : "\n\nSo habe ich früher selbst sortiert:\n" + exampleLines.joined(separator: "\n")
+
         text = """
         Kategorien:
-        \(list)
+        \(list)\(exampleBlock)
 
         Notiz:
         \"\"\"

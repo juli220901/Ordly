@@ -11,14 +11,18 @@ public struct NoteSorter: Sendable {
 
     /// Liefert die ID einer der übergebenen Kategorien oder „Sonstiges“.
     /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
-    public func categoryID(for note: String, among categories: [NoteCategory]) async -> String? {
+    public func categoryID(
+        for note: String,
+        among categories: [NoteCategory],
+        examples: [SortingExample] = []
+    ) async -> String? {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         var candidates = categories.filter { $0.id != CategoryCatalog.otherID }
         guard !text.isEmpty, !candidates.isEmpty else { return CategoryCatalog.otherID }
         candidates.append(CategoryCatalog.other)
 
         do {
-            let answer = try await classifier.classify(text, among: candidates)
+            let answer = try await classifier.classify(text, among: candidates, examples: examples)
             return Self.resolve(answer, among: candidates)
         } catch ClassificationError.temporarilyUnavailable {
             return nil
