@@ -1,5 +1,6 @@
 import SortedNotesCore
 import SwiftUI
+import UIKit
 
 /// Startbildschirm: das leere Blatt. Von hier geht es zu Kategorien und Einstellungen.
 struct MainView: View {
@@ -17,7 +18,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            EditorView(text: $draft, paperStyle: paperStyle)
+            EditorView(text: $draft, paperStyle: paperStyle, focusOnAppear: DemoScene.current != .settings)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         NavigationLink(value: Route.categories) {
@@ -59,6 +60,12 @@ struct MainView: View {
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
+        }
+        .onChange(of: showsSettings, initial: true) { _, isShown in
+            // Die Tastatur des Editors würde sonst die Einstellungen verdecken.
+            if isShown {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
         }
         .task {
             coordinator.sortPending()
