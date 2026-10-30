@@ -69,6 +69,7 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 - [ ] F6 Manuelles Sortieren mit Favoritenleiste
 - [ ] F4 Eigene Kategorien
 - [ ] F1 Einstellungen pro Kategorie, Ankreuzlisten
+- [ ] F9 Auf das Nötigste kürzen (pro Kategorie, zusammen mit F1)
 - [ ] I1 Notizen mit mehreren Themen aufteilen
 - [ ] I2 Lernen aus Korrekturen
 - [ ] I4 Suche, I5 Rückgängig
@@ -77,6 +78,7 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 - [ ] F2 Textbearbeitung pro Kategorie (korrigieren, ausformulieren)
 - [ ] F5 Live-Klassifikation mit Rückfrage bei Unsicherheit
+- [ ] F8 Bilder in Notizen (mit Texterkennung fürs Sortieren)
 
 ### Version 4 – Anbindungen
 

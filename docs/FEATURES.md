@@ -101,6 +101,44 @@ Notizen wie „Zahnarzt Dienstag 14 Uhr“ als Termin in den Kalender eintragen.
 - Gleiches Prinzip für die **Erinnerungen-App** (To-dos, Einkaufsliste),
   siehe I3.
 
+### F8 – Bilder in Notizen
+Fotos aus der Mediathek, Kamera oder Zwischenablage an eine Notiz hängen,
+z. B. ein Foto vom Buchcover, einem Rezept oder einem Weinetikett.
+
+- **Umsetzbarkeit:** gut, mit einer Einschränkung beim Sortieren
+- **Aufwand:** mittel bis groß
+- **Einschätzung:** Bilder speichern und anzeigen ist Standard (SwiftData
+  mit externer Speicherung). Für die Oberfläche empfehle ich eine
+  **Bilderleiste unter dem Text** statt Bildern mitten im Text: Das ist
+  deutlich einfacher und bleibt schlicht.
+  **Einschränkung:** Apples Sprachmodell versteht nur Text, keine Bilder.
+  Für das Sortieren liest die App deshalb vorher mit Apples
+  Vision-Framework aus dem Bild aus, was sie kann: Text im Bild (Buchtitel,
+  Rezept, Plakat) und grobe Bildinhalte (z. B. „Essen“, „Pflanze“). Das
+  bekommt das Modell zusammen mit dem Notiztext. Bilder mit Text werden so
+  gut sortiert, reine Fotos ohne Text eher grob, im Zweifel landen sie in
+  „Sonstiges“.
+- Eigener Schalter unter „Funktionen“ (Bild-Knopf im Editor).
+
+### F9 – Auf das Nötigste kürzen, pro Kategorie
+Pro Kategorie einstellbar: Statt des ganzen Satzes wird nur das Wesentliche
+gespeichert.
+
+- „Ich muss noch Milch und zwei Packungen Eier kaufen“ → Einkaufsliste:
+  *Milch*, *2 Packungen Eier*
+- „Unbedingt mal Dune Teil 3 anschauen“ → Filme: *Dune Teil 3*
+
+- **Umsetzbarkeit:** sehr gut
+- **Aufwand:** klein bis mittel (sobald es Einstellungen pro Kategorie gibt, F1)
+- **Einschätzung:** Eine der Stärken des On-Device-Modells: Mit *guided
+  generation* gibt es direkt eine saubere Liste von Einträgen zurück.
+  Mengen und wichtige Details (Marke, Größe) bleiben erhalten. Hängt eng mit
+  F1 (Ankreuzlisten) und I1 (Notizen aufteilen) zusammen: Alle drei laufen im
+  selben Schritt nach dem Sortieren. Der **Originalsatz bleibt gespeichert**
+  und ist mit einem Tipp sichtbar, falls beim Kürzen etwas verloren ging.
+- Einstellung pro Kategorie, wie F2: *Original*, *korrigiert*,
+  *ausformuliert*, *auf das Nötigste gekürzt*.
+
 ---
 
 ## Zusätzliche Ideen
