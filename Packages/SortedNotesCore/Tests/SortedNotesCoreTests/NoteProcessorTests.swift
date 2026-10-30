@@ -27,19 +27,36 @@ struct NoteItemSplitterTests {
     }
 }
 
-private struct StubShortener: NoteShortener {
-    let result: Result<[String], any Error>
+/// Merkt sich, wie das Modell aufgerufen wurde, und liefert feste Antworten.
+private final class StubTextModel: NoteShortener, NoteRewriter, @unchecked Sendable {
+    let shortened: Result<[String], any Error>
+    let correction: Result<String, any Error>
+    let polish: Result<PolishedText, any Error>
+    private(set) var calls: [String] = []
 
-    func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
-        try result.get()
+    init(
+        shortened: Result<[String], any Error> = .failure(SomeError()),
+        correction: Result<String, any Error> = .failure(SomeError()),
+        polish: Result<PolishedText, any Error> = .failure(SomeError())
+    ) {
+        self.shortened = shortened
+        self.correction = correction
+        self.polish = polish
     }
-}
 
-private struct StubRewriter: NoteRewriter {
-    let result: Result<String, any Error>
+    func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String] {
+        calls.append("kürzen\(correctingSpelling ? "+korrigieren" : "")")
+        return try shortened.get()
+    }
 
-    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
-        try result.get()
+    func correct(_ note: String, in category: NoteCategory) async throws -> String {
+        calls.append("korrigieren")
+        return try correction.get()
+    }
+
+    func polish(_ note: String, style: PolishStyle, in category: NoteCategory) async throws -> PolishedText {
+        calls.append("ausformulieren:\(style.rawValue)")
+        return try polish.get()
     }
 }
 
@@ -49,7 +66,8 @@ private func makeProcessor(
     shortener: Result<[String], any Error> = .failure(SomeError()),
     rewriter: Result<String, any Error> = .failure(SomeError())
 ) -> NoteProcessor {
-    NoteProcessor(shortener: StubShortener(result: shortener), rewriter: StubRewriter(result: rewriter))
+    let model = StubTextModel(shortened: shortener, correction: rewriter)
+    return NoteProcessor(shortener: model, rewriter: model)
 }
 
 struct NoteProcessorTests {
@@ -92,32 +110,67 @@ struct NoteProcessorTests {
         #expect(result == ProcessedNote(text: "Ein Gedanke", items: []))
     }
 
-    @Test func correctedTextReplacesTextAndFeedsTheChecklist() async {
+    @Test func correctionCombinesWithOriginalAndChecklist() async {
         let result = await makeProcessor(rewriter: .success(" Milch, Eier \n")).process(
-            "milch, eir", in: shopping, options: .init(display: .checklist, textProcessing: .corrected)
+            "milch, eir", in: shopping, options: .init(display: .checklist, corrects: true)
         )
         #expect(result == ProcessedNote(text: "Milch, Eier", items: ["Milch", "Eier"]))
     }
 
+    @Test func correctionIsPassedToShortening() async {
+        let model = StubTextModel(shortened: .success(["Milch"]))
+        let processor = NoteProcessor(shortener: model, rewriter: model)
+        _ = await processor.process("milch kaufn", in: shopping, options: .init(textProcessing: .shortened, corrects: true))
+        #expect(model.calls == ["kürzen+korrigieren"])
+    }
+
+    @Test func polishingUsesTheStyleAndFormatsFields() async {
+        let draft = PolishedText(title: "Notiz-App", text: "Sortiert Notizen.", points: ["- KI", "lokal", " "])
+        let model = StubTextModel(polish: .success(draft))
+        let processor = NoteProcessor(shortener: model, rewriter: model)
+        let result = await processor.process(
+            "ich hab ne idee", in: shopping, options: .init(textProcessing: .polished, polishStyle: .bullets)
+        )
+        #expect(model.calls == ["ausformulieren:bullets"])
+        #expect(result == ProcessedNote(text: "Notiz-App\nSortiert Notizen.\n• KI\n• lokal", items: []))
+    }
+
     @Test func rewriteErrorsKeepTheOriginalUnlessRetryable() async {
         let failed = await makeProcessor(rewriter: .failure(SomeError()))
-            .process("ein gedanke", in: shopping, options: .init(textProcessing: .polished))
+            .process("ein gedanke", in: shopping, options: .init(corrects: true))
         #expect(failed == ProcessedNote(text: "ein gedanke", items: []))
 
         let empty = await makeProcessor(rewriter: .success("  "))
-            .process("ein gedanke", in: shopping, options: .init(textProcessing: .corrected))
+            .process("ein gedanke", in: shopping, options: .init(corrects: true))
         #expect(empty?.text == "ein gedanke")
 
         let later = await makeProcessor(rewriter: .failure(ClassificationError.temporarilyUnavailable))
-            .process("ein gedanke", in: shopping, options: .init(textProcessing: .polished))
+            .process("ein gedanke", in: shopping, options: .init(corrects: true))
         #expect(later == nil)
+
+        let emptyPolish = StubTextModel(polish: .success(PolishedText()))
+        let polished = await NoteProcessor(shortener: emptyPolish, rewriter: emptyPolish)
+            .process("ein gedanke", in: shopping, options: .init(textProcessing: .polished))
+        #expect(polished?.text == "ein gedanke")
     }
 
-    @Test func rewritePromptsDiffer() {
-        let corrected = RewritePrompt(note: "test", style: .corrected, category: shopping)
-        let polished = RewritePrompt(note: "test", style: .polished, category: shopping)
-        #expect(corrected.instructions != polished.instructions)
-        #expect(corrected.text.contains("test") && corrected.text.contains("Einkaufsliste"))
+    @Test func formattingSkipsEmptyParts() {
+        #expect(PolishedText(text: "Nur ein Satz.").formatted == "Nur ein Satz.")
+        #expect(PolishedText(title: "Titel", points: ["• a", "2. b"]).formatted == "Titel\n• a\n• b")
+        #expect(PolishedText().formatted.isEmpty)
+    }
+
+    @Test func promptsMentionStyleAndDropIntroductions() {
+        let business = CategoryCatalog.category(withID: "business")!
+        let structured = PolishPrompt(note: "test", style: .structured, category: business)
+        let concise = PolishPrompt(note: "test", style: .concise, category: business)
+        #expect(structured.instructions != concise.instructions)
+        #expect(structured.instructions.contains("Ich habe eine Business-Idee, und zwar"))
+        #expect(structured.instructions.contains("Business-Ideen"))
+        #expect(structured.text.contains("test"))
+        #expect(CorrectionPrompt(note: "test", category: business).instructions.contains("Rechtschreibung"))
+        #expect(ShorteningPrompt(note: "x", category: shopping, correctingSpelling: true).instructions.contains("Rechtschreibfehler"))
+        #expect(!ShorteningPrompt(note: "x", category: shopping).instructions.contains("Rechtschreibfehler"))
     }
 
     @Test func shorteningPromptContainsCategoryAndNote() {

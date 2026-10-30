@@ -4,6 +4,7 @@ import SwiftUI
 enum SettingsRoute: Hashable {
     case categories
     case favorites
+    case categoryOptions(String)
 }
 
 struct SettingsView: View {
@@ -59,6 +60,7 @@ struct SettingsView: View {
                 switch route {
                 case .categories: CategoriesSettingsView()
                 case .favorites: FavoritesSettingsView()
+                case .categoryOptions(let id): CategoryOptionsView(categoryID: id)
                 }
             }
             .toolbar {

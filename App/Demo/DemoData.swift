@@ -14,6 +14,8 @@ enum DemoScene: String {
     /// Einstellungen → Favoritenleiste
     case favoriten
     case papierkorb
+    /// Einstellungen → Kategorien → Business-Ideen
+    case stil
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -25,7 +27,7 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .onboarding, .editor, .settings, .kategorien, .favoriten: []
+        case .onboarding, .editor, .settings, .kategorien, .favoriten, .stil: []
         case .papierkorb: [.categories, .trash]
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
@@ -40,6 +42,7 @@ enum DemoScene: String {
         switch self {
         case .kategorien: [.categories]
         case .favoriten: [.favorites]
+        case .stil: [.categories, .categoryOptions("business")]
         default: []
         }
     }
@@ -63,6 +66,10 @@ enum DemoData {
             name: "Weinliste", symbol: "wineglass", hint: "Weine, die ich probieren oder kaufen möchte"
         )
         configuration.setFavorite(true, for: wine.id)
+        configuration.setOptions(
+            CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .structured),
+            for: "business"
+        )
         if let data = try? JSONEncoder().encode(configuration) {
             defaults.set(data, forKey: SettingsKey.categoryConfiguration)
         }
@@ -78,7 +85,7 @@ enum DemoData {
             ("Kaffeebohnen", "einkauf", 90_000),
             ("Dune Teil 3", "filme", 3_600),
             ("Severance Staffel 3", "filme", 200_000),
-            ("App, die Notizen automatisch sortiert", "business", 400_000),
+            ("Notiz-App mit KI-Sortierung\nEine App, die Notizen automatisch in Kategorien sortiert.\n• Sortierung per KI\n• läuft lokal auf dem iPhone\n• Ankreuzlisten", "business", 400_000),
             ("Steuererklärung bis Ende Juli", "todo", 20_000),
             ("Der Gesang der Flusskrebse", "buecher", 500_000),
             ("Ofengemüse mit Feta und Honig", "rezepte", 300_000),
@@ -114,12 +121,16 @@ struct DemoClassifier: NoteClassifier {
 /// Ersetzt im Demo-Modus das Sprachmodell: zerlegt nur nach Zeilen und Kommas,
 /// teilt nicht auf und lässt den Text unverändert.
 struct DemoTextModel: NoteShortener, NoteRewriter, NoteSplitter {
-    func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
+    func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String] {
         NoteItemSplitter.items(from: note)
     }
 
-    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+    func correct(_ note: String, in category: NoteCategory) async throws -> String {
         note
+    }
+
+    func polish(_ note: String, style: PolishStyle, in category: NoteCategory) async throws -> PolishedText {
+        PolishedText(text: note)
     }
 
     func segments(of note: String) async throws -> [String] {

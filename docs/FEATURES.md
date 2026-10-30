@@ -36,6 +36,15 @@ Liste mit Checkboxen (Einkaufsliste, To-dos).
 ### F2 – Textbearbeitung pro Kategorie: korrigieren oder ausformulieren
 **Status: umgesetzt (Version 3).**
 
+Umsetzung nach dem ersten Test:
+- „Rechtschreibung korrigieren“ ist ein eigener Schalter pro Kategorie und
+  lässt sich mit Original, Kürzen und Ankreuzliste kombinieren.
+- „Ausformuliert“ hat Stile: *Strukturiert* (Titel, Kernsatz, Stichpunkte),
+  *Fließtext*, *Stichpunkte*, *Kurz & knapp*.
+- Einleitungen wie „Ich habe eine Business-Idee, und zwar …“ fallen weg.
+- Das Modell liefert Titel, Text und Stichpunkte als feste Felder; das Format
+  setzt die App zusammen.
+
 Pro Kategorie wählbar: *aus*, *nur Rechtschreibung/Grammatik korrigieren* oder
 *schön ausformulieren*.
 

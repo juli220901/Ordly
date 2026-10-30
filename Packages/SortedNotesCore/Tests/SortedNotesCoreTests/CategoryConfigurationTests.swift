@@ -102,6 +102,19 @@ struct CategoryConfigurationTests {
         #expect(CategoryOptions(textProcessing: .shortened).needsProcessing)
     }
 
+    @Test func optionsReadOlderVersions() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(CategoryOptions.self, from: Data(json.utf8)) }
+        #expect(try decode(#"{"display":"text","textProcessing":"corrected"}"#)
+                == CategoryOptions(textProcessing: .original, corrects: true))
+        #expect(try decode(#"{"display":"checklist","textProcessing":"shortened"}"#)
+                == CategoryOptions(display: .checklist, textProcessing: .shortened))
+        #expect(try decode("{}") == CategoryOptions())
+        #expect(CategoryOptions(corrects: true).needsProcessing)
+
+        let options = CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .concise)
+        #expect(try JSONDecoder().decode(CategoryOptions.self, from: JSONEncoder().encode(options)) == options)
+    }
+
     @Test func migrationKeepsTheOldSelection() {
         let configuration = CategoryConfiguration.migrated(fromSelection: "reisen,einkauf,gibtsnicht")
         #expect(configuration.activeCategories.map(\.id) == ["einkauf", "reisen", "sonstiges"])

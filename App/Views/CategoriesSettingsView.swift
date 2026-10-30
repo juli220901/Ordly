@@ -32,7 +32,7 @@ struct CategoriesSettingsView: View {
             } header: {
                 Text("Aktive Kategorien")
             } footer: {
-                Text("Tippe auf eine Kategorie, um Darstellung, Kürzen und Favoriten einzustellen.")
+                Text("Tippe auf eine Kategorie, um Darstellung, Textbearbeitung und Favoriten einzustellen.")
             }
 
             Section {
@@ -64,7 +64,12 @@ struct CategoriesSettingsView: View {
         let options = store.configuration.options(for: id)
         var parts: [String] = []
         if options.display == .checklist { parts.append("Ankreuzliste") }
-        if options.textProcessing == .shortened { parts.append("gekürzt") }
+        switch options.textProcessing {
+        case .original: break
+        case .polished: parts.append("ausformuliert (\(options.polishStyle.title))")
+        case .shortened: parts.append("gekürzt")
+        }
+        if options.corrects, options.textProcessing != .polished { parts.append("korrigiert") }
         if store.configuration.isFavorite(id) { parts.append("Favorit") }
         if store.configuration.isCustom(id) { parts.append("eigene") }
         return parts.joined(separator: " · ")
@@ -111,6 +116,35 @@ struct CategoryOptionsView: View {
                 }
             } footer: {
                 Text(options.textProcessing.summary + " Gilt für neue Notizen.")
+            }
+
+            if options.textProcessing == .polished {
+                Section {
+                    Picker("Stil", selection: optionBinding(\.polishStyle)) {
+                        ForEach(PolishStyle.allCases, id: \.self) { style in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(style.title)
+                                Text(style.summary)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .tag(style)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("Stil beim Ausformulieren")
+                }
+            }
+
+            Section {
+                Toggle("Rechtschreibung korrigieren", isOn: optionBinding(\.corrects))
+                    .disabled(options.textProcessing == .polished)
+            } footer: {
+                Text(options.textProcessing == .polished
+                     ? "Beim Ausformulieren wird immer korrigiert."
+                     : "Korrigiert Rechtschreibung, Grammatik und Zeichensetzung, ohne Wörter oder Stil zu ändern. Das Original bleibt gespeichert.")
             }
 
             Section {

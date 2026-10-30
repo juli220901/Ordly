@@ -2,19 +2,53 @@ import Foundation
 
 /// Kürzt eine Notiz auf ihre wesentlichen Einträge, z. B. per Sprachmodell.
 public protocol NoteShortener: Sendable {
-    func essentials(of note: String, in category: NoteCategory) async throws -> [String]
-}
-
-public enum RewriteStyle: Sendable {
-    /// Nur Rechtschreibung, Grammatik und Zeichensetzung.
-    case corrected
-    /// In klaren, ganzen Sätzen ausformuliert.
-    case polished
+    func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String]
 }
 
 /// Überarbeitet den Text einer Notiz, z. B. per Sprachmodell.
 public protocol NoteRewriter: Sendable {
-    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String
+    /// Korrigiert nur Rechtschreibung, Grammatik und Zeichensetzung.
+    func correct(_ note: String, in category: NoteCategory) async throws -> String
+    /// Formuliert die Notiz im gewählten Stil aus.
+    func polish(_ note: String, style: PolishStyle, in category: NoteCategory) async throws -> PolishedText
+}
+
+/// Ausformulierte Notiz in festen Feldern. Das Format setzt die App zusammen,
+/// damit das Modell keine Einleitungen oder eigene Formatierung hinzufügen kann.
+public struct PolishedText: Equatable, Sendable {
+    public var title: String
+    public var text: String
+    public var points: [String]
+
+    public init(title: String = "", text: String = "", points: [String] = []) {
+        self.title = title
+        self.text = text
+        self.points = points
+    }
+
+    /// Titel, Text und Stichpunkte („• “) je in eigenen Zeilen, leere Teile entfallen.
+    public var formatted: String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let points = points
+            .map { NoteItemSplitter.clean(Substring($0)) }
+            .filter { !$0.isEmpty }
+            .map { "• \($0)" }
+        return ([title, text] + points).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+// MARK: Prompts
+
+private func noteBlock(_ note: String, category: NoteCategory) -> String {
+    """
+    Kategorie: \(category.name) (\(category.hint))
+
+    Notiz:
+    \"\"\"
+    \(note.prefix(ClassificationPrompt.maxNoteLength))
+    \"\"\"
+    """
 }
 
 /// Anweisungen und Eingabe für das Kürzen aufs Nötigste.
@@ -22,59 +56,70 @@ public struct ShorteningPrompt: Sendable, Equatable {
     public let instructions: String
     public let text: String
 
-    public init(note: String, category: NoteCategory) {
+    public init(note: String, category: NoteCategory, correctingSpelling: Bool = false) {
+        let correction = correctingSpelling ? " Korrigiere dabei Rechtschreibfehler." : ""
         instructions = """
         Du kürzt persönliche Notizen auf das Nötigste. Gib die wesentlichen Einträge der Notiz \
         als Liste zurück, jeden so kurz wie möglich. Lass Füllwörter wie „ich muss noch“, \
         „unbedingt“ oder „kaufen“ weg. Behalte Mengen, Marken, Namen und wichtige Details. \
         Erfinde nichts dazu. Mehrere Dinge werden zu mehreren Einträgen, eine einzelne Sache \
-        zu einem Eintrag.
+        zu einem Eintrag.\(correction)
 
         Beispiele:
         „Ich muss noch Milch und zwei Packungen Eier kaufen“ → Milch | 2 Packungen Eier
         „Unbedingt mal Dune Teil 3 im Kino anschauen“ → Dune Teil 3
         „Bis Freitag die Steuererklärung fertig machen“ → Steuererklärung bis Freitag
         """
-        text = Self.noteBlock(note: note, category: category)
-    }
-
-    static func noteBlock(note: String, category: NoteCategory) -> String {
-        """
-        Kategorie: \(category.name) (\(category.hint))
-
-        Notiz:
-        \"\"\"
-        \(note.prefix(ClassificationPrompt.maxNoteLength))
-        \"\"\"
-        """
+        text = noteBlock(note, category: category)
     }
 }
 
-/// Anweisungen und Eingabe für Korrigieren und Ausformulieren.
-public struct RewritePrompt: Sendable, Equatable {
+/// Anweisungen und Eingabe für das Korrigieren.
+public struct CorrectionPrompt: Sendable, Equatable {
     public let instructions: String
     public let text: String
 
-    public init(note: String, style: RewriteStyle, category: NoteCategory) {
-        switch style {
-        case .corrected:
-            instructions = """
-            Du korrigierst persönliche Notizen. Korrigiere nur Rechtschreibung, Grammatik und \
-            Zeichensetzung. Ändere keine Wörter, nicht den Stil und nicht die Reihenfolge. \
-            Stichpunkte bleiben Stichpunkte, Zeilenumbrüche bleiben erhalten. \
-            Gib nur den korrigierten Text zurück, ohne Einleitung oder Kommentar.
-            """
-        case .polished:
-            instructions = """
-            Du formulierst persönliche Notizen aus. Mach aus der Notiz einen klaren, gut \
-            lesbaren Text in ganzen Sätzen, in der Ich-Form und im Ton der Notiz. Behalte alle \
-            Informationen und erfinde nichts dazu. Aufzählungen dürfen Aufzählungen bleiben. \
-            Gib nur den Text zurück, ohne Überschrift, Einleitung oder Kommentar.
-            """
-        }
-        text = ShorteningPrompt.noteBlock(note: note, category: category)
+    public init(note: String, category: NoteCategory) {
+        instructions = """
+        Du korrigierst persönliche Notizen. Korrigiere nur Rechtschreibung, Grammatik und \
+        Zeichensetzung. Ändere keine Wörter, nicht den Stil und nicht die Reihenfolge. \
+        Stichpunkte bleiben Stichpunkte, Zeilenumbrüche bleiben erhalten. \
+        Gib nur den korrigierten Text zurück, ohne Einleitung oder Kommentar.
+        """
+        text = noteBlock(note, category: category)
     }
 }
+
+/// Anweisungen und Eingabe für das Ausformulieren in einem Stil.
+public struct PolishPrompt: Sendable, Equatable {
+    public let instructions: String
+    public let text: String
+
+    public init(note: String, style: PolishStyle, category: NoteCategory) {
+        instructions = """
+        Du bringst persönliche Notizen in eine klare, gut lesbare Form. Die Notiz liegt \
+        bereits in der Kategorie „\(category.name)“.
+
+        Regeln:
+        - Lass Einleitungen und Sätze weg, die nur ankündigen, worum es geht, z. B. \
+        „Ich habe eine Business-Idee, und zwar …“, „Notiz an mich: …“ oder \
+        „Ich wollte mir merken, dass …“. Beginne direkt mit dem Inhalt.
+        - Behalte alle Informationen und erfinde nichts dazu.
+        - Korrigiere Rechtschreibung und Grammatik.
+        - Keine Grußformeln, keine Kommentare, keine Markdown-Zeichen.
+        - \(style.instructions)
+
+        Beispiel für den Stil „Strukturiert“:
+        „ich hab ne business idee und zwar eine app die notizen sortiert mit ki, lokal aufm handy \
+        und mit checklisten“ → Titel: Notiz-App mit KI-Sortierung | Text: Eine App, die Notizen \
+        automatisch in Kategorien sortiert. | Stichpunkte: Sortierung per KI; läuft lokal auf \
+        dem Handy; Checklisten
+        """
+        text = noteBlock(note, category: category)
+    }
+}
+
+// MARK: Aufbereitung
 
 /// Ergebnis der Aufbereitung: der anzuzeigende Text und, bei Ankreuzlisten, die Einträge.
 public struct ProcessedNote: Equatable, Sendable {
@@ -106,13 +151,11 @@ public struct NoteProcessor: Sendable {
         do {
             switch options.textProcessing {
             case .original:
-                text = original
-            case .corrected:
-                text = try await rewritten(original, style: .corrected, in: category)
+                text = options.corrects ? try await corrected(original, in: category) : original
             case .polished:
-                text = try await rewritten(original, style: .polished, in: category)
+                text = try await polished(original, style: options.polishStyle, in: category)
             case .shortened:
-                entries = try await essentials(of: original, in: category)
+                entries = try await essentials(of: original, in: category, correctingSpelling: options.corrects)
                 text = entries.isEmpty ? original : entries.joined(separator: "\n")
             }
         } catch {
@@ -128,10 +171,12 @@ public struct NoteProcessor: Sendable {
         }
     }
 
-    /// Wirft nur, wenn später erneut versucht werden soll. Andere Fehler ergeben das Original.
-    private func rewritten(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+    // Die Hilfsfunktionen werfen nur, wenn später erneut versucht werden soll.
+    // Andere Fehler ergeben das Original bzw. ein Zerlegen ohne Modell.
+
+    private func corrected(_ note: String, in category: NoteCategory) async throws -> String {
         do {
-            let result = try await rewriter.rewrite(note, style: style, in: category)
+            let result = try await rewriter.correct(note, in: category)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             return result.isEmpty ? note : result
         } catch let error where Self.isRetryable(error) {
@@ -141,12 +186,21 @@ public struct NoteProcessor: Sendable {
         }
     }
 
-    /// Wirft nur, wenn später erneut versucht werden soll. Bei anderen Fehlern wird ohne
-    /// Modell zerlegt.
-    private func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
+    private func polished(_ note: String, style: PolishStyle, in category: NoteCategory) async throws -> String {
+        do {
+            let result = try await rewriter.polish(note, style: style, in: category).formatted
+            return result.isEmpty ? note : result
+        } catch let error where Self.isRetryable(error) {
+            throw error
+        } catch {
+            return note
+        }
+    }
+
+    private func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String] {
         var entries: [String]
         do {
-            entries = try await shortener.essentials(of: note, in: category)
+            entries = try await shortener.essentials(of: note, in: category, correctingSpelling: correctingSpelling)
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
         } catch let error where Self.isRetryable(error) {

@@ -57,9 +57,9 @@ struct Essentials {
 
 /// Kürzt Notizen mit dem On-Device-Sprachmodell aufs Nötigste.
 struct FoundationModelsShortener: NoteShortener {
-    func essentials(of note: String, in category: NoteCategory) async throws -> [String] {
+    func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String] {
         let model = try FoundationModelsSupport.availableModel()
-        let prompt = ShorteningPrompt(note: note, category: category)
+        let prompt = ShorteningPrompt(note: note, category: category, correctingSpelling: correctingSpelling)
         let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
 
         do {
@@ -102,25 +102,53 @@ struct FoundationModelsSplitter: NoteSplitter {
 }
 
 @Generable
-struct RewrittenNote {
-    @Guide(description: "Nur der überarbeitete Text der Notiz, ohne Einleitung oder Kommentar")
+struct CorrectedNote {
+    @Guide(description: "Nur der korrigierte Text der Notiz, ohne Einleitung oder Kommentar")
     var text: String
+}
+
+@Generable
+struct PolishedDraft {
+    @Guide(description: "Kurzer Titel mit höchstens sechs Wörtern, oder leer")
+    var title: String
+    @Guide(description: "Text in ganzen Sätzen, ohne Einleitung, oder leer")
+    var text: String
+    @Guide(description: "Kurze Stichpunkte ohne Aufzählungszeichen, oder leer")
+    var points: [String]
 }
 
 /// Korrigiert oder formuliert Notizen mit dem On-Device-Sprachmodell aus.
 struct FoundationModelsRewriter: NoteRewriter {
-    func rewrite(_ note: String, style: RewriteStyle, in category: NoteCategory) async throws -> String {
+    func correct(_ note: String, in category: NoteCategory) async throws -> String {
         let model = try FoundationModelsSupport.availableModel()
-        let prompt = RewritePrompt(note: note, style: style, category: category)
+        let prompt = CorrectionPrompt(note: note, category: category)
         let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
 
         do {
             let response = try await session.respond(
                 to: prompt.text,
-                generating: RewrittenNote.self,
+                generating: CorrectedNote.self,
                 options: GenerationOptions(sampling: .greedy)
             )
             return response.content.text
+        } catch {
+            throw FoundationModelsSupport.mapped(error)
+        }
+    }
+
+    func polish(_ note: String, style: PolishStyle, in category: NoteCategory) async throws -> PolishedText {
+        let model = try FoundationModelsSupport.availableModel()
+        let prompt = PolishPrompt(note: note, style: style, category: category)
+        let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
+
+        do {
+            let response = try await session.respond(
+                to: prompt.text,
+                generating: PolishedDraft.self,
+                options: GenerationOptions(sampling: .greedy)
+            )
+            let draft = response.content
+            return PolishedText(title: draft.title, text: draft.text, points: draft.points)
         } catch {
             throw FoundationModelsSupport.mapped(error)
         }
