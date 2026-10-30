@@ -8,6 +8,7 @@ enum DemoScene: String {
     case editor
     case categories
     case einkauf
+    case settings
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -19,7 +20,7 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .onboarding, .editor: []
+        case .onboarding, .editor, .settings: []
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
         }

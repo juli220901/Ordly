@@ -6,7 +6,7 @@ set -euo pipefail
 APP_PATH="$1"
 OUT_DIR="$2"
 BUNDLE_ID="com.juli220901.sortednotes"
-SCENES=(onboarding editor categories einkauf)
+SCENES=(onboarding editor categories einkauf settings)
 
 mkdir -p "$OUT_DIR"
 

@@ -33,6 +33,16 @@ struct SettingsView: View {
                     Text("Neue Notizen werden nur in die ausgewählten Kategorien einsortiert.")
                 }
 
+                Section {
+                    ForEach(AppFeature.allCases) { feature in
+                        FeatureToggle(feature: feature)
+                    }
+                } header: {
+                    Text("Funktionen")
+                } footer: {
+                    Text("Schalte aus, was du nicht brauchst. Das Schreiben und automatische Sortieren bleibt immer gleich.")
+                }
+
                 Section("Apple Intelligence") {
                     Label(
                         coordinator.unavailableMessage ?? "Bereit. Notizen werden lokal auf deinem iPhone sortiert.",
@@ -46,6 +56,27 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
+            }
+        }
+    }
+}
+
+private struct FeatureToggle: View {
+    let feature: AppFeature
+    @AppStorage private var isOn: Bool
+
+    init(feature: AppFeature) {
+        self.feature = feature
+        _isOn = AppStorage(wrappedValue: feature.isEnabledByDefault, feature.settingsKey)
+    }
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Label {
+                Text(feature.title)
+                Text(feature.summary)
+            } icon: {
+                Image(systemName: feature.symbol)
             }
         }
     }

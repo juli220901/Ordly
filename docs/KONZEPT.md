@@ -65,7 +65,7 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 
 ### Version 2 – Kontrolle und Einstellungen
 
-- [ ] Einstellungsbereich „Funktionen“ zum An- und Ausschalten
+- [x] Einstellungsbereich „Funktionen“ zum An- und Ausschalten
 - [ ] F6 Manuelles Sortieren mit Favoritenleiste
 - [ ] F4 Eigene Kategorien
 - [ ] F1 Einstellungen pro Kategorie, Ankreuzlisten

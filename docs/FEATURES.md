@@ -6,9 +6,10 @@ Umsetzbarkeit. Die Reihenfolge der Umsetzung steht in [KONZEPT.md](KONZEPT.md).
 ## Leitprinzip
 
 **Die App bleibt schlicht.** Beim Öffnen gibt es immer nur das leere Blatt.
-Jede Zusatzfunktion ist in den Einstellungen unter „Funktionen“ einzeln
-**an- und ausschaltbar**. Neue Funktionen sind standardmäßig aus, außer sie
-stören den einfachen Ablauf nicht.
+Jede Zusatzfunktion, die man in der Oberfläche sieht, ist in den
+Einstellungen unter „Funktionen“ einzeln **an- und ausschaltbar**
+(umgesetzt über `AppFeature`). Neue Funktionen sind standardmäßig aus, außer
+sie stören den einfachen Ablauf nicht.
 
 **Aufwand:** klein (wenige Stunden), mittel (1–2 Tage), groß (mehrere Tage).
 Gemeint ist der Aufwand für die Umsetzung inklusive Testen am Gerät.

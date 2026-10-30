@@ -6,8 +6,9 @@ Ausbaustufen: `docs/KONZEPT.md`, Feature-Ideen: `docs/FEATURES.md`.
 UI-Texte und Doku auf Deutsch.
 
 **Leitprinzip:** Die App bleibt schlicht. Beim Öffnen gibt es nur das leere
-Blatt. Jede Zusatzfunktion muss in den Einstellungen einzeln an- und
-ausschaltbar sein.
+Blatt. Jede Zusatzfunktion mit sichtbaren Elementen in der Oberfläche
+bekommt einen Fall in `AppFeature` (SortedNotesCore) und damit automatisch
+einen Schalter unter Einstellungen → Funktionen.
 
 ## Aufbau
 

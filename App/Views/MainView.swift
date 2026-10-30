@@ -1,3 +1,4 @@
+import SortedNotesCore
 import SwiftUI
 
 /// Startbildschirm: das leere Blatt. Von hier geht es zu Kategorien und Einstellungen.
@@ -6,8 +7,12 @@ struct MainView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SettingsKey.draft) private var draft = ""
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
+    @AppStorage(AppFeature.sortButton.settingsKey)
+    private var showsSortButton = AppFeature.sortButton.isEnabledByDefault
+    @AppStorage(AppFeature.sortingFeedback.settingsKey)
+    private var showsSortingFeedback = AppFeature.sortingFeedback.isEnabledByDefault
     @State private var path = DemoScene.current?.initialPath ?? []
-    @State private var showsSettings = false
+    @State private var showsSettings = DemoScene.current == .settings
     @State private var toast: SortingCoordinator.SortResult?
 
     var body: some View {
@@ -25,11 +30,13 @@ struct MainView: View {
                             .foregroundStyle(.secondary)
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button("Einsortieren", systemImage: "tray.and.arrow.down") {
-                            commitDraft()
-                            coordinator.sortPending()
+                        if showsSortButton {
+                            Button("Einsortieren", systemImage: "tray.and.arrow.down") {
+                                commitDraft()
+                                coordinator.sortPending()
+                            }
+                            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
-                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         Button("Einstellungen", systemImage: "gearshape") {
                             showsSettings = true
@@ -45,8 +52,10 @@ struct MainView: View {
                 }
         }
         .overlay(alignment: .bottom) {
-            SortingToast(isSorting: coordinator.isSorting, result: toast)
-                .padding(.bottom, 12)
+            if showsSortingFeedback {
+                SortingToast(isSorting: coordinator.isSorting, result: toast)
+                    .padding(.bottom, 12)
+            }
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView()
