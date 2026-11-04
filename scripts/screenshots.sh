@@ -39,12 +39,26 @@ for scene in "${SCENES[@]}"; do
   for style in "${styles[@]}"; do
     xcrun simctl ui "$UDID" appearance "$style"
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-    xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo "$scene" -AppleLanguages "(de)" -AppleLocale de_DE
-    sleep 4
+    PID=$(xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo "$scene" -AppleLanguages "(de)" -AppleLocale de_DE \
+      | awk '{print $NF}')
+    sleep "${SCREENSHOT_DELAY:-8}"
+    if ps -p "$PID" > /dev/null 2>&1; then
+      echo "$scene-$style: läuft" >> "$OUT_DIR/status.txt"
+    else
+      echo "$scene-$style: ABGESTÜRZT (PID $PID)" >> "$OUT_DIR/status.txt"
+    fi
     xcrun simctl io "$UDID" screenshot "$OUT_DIR/${scene}-${style}.png"
   done
 done
 
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+
+# Absturzberichte der App mitnehmen, gekürzt auf den Anfang mit Ursache und Stack.
+for report in ~/Library/Logs/DiagnosticReports/SortedNotes*; do
+  if [ -f "$report" ]; then
+    head -c 20000 "$report" > "$OUT_DIR/crash-$(basename "$report").txt"
+  fi
+done
+
 echo "Screenshots in $OUT_DIR:"
 ls "$OUT_DIR"
