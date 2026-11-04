@@ -183,17 +183,20 @@ gespeichert.
 
 ## Weitere Ideen (nach Version 3)
 
+Umgesetzt in Version 4, alle mit eigenem Schalter, siehe [FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
+I27 ist offen, weil es iCloud-Sync und einen bezahlten Developer-Account braucht.
+
 | ID | Idee | Aufwand | Kurz-Einschätzung |
 | --- | --- | --- | --- |
-| I17 | **„Ändern“ in der Rückmeldung:** Im Hinweis „Einsortiert in Filme“ direkt eine andere Kategorie wählen | klein | Schnellste Korrektur, füttert I2 (Lernen aus Korrekturen) |
-| I18 | **Verarbeitungsprotokoll** (Entwickleroption): Original, Kategorie und Ergebnis der letzten Notizen ansehen | klein | Hilft sehr beim Feintuning der Prompts am Gerät |
-| I19 | **Einkaufsliste zusammenführen:** doppelte Einträge erkennen („Milch“ zweimal → „Milch ×2“) | klein | War bei F1 schon angedacht |
-| I20 | **Einkaufsliste nach Abteilungen gruppieren** (Obst & Gemüse, Kühlregal, Drogerie …) | mittel | Modell ordnet Einträge zu, spart Wege im Laden |
-| I21 | **Neue Kategorie vorschlagen:** Landen viele ähnliche Notizen in „Sonstiges“, schlägt die App eine passende Kategorie vor | mittel | Hält „Sonstiges“ klein, ohne dass man selbst planen muss |
-| I22 | **Wiedervorlage:** Notiz zu einem Zeitpunkt erneut anzeigen („in 3 Tagen“, „Samstag“) per Mitteilung | mittel | Einfacher als Kalender (F7), ganz lokal |
-| I23 | **Fristen in To-dos erkennen** und anzeigen („bis Freitag“), überfällige oben | mittel | Teil der Vorarbeit für F7 |
-| I24 | **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Business- und Projektideen |
-| I25 | **Kategorie sperren** mit Face ID (z. B. Tagebuch, Finanzen) | klein | Privatsphäre, passt zu „alles lokal“ |
-| I26 | **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
+| I17 | ✅ **„Ändern“ in der Rückmeldung:** Im Hinweis „Einsortiert in Filme“ direkt eine andere Kategorie wählen | klein | Schnellste Korrektur, füttert I2 (Lernen aus Korrekturen) |
+| I18 | ✅ **Verarbeitungsprotokoll** (Entwickleroption): Original, Kategorie und Ergebnis der letzten Notizen ansehen | klein | Hilft sehr beim Feintuning der Prompts am Gerät |
+| I19 | ✅ **Einkaufsliste zusammenführen:** doppelte Einträge erkennen („Milch“ zweimal → „Milch ×2“) | klein | War bei F1 schon angedacht |
+| I20 | ✅ **Einkaufsliste nach Abteilungen gruppieren** (Obst & Gemüse, Kühlregal, Drogerie …) | mittel | Modell ordnet Einträge zu, spart Wege im Laden |
+| I21 | ✅ **Neue Kategorie vorschlagen:** Landen viele ähnliche Notizen in „Sonstiges“, schlägt die App eine passende Kategorie vor | mittel | Hält „Sonstiges“ klein, ohne dass man selbst planen muss |
+| I22 | ✅ **Wiedervorlage:** Notiz zu einem Zeitpunkt erneut anzeigen („in 3 Tagen“, „Samstag“) per Mitteilung | mittel | Einfacher als Kalender (F7), ganz lokal |
+| I23 | ✅ **Fristen in To-dos erkennen** und anzeigen („bis Freitag“), überfällige oben | mittel | Teil der Vorarbeit für F7 |
+| I24 | ✅ **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Business- und Projektideen |
+| I25 | ✅ **Kategorie sperren** mit Face ID (z. B. Tagebuch, Finanzen) | klein | Privatsphäre, passt zu „alles lokal“ |
+| I26 | ✅ **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
 | I27 | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |
-| I28 | **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |
+| I28 | ✅ **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |

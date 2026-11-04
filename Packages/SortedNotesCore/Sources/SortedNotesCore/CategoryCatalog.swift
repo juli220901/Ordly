@@ -92,8 +92,9 @@ public enum CategoryCatalog {
 
     /// Voreinstellungen pro Kategorie, alle anderen nutzen `CategoryOptions()`.
     public static let defaultOptions: [String: CategoryOptions] = [
-        "einkauf": CategoryOptions(display: .checklist, textProcessing: .shortened),
-        "todo": CategoryOptions(display: .checklist, textProcessing: .original),
+        "einkauf": CategoryOptions(display: .checklist, textProcessing: .shortened, groupsByAisle: true),
+        "todo": CategoryOptions(display: .checklist, textProcessing: .original, detectsDeadlines: true),
+        "termine": CategoryOptions(detectsDeadlines: true),
         "filme": CategoryOptions(display: .text, textProcessing: .shortened),
         "buecher": CategoryOptions(display: .text, textProcessing: .shortened),
     ]

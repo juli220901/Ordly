@@ -22,6 +22,14 @@ struct CategoriesView: View {
         }
         .navigationTitle("Kategorien")
         .searchField(if: showsSearch, text: $query)
+        .task(id: otherNotes.count) {
+            await coordinator.refreshCategorySuggestion(otherNotes: otherNotes)
+        }
+    }
+
+    /// Feature I21: Notizen in „Sonstiges“, neueste zuerst.
+    private var otherNotes: [Note] {
+        notes.filter { $0.categoryID == CategoryCatalog.otherID }
     }
 
     private var overview: some View {
@@ -29,6 +37,14 @@ struct CategoriesView: View {
         let pending = counts[nil] ?? 0
 
         return List {
+            if let suggestion = coordinator.categorySuggestion {
+                CategorySuggestionBanner(
+                    suggestion: suggestion.suggestion,
+                    onAccept: { withAnimation { coordinator.acceptCategorySuggestion() } },
+                    onDismiss: { withAnimation { coordinator.dismissCategorySuggestion(otherCount: otherNotes.count) } }
+                )
+            }
+
             if pending > 0 {
                 Section {
                     NavigationLink(value: Route.category(nil)) {
@@ -57,6 +73,10 @@ struct CategoriesView: View {
                         HStack {
                             Label(category.name, systemImage: category.symbol)
                             Spacer()
+                            if coordinator.isLocked(category.id) {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(.secondary)
+                            }
                             CountText(count: counts[category.id] ?? 0)
                         }
                     }
@@ -78,10 +98,13 @@ struct CategoriesView: View {
     }
 
     private var searchResults: some View {
+        // Notizen gesperrter Kategorien (Feature I25) tauchen in der Suche nicht auf.
         let matches = notes.filter { note in
-            note.text.localizedStandardContains(query)
-                || (note.originalText?.localizedStandardContains(query) ?? false)
-                || note.items.contains { $0.text.localizedStandardContains(query) }
+            !coordinator.isLocked(note.categoryID) && (
+                note.text.localizedStandardContains(query)
+                    || (note.originalText?.localizedStandardContains(query) ?? false)
+                    || note.items.contains { $0.text.localizedStandardContains(query) }
+            )
         }
         return List(matches) { note in
             NavigationLink {
@@ -120,6 +143,33 @@ private extension View {
             searchable(text: text, prompt: "Alle Notizen durchsuchen")
         } else {
             self
+        }
+    }
+}
+
+/// Feature I21: Vorschlag für eine neue Kategorie.
+private struct CategorySuggestionBanner: View {
+    let suggestion: CategorySuggestion
+    let onAccept: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Neue Kategorie „\(suggestion.name)“?", systemImage: "wand.and.stars")
+                    .font(.subheadline.weight(.semibold))
+                Text("\(suggestion.noteIndices.count) Notizen aus „Sonstiges“ passen zu: \(suggestion.hint)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Anlegen", action: onAccept)
+                        .buttonStyle(.borderedProminent)
+                    Button("Nein danke", action: onDismiss)
+                        .buttonStyle(.bordered)
+                }
+                .controlSize(.small)
+            }
+            .padding(.vertical, 4)
         }
     }
 }

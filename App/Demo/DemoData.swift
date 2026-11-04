@@ -4,10 +4,18 @@ import SwiftData
 
 /// Startet die App mit Beispieldaten, z. B. `-demo categories`. Für Screenshots in der CI.
 enum DemoScene: String {
+    /// Kategorie-Auswahl ohne Einführung
     case onboarding
+    /// Feature I28
+    case einfuehrung
     case editor
     case categories
+    /// Ankreuzliste mit Abteilungen und zusammengefassten Einträgen
     case einkauf
+    /// Ankreuzliste mit Fristen
+    case todo
+    /// Notizen mit Angeheftetem, ähnlichen Notizen und Wiedervorlage
+    case business
     case settings
     /// Einstellungen → Kategorien
     case kategorien
@@ -16,6 +24,8 @@ enum DemoScene: String {
     case papierkorb
     /// Einstellungen → Kategorien → Business-Ideen
     case stil
+    /// Einstellungen → Verarbeitungsprotokoll
+    case protokoll
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -27,10 +37,12 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .onboarding, .editor, .settings, .kategorien, .favoriten, .stil: []
-        case .papierkorb: [.categories, .trash]
         case .categories: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
+        case .todo: [.categories, .category("todo")]
+        case .business: [.categories, .category("business")]
+        case .papierkorb: [.categories, .trash]
+        default: []
         }
     }
 
@@ -43,16 +55,21 @@ enum DemoScene: String {
         case .kategorien: [.categories]
         case .favoriten: [.favorites]
         case .stil: [.categories, .categoryOptions("business")]
+        case .protokoll: [.processingLog]
         default: []
         }
+    }
+
+    var isOnboarding: Bool {
+        self == .onboarding || self == .einfuehrung
     }
 }
 
 enum DemoData {
-    /// Muss vor dem Anlegen des `CategoryStore` laufen, der die Einstellungen liest.
+    /// Muss vor dem Anlegen von `CategoryStore` und `ProcessingLogStore` laufen.
     static func prepareSettings(for scene: DemoScene) {
         let defaults = UserDefaults.standard
-        defaults.set(scene != .onboarding, forKey: SettingsKey.onboardingCompleted)
+        defaults.set(!scene.isOnboarding, forKey: SettingsKey.onboardingCompleted)
         defaults.set(PaperStyle.lined.rawValue, forKey: SettingsKey.paperStyle)
         defaults.set(scene == .editor ? "Morgen Oma anrufen\nGeburtstagsgeschenk für Lea: Kletterkurs?" : "",
                      forKey: SettingsKey.draft)
@@ -60,6 +77,9 @@ enum DemoData {
             defaults.removeObject(forKey: feature.settingsKey)
         }
         defaults.set(true, forKey: AppFeature.favoritesBar.settingsKey)
+        defaults.set(true, forKey: AppFeature.processingLog.settingsKey)
+        defaults.removeObject(forKey: SettingsKey.suggestionDismissedAt)
+        defaults.removeObject(forKey: SettingsKey.dismissedSimilarPairs)
 
         var configuration = CategoryConfiguration.default
         let wine = configuration.addCustomCategory(
@@ -70,43 +90,80 @@ enum DemoData {
             CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .structured),
             for: "business"
         )
+        configuration.setOptions(CategoryOptions(isLocked: true), for: "gedanken")
+        configuration.setSelected(true, for: "gedanken")
         if let data = try? JSONEncoder().encode(configuration) {
             defaults.set(data, forKey: SettingsKey.categoryConfiguration)
+        }
+
+        var log = ProcessingLog()
+        log.add(ProcessingLogEntry(
+            kind: .sorted, input: "Ich muss noch Milch und zwei Packungen Eier kaufen",
+            result: "Einkaufsliste", durationMilliseconds: 412
+        ))
+        log.add(ProcessingLogEntry(
+            kind: .processed, input: "Ich muss noch Milch und zwei Packungen Eier kaufen",
+            result: "Milch\n2 Packungen Eier\nEinträge: Milch [Kühlregal] | 2 Packungen Eier [Kühlregal]",
+            detail: "Einkaufsliste: Ankreuzliste · Aufs Nötigste gekürzt · Abteilungen", durationMilliseconds: 958
+        ))
+        if let data = try? JSONEncoder().encode(log) {
+            defaults.set(data, forKey: SettingsKey.processingLog)
         }
     }
 
     @MainActor
     static func insertNotes(for scene: DemoScene, in context: ModelContext) {
-        guard scene != .onboarding else { return }
+        guard !scene.isOnboarding else { return }
         let now = Date.now
         let notes: [(String, String?, TimeInterval)] = [
             ("Hafermilch, Eier, Tomaten, Basilikum", "einkauf", 600),
             ("Spülmittel\nBackpapier", "einkauf", 7_200),
-            ("Kaffeebohnen", "einkauf", 90_000),
+            ("Kaffeebohnen\nEier", "einkauf", 90_000),
+            ("Steuererklärung bis Freitag", "todo", 20_000),
+            ("Fahrrad zur Inspektion bringen", "todo", 30_000),
+            ("Heute noch Oma anrufen", "todo", 3_000),
             ("Dune Teil 3", "filme", 3_600),
             ("Severance Staffel 3", "filme", 200_000),
-            ("Notiz-App mit KI-Sortierung\nEine App, die Notizen automatisch in Kategorien sortiert.\n• Sortierung per KI\n• läuft lokal auf dem iPhone\n• Ankreuzlisten", "business", 400_000),
-            ("Steuererklärung bis Ende Juli", "todo", 20_000),
+            ("Notiz-App mit KI-Sortierung\nEine App, die Notizen automatisch in Kategorien sortiert.\n• Sortierung per KI\n• läuft lokal auf dem iPhone",
+             "business", 400_000),
+            ("App, die Notizen automatisch in Kategorien sortiert, mit Listen", "business", 100_000),
+            ("Fahrradladen mit Café im Viertel", "business", 600_000),
             ("Der Gesang der Flusskrebse", "buecher", 500_000),
             ("Ofengemüse mit Feta und Honig", "rezepte", 300_000),
             ("Grüner Veltliner vom Weingut Bründlmayer", "weinliste", 250_000),
             ("Interessante Wolkenform heute gesehen", "sonstiges", 150_000),
+            ("Fahrradkette ölen", "sonstiges", 140_000),
+            ("Neuen Fahrradhelm kaufen", "sonstiges", 130_000),
+            ("Fahrradtour an der Isar planen", "sonstiges", 120_000),
+            ("Schlauch für das Fahrrad besorgen", "sonstiges", 110_000),
             ("Lea mag Bouldern", nil, 60),
         ]
-        let trashed = Note(text: "Alter Einkaufszettel vom Wochenende", createdAt: now - 900_000, categoryID: "sonstiges", needsProcessing: false)
-        trashed.deletedAt = now - 86_400
-        context.insert(trashed)
         for (text, categoryID, age) in notes {
             let note = Note(text: text, createdAt: now - age, categoryID: categoryID, needsProcessing: false)
             context.insert(note)
-            if categoryID == "einkauf" {
+            if categoryID == "einkauf" || categoryID == "todo" {
                 for (position, entry) in NoteItemSplitter.items(from: text).enumerated() {
                     let item = ListItem(text: entry, position: position, isDone: entry == "Kaffeebohnen")
+                    item.section = categoryID == "einkauf" ? DemoTextModel.aisle(for: entry).rawValue : nil
                     context.insert(item)
                     item.note = note
                 }
             }
+            if text.hasPrefix("Notiz-App") {
+                note.isPinned = true
+            }
+            if text.hasPrefix("Fahrradladen") {
+                note.remindAt = now.addingTimeInterval(86_400)
+                note.reminderID = "demo"
+            }
         }
+
+        let trashed = Note(
+            text: "Alter Einkaufszettel vom Wochenende", createdAt: now - 900_000,
+            categoryID: "sonstiges", needsProcessing: false
+        )
+        trashed.deletedAt = now - 86_400
+        context.insert(trashed)
         try? context.save()
     }
 }
@@ -118,9 +175,8 @@ struct DemoClassifier: NoteClassifier {
     }
 }
 
-/// Ersetzt im Demo-Modus das Sprachmodell: zerlegt nur nach Zeilen und Kommas,
-/// teilt nicht auf und lässt den Text unverändert.
-struct DemoTextModel: NoteShortener, NoteRewriter, NoteSplitter {
+/// Ersetzt im Demo-Modus das Sprachmodell durch einfache Regeln.
+struct DemoTextModel: NoteShortener, NoteRewriter, NoteSplitter, AisleAssigner, CategorySuggester {
     func essentials(of note: String, in category: NoteCategory, correctingSpelling: Bool) async throws -> [String] {
         NoteItemSplitter.items(from: note)
     }
@@ -135,5 +191,23 @@ struct DemoTextModel: NoteShortener, NoteRewriter, NoteSplitter {
 
     func segments(of note: String) async throws -> [String] {
         [note]
+    }
+
+    func aisles(for items: [String]) async throws -> [Aisle] {
+        items.map(Self.aisle(for:))
+    }
+
+    func suggestCategory(for notes: [String], existing: [NoteCategory]) async throws -> CategorySuggestion? {
+        let indices = notes.indices.filter { notes[$0].localizedCaseInsensitiveContains("fahrrad") }
+        return CategorySuggestion(name: "Fahrrad", hint: "Reparaturen, Zubehör und Touren rund ums Fahrrad", noteIndices: indices)
+    }
+
+    static func aisle(for item: String) -> Aisle {
+        let text = item.lowercased()
+        if ["milch", "eier", "käse", "joghurt"].contains(where: { text.contains($0) }) { return .dairy }
+        if ["tomate", "basilikum", "apfel", "salat"].contains(where: { text.contains($0) }) { return .produce }
+        if ["spülmittel", "backpapier"].contains(where: { text.contains($0) }) { return .household }
+        if ["kaffee", "nudeln", "reis"].contains(where: { text.contains($0) }) { return .pantry }
+        return .other
     }
 }

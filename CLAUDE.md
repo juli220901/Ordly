@@ -8,7 +8,9 @@ UI-Texte und Doku auf Deutsch.
 **Leitprinzip:** Die App bleibt schlicht. Beim Öffnen gibt es nur das leere
 Blatt. Jede Zusatzfunktion mit sichtbaren Elementen in der Oberfläche
 bekommt einen Fall in `AppFeature` (SortedNotesCore) und damit automatisch
-einen Schalter unter Einstellungen → Funktionen.
+einen Schalter unter Einstellungen → Funktionen. Jede Funktion wird in
+`docs/FEATURE-SCHALTER.md` eingetragen und im Code mit `Feature <ID>`
+markiert, damit sie sich leicht wieder entfernen lässt.
 
 ## Aufbau
 

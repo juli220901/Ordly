@@ -18,6 +18,11 @@ final class Note {
     var needsProcessing: Bool = false
     /// Zeitpunkt, zu dem die Notiz in den Papierkorb gelegt wurde.
     var deletedAt: Date? = nil
+    /// Feature I26: oben in der Kategorie angeheftet.
+    var isPinned: Bool = false
+    /// Feature I22: Zeitpunkt der Wiedervorlage und Kennung der Mitteilung.
+    var remindAt: Date? = nil
+    var reminderID: String? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem] = []
 
@@ -42,6 +47,8 @@ final class ListItem {
     var text: String
     var isDone: Bool
     var position: Int
+    /// Feature I20: `Aisle.rawValue` der Supermarkt-Abteilung.
+    var section: String? = nil
     var note: Note?
 
     init(text: String, position: Int, isDone: Bool = false) {

@@ -6,7 +6,9 @@ set -euo pipefail
 APP_PATH="$1"
 OUT_DIR="$2"
 BUNDLE_ID="com.juli220901.sortednotes"
-SCENES=(onboarding editor categories einkauf settings kategorien favoriten papierkorb stil)
+SCENES=(einfuehrung onboarding editor categories einkauf todo business settings kategorien favoriten papierkorb stil protokoll)
+# Dunkelmodus nur für einige Szenen, um CI-Minuten zu sparen.
+DARK_SCENES=" editor categories einkauf settings "
 
 mkdir -p "$OUT_DIR"
 
@@ -32,7 +34,9 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --
 xcrun simctl install "$UDID" "$APP_PATH"
 
 for scene in "${SCENES[@]}"; do
-  for style in light dark; do
+  styles=(light)
+  [[ "$DARK_SCENES" == *" $scene "* ]] && styles+=(dark)
+  for style in "${styles[@]}"; do
     xcrun simctl ui "$UDID" appearance "$style"
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo "$scene" -AppleLanguages "(de)" -AppleLocale de_DE

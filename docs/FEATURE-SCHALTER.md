@@ -1,0 +1,55 @@
+# Feature-Schalter
+
+Jede Zusatzfunktion lässt sich in der App unter **Einstellungen → Funktionen**
+ausschalten. Die Schalter kommen alle aus `AppFeature`
+(`Packages/SortedNotesCore/Sources/SortedNotesCore/AppFeature.swift`).
+Im Code sind die Stellen mit `Feature <ID>` markiert, z. B. `Feature I17`:
+
+```bash
+grep -rn "Feature I17" App Packages
+```
+
+## Übersicht
+
+| ID | Schalter (`AppFeature`) | Standard | Wo im Code |
+| --- | --- | --- | --- |
+| F6 | `automaticSorting` – Automatisch sortieren | an | `SortingCoordinator.pendingNotes()` |
+| I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` |
+| I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
+| F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
+| – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
+| I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |
+| F6 | `favoritesBar` – Favoritenleiste | aus | `MainView` (`FavoritesBar`), `FavoritesSettingsView` |
+| I19 | `mergeDuplicates` – Gleiche Einträge zusammenfassen | an | `ChecklistGrouping.swift`, `ChecklistView.entries(for:)` |
+| I20 | `aisleGrouping` – Nach Abteilungen gruppieren | an | `Aisle.swift`, `NoteProcessor.aisles`, `ChecklistView`, `FoundationModelsAisleAssigner`, `ListItem.section`, Option `groupsByAisle` |
+| I23 | `deadlines` – Fristen erkennen | an | `DeadlineParser.swift`, `Note.deadline(using:)`, `DeadlineBadge`, Option `detectsDeadlines` |
+| I26 | `pinning` – Notizen anheften | an | `Note.isPinned`, `NotesListView`, `NoteRow`, `NoteDetailView` |
+| I24 | `similarNotes` – Ähnliche Notizen erkennen | an | `SimilarNotes.swift`, `NotesListView` (`SimilarNotesBanner`) |
+| I4 | `search` – Suche | an | `CategoriesView` |
+| I5 | `trash` – Papierkorb | an | `Note.deletedAt`, `TrashView`, `SortingCoordinator` (Papierkorb) |
+| I22 | `reminders` – Wiedervorlage | an | `ReminderPreset.swift`, `Reminders.swift`, `ReminderMenu`, `ReminderNoteView`, `Note.remindAt` |
+| I25 | `categoryLock` – Kategorien sperren | an | `SortingCoordinator` (gesperrte Kategorien), `LockedCategoryView`, Option `isLocked`, `NSFaceIDUsageDescription` in `project.yml` |
+| I28 | `introduction` – Einführung beim ersten Start | an | `OnboardingView` (`IntroductionView`) |
+| I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
+
+Ohne eigenen Schalter, weil pro Kategorie einstellbar: Ankreuzliste (F1),
+Textbearbeitung (F2), Kürzen (F9). Lernen aus Korrekturen (I2) läuft immer
+im Hintergrund.
+
+Nicht umgesetzt: I27 (gemeinsame Liste). Braucht iCloud-Sync (I12) und damit
+einen bezahlten Apple-Developer-Account.
+
+## Eine Funktion ganz entfernen
+
+1. Den Fall aus `AppFeature` löschen (Titel, Text, Symbol, Gruppe, Standardwert).
+2. Bauen: Der Compiler zeigt jede Stelle, die den Fall noch benutzt.
+3. Die Stellen aus der Tabelle oben entfernen (`grep -rn "Feature <ID>"`).
+4. Reine Logik-Dateien im Swift Package (z. B. `DeadlineParser.swift`) samt
+   Tests löschen.
+5. Gespeicherte Felder (z. B. `Note.isPinned`) können im Modell bleiben; sie
+   schaden nicht. Wer sie entfernt, sollte vorher prüfen, dass SwiftData die
+   Datenbank migriert.
+6. Die Zeile hier und den Status in `docs/FEATURES.md` anpassen.
+
+Eine Funktion nur testweise abschalten: einfach den Standardwert in
+`isEnabledByDefault` auf `false` setzen.

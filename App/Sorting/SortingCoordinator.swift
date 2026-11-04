@@ -1,11 +1,12 @@
+import LocalAuthentication
 import Observation
 import SortedNotesCore
 import SwiftData
 import UIKit
 
 /// Speichert neue Notizen, sortiert unsortierte ein (und teilt sie bei mehreren
-/// Themen auf) und bereitet sie danach je nach Kategorie auf. Verwaltet auch den
-/// Papierkorb.
+/// Themen auf) und bereitet sie danach je nach Kategorie auf. Verwaltet außerdem
+/// Papierkorb, Kategorie-Vorschläge, gesperrte Kategorien und Wiedervorlagen.
 @MainActor
 @Observable
 final class SortingCoordinator {
@@ -13,6 +14,14 @@ final class SortingCoordinator {
         let id = UUID()
         /// Mehrere Kategorien, wenn die Notiz aufgeteilt wurde.
         let categories: [NoteCategory]
+        /// Feature I17: die betroffenen Notizen, um sie schnell umzusortieren.
+        let noteIDs: [PersistentIdentifier]
+    }
+
+    /// Feature I21: Vorschlag für eine neue Kategorie samt passender Notizen.
+    struct PendingSuggestion: Equatable {
+        let suggestion: CategorySuggestion
+        let noteIDs: [PersistentIdentifier]
     }
 
     static let trashRetention: TimeInterval = 30 * 24 * 60 * 60
@@ -20,28 +29,40 @@ final class SortingCoordinator {
     private(set) var isSorting = false
     /// Zuletzt einsortierte Notiz, für die kurze Rückmeldung im Editor.
     private(set) var lastResult: SortResult?
+    private(set) var categorySuggestion: PendingSuggestion?
+    /// Feature I25: in dieser Sitzung entsperrte Kategorien.
+    private(set) var unlockedCategoryIDs: Set<String> = []
+    /// Feature I22: Wiedervorlage, die nach dem Antippen einer Mitteilung geöffnet werden soll.
+    var reminderToOpen: String?
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let sorter: NoteSorter
     @ObservationIgnored private let splitter: any NoteSplitter
     @ObservationIgnored private let processor: NoteProcessor
+    @ObservationIgnored private let suggester: any CategorySuggester
     @ObservationIgnored private let categories: CategoryStore
+    @ObservationIgnored private let log: ProcessingLogStore
     @ObservationIgnored private let status: @MainActor () -> String?
     @ObservationIgnored private var currentTask: Task<Void, Never>?
+    @ObservationIgnored private var isSuggesting = false
 
     init(
         context: ModelContext,
         sorter: NoteSorter,
         splitter: any NoteSplitter,
         processor: NoteProcessor,
+        suggester: any CategorySuggester,
         categories: CategoryStore,
+        log: ProcessingLogStore,
         status: @escaping @MainActor () -> String?
     ) {
         self.context = context
         self.sorter = sorter
         self.splitter = splitter
         self.processor = processor
+        self.suggester = suggester
         self.categories = categories
+        self.log = log
         self.status = status
     }
 
@@ -58,15 +79,18 @@ final class SortingCoordinator {
         guard !trimmed.isEmpty else { return false }
 
         let note = Note(text: trimmed, categoryID: categoryID)
-        if let categoryID {
+        if categoryID != nil {
             note.isManuallyAssigned = true
-            categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
-            if let category = categories.configuration.category(withID: categoryID) {
-                lastResult = SortResult(categories: [category])
-            }
         }
         context.insert(note)
         try? context.save()
+
+        if let categoryID {
+            categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
+            if let category = categories.configuration.category(withID: categoryID) {
+                lastResult = SortResult(categories: [category], noteIDs: [note.persistentModelID])
+            }
+        }
         return true
     }
 
@@ -82,10 +106,23 @@ final class SortingCoordinator {
         sortPending()
     }
 
+    /// Feature I17: „Ändern“ in der Rückmeldung.
+    func changeCategory(of result: SortResult, to categoryID: String) {
+        for id in result.noteIDs {
+            if let note = context.model(for: id) as? Note, note.deletedAt == nil {
+                move(note, to: categoryID)
+            }
+        }
+        if let category = categories.configuration.category(withID: categoryID) {
+            lastResult = SortResult(categories: [category], noteIDs: result.noteIDs)
+        }
+    }
+
     // MARK: Papierkorb
 
     /// Legt die Notiz in den Papierkorb oder löscht sie endgültig, wenn er ausgeschaltet ist.
     func delete(_ note: Note) {
+        removeReminder(for: note)
         if AppFeature.trash.isEnabled {
             note.deletedAt = .now
         } else {
@@ -101,6 +138,7 @@ final class SortingCoordinator {
 
     func deletePermanently(_ notes: [Note]) {
         for note in notes {
+            removeReminder(for: note)
             context.delete(note)
         }
         try? context.save()
@@ -116,6 +154,125 @@ final class SortingCoordinator {
         if !expired.isEmpty {
             deletePermanently(expired)
         }
+    }
+
+    // MARK: Anheften, ähnliche Notizen (Feature I26, I24)
+
+    func togglePin(_ note: Note) {
+        note.isPinned.toggle()
+        try? context.save()
+    }
+
+    /// Hängt den Text der zweiten Notiz an die erste und legt die zweite in den Papierkorb.
+    func merge(_ second: Note, into first: Note) {
+        first.text += "\n\n" + second.text
+        first.updatedAt = .now
+        delete(second)
+    }
+
+    // MARK: Wiedervorlage (Feature I22)
+
+    /// `false`, wenn Mitteilungen nicht erlaubt sind.
+    func setReminder(for note: Note, at date: Date) async -> Bool {
+        let id = note.reminderID ?? UUID().uuidString
+        let title = note.categoryID.flatMap(categories.configuration.category(withID:))?.name ?? "sortedNotes"
+        guard await ReminderScheduler.schedule(id: id, title: title, body: note.text, at: date) else { return false }
+        note.reminderID = id
+        note.remindAt = date
+        try? context.save()
+        return true
+    }
+
+    func removeReminder(for note: Note) {
+        if let id = note.reminderID {
+            ReminderScheduler.cancel(id: id)
+        }
+        note.remindAt = nil
+        try? context.save()
+    }
+
+    // MARK: Gesperrte Kategorien (Feature I25)
+
+    func isLocked(_ categoryID: String?) -> Bool {
+        guard let categoryID, AppFeature.categoryLock.isEnabled else { return false }
+        return categories.configuration.options(for: categoryID).isLocked && !unlockedCategoryIDs.contains(categoryID)
+    }
+
+    func unlock(_ categoryID: String) async {
+        let authentication = LAContext()
+        let reason = "Gesperrte Kategorie öffnen"
+        if (try? await authentication.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true {
+            unlockedCategoryIDs.insert(categoryID)
+        }
+    }
+
+    func lockAll() {
+        unlockedCategoryIDs.removeAll()
+    }
+
+    // MARK: Kategorie-Vorschläge (Feature I21)
+
+    /// Sucht einen Vorschlag, wenn sich genug Notizen in „Sonstiges“ gesammelt haben.
+    func refreshCategorySuggestion(otherNotes: [Note]) async {
+        guard AppFeature.categorySuggestions.isEnabled, !isSuggesting, categorySuggestion == nil else { return }
+        let defaults = UserDefaults.standard
+        let dismissedAt = defaults.object(forKey: SettingsKey.suggestionDismissedAt) as? Int
+        guard CategorySuggestionRules.shouldSuggest(otherCount: otherNotes.count, dismissedAtCount: dismissedAt) else {
+            return
+        }
+
+        isSuggesting = true
+        defer { isSuggesting = false }
+
+        let notes = Array(otherNotes.prefix(CategorySuggestionRules.maximumNotes))
+        let texts = notes.map(\.text)
+        let existing = categories.configuration.allCategories
+        let start = ContinuousClock.now
+
+        let raw: CategorySuggestion?
+        do {
+            raw = try await suggester.suggestCategory(for: texts, existing: existing)
+        } catch let error as ClassificationError where error == .temporarilyUnavailable {
+            return
+        } catch {
+            raw = nil
+        }
+
+        guard let suggestion = CategorySuggestionRules.validated(raw, noteCount: notes.count, existing: existing) else {
+            // Kein gemeinsames Thema: erst mit weiteren Notizen erneut versuchen.
+            defaults.set(otherNotes.count, forKey: SettingsKey.suggestionDismissedAt)
+            record(.suggestion, input: texts.joined(separator: " | "), result: "kein Vorschlag", since: start)
+            return
+        }
+        record(
+            .suggestion,
+            input: texts.joined(separator: " | "),
+            result: "\(suggestion.name): \(suggestion.hint)",
+            detail: "Notizen \(suggestion.noteIndices.map { String($0 + 1) }.joined(separator: ", "))",
+            since: start
+        )
+        categorySuggestion = PendingSuggestion(
+            suggestion: suggestion,
+            noteIDs: suggestion.noteIndices.map { notes[$0].persistentModelID }
+        )
+    }
+
+    func acceptCategorySuggestion() {
+        guard let pending = categorySuggestion else { return }
+        categorySuggestion = nil
+        let category = categories.configuration.addCustomCategory(
+            name: pending.suggestion.name, symbol: "folder", hint: pending.suggestion.hint
+        )
+        for id in pending.noteIDs {
+            if let note = context.model(for: id) as? Note, note.deletedAt == nil {
+                move(note, to: category.id)
+            }
+        }
+    }
+
+    func dismissCategorySuggestion(otherCount: Int) {
+        UserDefaults.standard.set(otherCount, forKey: SettingsKey.suggestionDismissedAt)
+        categorySuggestion = nil
     }
 
     // MARK: Sortieren
@@ -191,8 +348,10 @@ final class SortingCoordinator {
 
         for note in notes {
             guard !Task.isCancelled else { return false }
+            let input = note.text
+            let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
-                for: note.text, among: candidates, examples: examples, splitter: splitter
+                for: input, among: candidates, examples: examples, splitter: splitter
             ), let first = assignments.first else {
                 return false
             }
@@ -201,10 +360,13 @@ final class SortingCoordinator {
 
             // Bei mehreren Themen behält die Notiz den ersten Teil, für die übrigen
             // entstehen neue Notizen mit demselben Zeitpunkt.
+            var sortedNotes = [note]
             if assignments.count > 1 {
                 note.text = first.text
                 for assignment in assignments.dropFirst() {
-                    context.insert(Note(text: assignment.text, createdAt: note.createdAt, categoryID: assignment.categoryID))
+                    let part = Note(text: assignment.text, createdAt: note.createdAt, categoryID: assignment.categoryID)
+                    context.insert(part)
+                    sortedNotes.append(part)
                 }
             }
             note.categoryID = first.categoryID
@@ -213,8 +375,18 @@ final class SortingCoordinator {
 
             let sortedInto = assignments.compactMap { configuration.category(withID: $0.categoryID) }
             if !sortedInto.isEmpty {
-                lastResult = SortResult(categories: sortedInto)
+                lastResult = SortResult(categories: sortedInto, noteIDs: sortedNotes.map(\.persistentModelID))
             }
+            record(
+                .sorted,
+                input: input,
+                result: assignments.map { assignment in
+                    let name = configuration.category(withID: assignment.categoryID)?.name ?? assignment.categoryID
+                    return assignments.count > 1 ? "\(name): \(assignment.text)" : name
+                }.joined(separator: " | "),
+                detail: assignments.count > 1 ? "aufgeteilt in \(assignments.count) Teile" : "",
+                since: start
+            )
         }
         return true
     }
@@ -228,11 +400,25 @@ final class SortingCoordinator {
                 continue
             }
 
-            let options = categories.configuration.options(for: categoryID)
+            var options = categories.configuration.options(for: categoryID)
+            if !AppFeature.aisleGrouping.isEnabled {
+                options.groupsByAisle = false
+            }
             let source = note.originalText ?? note.text
+            let start = ContinuousClock.now
             guard let result = await processor.process(source, in: category, options: options) else { return }
             guard isAlive(note), note.categoryID == categoryID else { continue }
             apply(result, to: note, source: source)
+
+            if options.needsProcessing {
+                var output = result.text
+                if !result.items.isEmpty {
+                    output += "\nEinträge: " + result.items.enumerated().map { index, item in
+                        result.sections.indices.contains(index) ? "\(item) [\(result.sections[index].title)]" : item
+                    }.joined(separator: " | ")
+                }
+                record(.processed, input: source, result: output, detail: "\(category.name): \(describe(options))", since: start)
+            }
         }
     }
 
@@ -242,6 +428,9 @@ final class SortingCoordinator {
         }
         for (position, text) in result.items.enumerated() {
             let item = ListItem(text: text, position: position)
+            if result.sections.indices.contains(position) {
+                item.section = result.sections[position].rawValue
+            }
             context.insert(item)
             item.note = note
         }
@@ -254,5 +443,28 @@ final class SortingCoordinator {
 
     private func isAlive(_ note: Note) -> Bool {
         note.modelContext != nil && !note.isDeleted
+    }
+
+    // MARK: Protokoll (Feature I18)
+
+    private func record(
+        _ kind: ProcessingLogEntry.Kind,
+        input: String,
+        result: String,
+        detail: String = "",
+        since start: ContinuousClock.Instant
+    ) {
+        guard AppFeature.processingLog.isEnabled else { return }
+        let elapsed = (ContinuousClock.now - start).components
+        let milliseconds = Int(elapsed.seconds) * 1000 + Int(elapsed.attoseconds / 1_000_000_000_000_000)
+        log.add(ProcessingLogEntry(kind: kind, input: input, result: result, detail: detail, durationMilliseconds: milliseconds))
+    }
+
+    private func describe(_ options: CategoryOptions) -> String {
+        var parts = [options.display.title, options.textProcessing.title]
+        if options.textProcessing == .polished { parts.append(options.polishStyle.title) }
+        if options.corrects { parts.append("korrigiert") }
+        if options.groupsByAisle { parts.append("Abteilungen") }
+        return parts.joined(separator: " · ")
     }
 }

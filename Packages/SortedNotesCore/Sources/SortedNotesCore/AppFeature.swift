@@ -3,32 +3,110 @@
 ///
 /// Nur Funktionen mit sichtbaren Elementen in der Oberfläche (oder einem
 /// grundlegend anderen Verhalten) bekommen einen Eintrag. Neue Funktion: Fall
-/// hinzufügen, Texte und Standardwert festlegen, in der Oberfläche über
-/// `@AppStorage(feature.settingsKey)` abfragen. Reihenfolge = Reihenfolge in
-/// den Einstellungen.
+/// hinzufügen, Texte, Gruppe und Standardwert festlegen, in der Oberfläche über
+/// `@AppStorage(feature.settingsKey)` bzw. `feature.isEnabled` abfragen und in
+/// `docs/FEATURE-SCHALTER.md` eintragen. Reihenfolge = Reihenfolge in den
+/// Einstellungen.
 public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case automaticSorting
     case splitNotes
+    case categorySuggestions
     case sortButton
     case sortingFeedback
+    case quickChange
     case favoritesBar
+    case mergeDuplicates
+    case aisleGrouping
+    case deadlines
+    case pinning
+    case similarNotes
     case search
     case trash
+    case reminders
+    case categoryLock
+    case introduction
+    case processingLog
+
+    /// Abschnitte in den Einstellungen.
+    public enum Group: String, CaseIterable, Sendable {
+        case sorting
+        case editor
+        case notes
+        case privacy
+        case general
+        case development
+
+        public var title: String {
+            switch self {
+            case .sorting: "Sortieren"
+            case .editor: "Editor"
+            case .notes: "Listen & Notizen"
+            case .privacy: "Erinnern & Schützen"
+            case .general: "Allgemein"
+            case .development: "Entwicklung"
+            }
+        }
+    }
 
     public var id: String { rawValue }
 
     /// Schlüssel in `UserDefaults`.
     public var settingsKey: String { "feature.\(rawValue)" }
 
+    /// Nummer in `docs/FEATURES.md`.
+    public var listID: String {
+        switch self {
+        case .automaticSorting, .favoritesBar: "F6"
+        case .splitNotes: "I1"
+        case .categorySuggestions: "I21"
+        case .sortButton: "F3"
+        case .sortingFeedback: "–"
+        case .quickChange: "I17"
+        case .mergeDuplicates: "I19"
+        case .aisleGrouping: "I20"
+        case .deadlines: "I23"
+        case .pinning: "I26"
+        case .similarNotes: "I24"
+        case .search: "I4"
+        case .trash: "I5"
+        case .reminders: "I22"
+        case .categoryLock: "I25"
+        case .introduction: "I28"
+        case .processingLog: "I18"
+        }
+    }
+
+    public var group: Group {
+        switch self {
+        case .automaticSorting, .splitNotes, .categorySuggestions: .sorting
+        case .sortButton, .sortingFeedback, .quickChange, .favoritesBar: .editor
+        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash: .notes
+        case .reminders, .categoryLock: .privacy
+        case .introduction: .general
+        case .processingLog: .development
+        }
+    }
+
     public var title: String {
         switch self {
         case .automaticSorting: "Automatisch sortieren"
         case .splitNotes: "Notizen aufteilen"
+        case .categorySuggestions: "Neue Kategorien vorschlagen"
         case .sortButton: "Einsortieren-Knopf"
         case .sortingFeedback: "Rückmeldung nach dem Sortieren"
+        case .quickChange: "„Ändern“ in der Rückmeldung"
         case .favoritesBar: "Favoritenleiste"
+        case .mergeDuplicates: "Gleiche Einträge zusammenfassen"
+        case .aisleGrouping: "Nach Abteilungen gruppieren"
+        case .deadlines: "Fristen erkennen"
+        case .pinning: "Notizen anheften"
+        case .similarNotes: "Ähnliche Notizen erkennen"
         case .search: "Suche"
         case .trash: "Papierkorb"
+        case .reminders: "Wiedervorlage"
+        case .categoryLock: "Kategorien sperren"
+        case .introduction: "Einführung beim ersten Start"
+        case .processingLog: "Verarbeitungsprotokoll"
         }
     }
 
@@ -38,35 +116,68 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Apple Intelligence sortiert neue Notizen beim Schließen ein. Ausgeschaltet sortierst du selbst, z. B. über die Favoritenleiste."
         case .splitNotes:
             "Enthält eine Notiz mehrere Themen, z. B. Einkäufe und einen Film, wird sie auf die passenden Kategorien verteilt."
+        case .categorySuggestions:
+            "Landen viele ähnliche Notizen in „Sonstiges“, schlägt die Kategorien-Übersicht eine passende neue Kategorie vor."
         case .sortButton:
             "Knopf im Editor, um eine Notiz sofort einzusortieren. Ohne ihn wird beim Schließen der App sortiert."
         case .sortingFeedback:
             "Kurzer Hinweis oben im Bild, in welche Kategorie eine Notiz einsortiert wurde."
+        case .quickChange:
+            "Im Hinweis nach dem Sortieren wählst du mit „Ändern“ direkt eine andere Kategorie."
         case .favoritesBar:
             "Leiste über der Tastatur, mit der du eine Notiz mit einem Tipp in eine Kategorie legst."
+        case .mergeDuplicates:
+            "Gleiche Einträge in Ankreuzlisten erscheinen nur einmal, z. B. „Milch ×2“."
+        case .aisleGrouping:
+            "Ankreuzlisten lassen sich pro Kategorie nach Abteilungen im Supermarkt gruppieren, z. B. Obst & Gemüse oder Kühlregal."
+        case .deadlines:
+            "Fristen wie „bis Freitag“ oder „12.11.“ werden erkannt und angezeigt, Überfälliges steht oben. Pro Kategorie einstellbar."
+        case .pinning:
+            "Wichtige Notizen lassen sich in ihrer Kategorie oben anheften."
+        case .similarNotes:
+            "Ähnliche Notizen in einer Kategorie werden erkannt und zum Zusammenführen angeboten."
         case .search:
             "Suchfeld in der Kategorien-Übersicht, um alle Notizen zu durchsuchen."
         case .trash:
             "Gelöschte Notizen bleiben 30 Tage im Papierkorb und lassen sich wiederherstellen. Ausgeschaltet wird sofort endgültig gelöscht."
+        case .reminders:
+            "Eine Notiz zu einem Zeitpunkt wieder anzeigen lassen, z. B. „morgen früh“, per Mitteilung."
+        case .categoryLock:
+            "Einzelne Kategorien wie Tagebuch oder Finanzen mit Face ID sperren. Pro Kategorie einstellbar."
+        case .introduction:
+            "Kurze Einführung beim ersten Start, in der sich eine Beispielnotiz einsortiert."
+        case .processingLog:
+            "Zeigt für die letzten Notizen Original, Kategorie und Ergebnis von Apple Intelligence, zum Kopieren und Weitergeben."
         }
     }
 
     public var symbol: String {
         switch self {
         case .automaticSorting: "sparkles"
+        case .splitNotes: "scissors"
+        case .categorySuggestions: "wand.and.stars"
         case .sortButton: "tray.and.arrow.down"
         case .sortingFeedback: "text.bubble"
+        case .quickChange: "arrow.triangle.swap"
         case .favoritesBar: "star"
+        case .mergeDuplicates: "square.stack.3d.up"
+        case .aisleGrouping: "basket"
+        case .deadlines: "clock.badge.exclamationmark"
+        case .pinning: "pin"
+        case .similarNotes: "rectangle.on.rectangle"
         case .search: "magnifyingglass"
-        case .splitNotes: "scissors"
         case .trash: "trash"
+        case .reminders: "bell"
+        case .categoryLock: "lock"
+        case .introduction: "play.circle"
+        case .processingLog: "list.bullet.clipboard"
         }
     }
 
     public var isEnabledByDefault: Bool {
         switch self {
-        case .automaticSorting, .splitNotes, .sortButton, .sortingFeedback, .search, .trash: true
-        case .favoritesBar: false
+        case .favoritesBar, .processingLog: false
+        default: true
         }
     }
 }

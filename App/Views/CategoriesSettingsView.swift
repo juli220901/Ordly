@@ -70,6 +70,9 @@ struct CategoriesSettingsView: View {
         case .shortened: parts.append("gekürzt")
         }
         if options.corrects, options.textProcessing != .polished { parts.append("korrigiert") }
+        if AppFeature.aisleGrouping.isEnabled, options.display == .checklist, options.groupsByAisle { parts.append("Abteilungen") }
+        if AppFeature.deadlines.isEnabled, options.detectsDeadlines { parts.append("Fristen") }
+        if AppFeature.categoryLock.isEnabled, options.isLocked { parts.append("gesperrt") }
         if store.configuration.isFavorite(id) { parts.append("Favorit") }
         if store.configuration.isCustom(id) { parts.append("eigene") }
         return parts.joined(separator: " · ")
@@ -84,6 +87,9 @@ struct CategoryOptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editsCategory = false
     @State private var confirmsDeletion = false
+    @AppStorage(AppFeature.aisleGrouping.settingsKey) private var allowsAisles = AppFeature.aisleGrouping.isEnabledByDefault
+    @AppStorage(AppFeature.deadlines.settingsKey) private var allowsDeadlines = AppFeature.deadlines.isEnabledByDefault
+    @AppStorage(AppFeature.categoryLock.settingsKey) private var allowsLock = AppFeature.categoryLock.isEnabledByDefault
 
     var body: some View {
         if let category = store.configuration.category(withID: categoryID) {
@@ -145,6 +151,30 @@ struct CategoryOptionsView: View {
                 Text(options.textProcessing == .polished
                      ? "Beim Ausformulieren wird immer korrigiert."
                      : "Korrigiert Rechtschreibung, Grammatik und Zeichensetzung, ohne Wörter oder Stil zu ändern. Das Original bleibt gespeichert.")
+            }
+
+            if allowsAisles, options.display == .checklist {
+                Section {
+                    Toggle("Nach Abteilungen gruppieren", isOn: optionBinding(\.groupsByAisle))
+                } footer: {
+                    Text("Apple Intelligence ordnet jeden Eintrag einer Abteilung im Supermarkt zu, z. B. Obst & Gemüse oder Kühlregal. Gilt für neue Notizen.")
+                }
+            }
+
+            if allowsDeadlines {
+                Section {
+                    Toggle("Fristen erkennen", isOn: optionBinding(\.detectsDeadlines))
+                } footer: {
+                    Text("Angaben wie „bis Freitag“, „morgen“ oder „12.11.“ werden erkannt. Notizen mit Frist stehen oben, Überfälliges ist rot markiert.")
+                }
+            }
+
+            if allowsLock {
+                Section {
+                    Toggle("Mit Face ID sperren", isOn: optionBinding(\.isLocked))
+                } footer: {
+                    Text("Die Kategorie lässt sich nur nach Face ID oder Code öffnen und taucht nicht in der Suche auf.")
+                }
             }
 
             Section {

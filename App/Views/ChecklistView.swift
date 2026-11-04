@@ -2,11 +2,17 @@ import SortedNotesCore
 import SwiftData
 import SwiftUI
 
-/// Alle Einträge einer Kategorie als gemeinsame Liste zum Abhaken.
+/// Alle Einträge einer Kategorie als gemeinsame Liste zum Abhaken. Gleiche Einträge
+/// werden zusammengefasst (Feature I19) und auf Wunsch nach Abteilungen gruppiert (I20).
 struct ChecklistView: View {
     let categoryID: String
     let symbol: String
     @Environment(\.modelContext) private var context
+    @Environment(CategoryStore.self) private var store
+    @AppStorage(AppFeature.mergeDuplicates.settingsKey)
+    private var mergesDuplicates = AppFeature.mergeDuplicates.isEnabledByDefault
+    @AppStorage(AppFeature.aisleGrouping.settingsKey)
+    private var allowsAisles = AppFeature.aisleGrouping.isEnabledByDefault
     @Query private var notes: [Note]
 
     init(categoryID: String, symbol: String) {
@@ -18,11 +24,30 @@ struct ChecklistView: View {
         )
     }
 
+    /// Eine Zeile der Liste: ein Eintrag oder mehrere gleiche.
+    struct Entry: Identifiable {
+        let items: [ListItem]
+        let label: String
+        var id: PersistentIdentifier { items[0].persistentModelID }
+        var aisle: Aisle { items.first?.section.flatMap(Aisle.init(rawValue:)) ?? .other }
+    }
+
+    private func entries(for items: [ListItem]) -> [Entry] {
+        guard mergesDuplicates else {
+            return items.map { Entry(items: [$0], label: $0.text) }
+        }
+        return ChecklistGrouping.groups(of: items.map(\.text)).map { indices in
+            let group = indices.map { items[$0] }
+            return Entry(items: group, label: ChecklistGrouping.label(for: group[0].text, count: group.count))
+        }
+    }
+
     var body: some View {
         let items = notes.flatMap(\.sortedItems)
-        let open = items.filter { !$0.isDone }
-        let done = items.filter(\.isDone)
+        let open = entries(for: items.filter { !$0.isDone })
+        let done = entries(for: items.filter(\.isDone))
         let processing = notes.filter { $0.items.isEmpty && $0.needsProcessing }
+        let groupsByAisle = allowsAisles && store.configuration.options(for: categoryID).groupsByAisle
 
         List {
             if !processing.isEmpty {
@@ -38,29 +63,30 @@ struct ChecklistView: View {
                 }
             }
 
-            Section {
-                ForEach(open) { item in
-                    ChecklistRow(item: item)
+            if groupsByAisle {
+                ForEach(Aisle.allCases, id: \.self) { aisle in
+                    let section = open.filter { $0.aisle == aisle }
+                    if !section.isEmpty {
+                        Section(aisle.title) {
+                            rows(section)
+                        }
+                    }
                 }
-                .onDelete { offsets in
-                    delete(offsets.map { open[$0] })
+            } else {
+                Section {
+                    rows(open)
                 }
             }
 
             if !done.isEmpty {
                 Section {
-                    ForEach(done) { item in
-                        ChecklistRow(item: item)
-                    }
-                    .onDelete { offsets in
-                        delete(offsets.map { done[$0] })
-                    }
+                    rows(done)
                 } header: {
                     HStack {
                         Text("Erledigt")
                         Spacer()
                         Button("Alle löschen") {
-                            withAnimation { delete(done) }
+                            withAnimation { delete(done.flatMap(\.items)) }
                         }
                         .font(.footnote)
                         .textCase(nil)
@@ -79,6 +105,15 @@ struct ChecklistView: View {
         }
         .task(id: notes.count) {
             createMissingItems()
+        }
+    }
+
+    private func rows(_ entries: [Entry]) -> some View {
+        ForEach(entries) { entry in
+            ChecklistRow(entry: entry)
+        }
+        .onDelete { offsets in
+            delete(offsets.flatMap { entries[$0].items })
         }
     }
 
@@ -119,32 +154,47 @@ struct ChecklistView: View {
 }
 
 private struct ChecklistRow: View {
-    @Bindable var item: ListItem
+    let entry: ChecklistView.Entry
+    @Environment(CategoryStore.self) private var store
+
+    private var isDone: Bool {
+        entry.items.allSatisfy(\.isDone)
+    }
 
     var body: some View {
         Button {
+            let newValue = !isDone
             withAnimation {
-                item.isDone.toggle()
+                for item in entry.items {
+                    item.isDone = newValue
+                }
             }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(item.isDone ? Color.accentColor : Color.secondary)
-                Text(item.text)
-                    .strikethrough(item.isDone)
-                    .foregroundStyle(item.isDone ? .secondary : .primary)
+                    .foregroundStyle(isDone ? Color.accentColor : Color.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.label)
+                        .strikethrough(isDone)
+                        .foregroundStyle(isDone ? .secondary : .primary)
+                    if !isDone, let deadline = entry.items.compactMap({ $0.note?.deadline(using: store.configuration) }).min() {
+                        DeadlineBadge(deadline: deadline)
+                            .font(.caption)
+                    }
+                }
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: item.isDone)
+        .sensoryFeedback(.selection, trigger: isDone)
         .contextMenu {
-            if let note = item.note {
+            if let note = entry.items.first?.note {
                 Section("Aus der Notiz") {
                     Text(note.originalText ?? note.text)
                 }
+                ReminderMenu(note: note)
                 MoveMenu(note: note)
             }
         }

@@ -1,11 +1,13 @@
 import SortedNotesCore
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct SortedNotesApp: App {
     private let container: ModelContainer
     @State private var categoryStore: CategoryStore
+    @State private var logStore: ProcessingLogStore
     @State private var coordinator: SortingCoordinator
 
     init() {
@@ -24,10 +26,13 @@ struct SortedNotesApp: App {
         }
 
         let store = CategoryStore()
+        let log = ProcessingLogStore()
         let classifier: any NoteClassifier
         let shortener: any NoteShortener
         let rewriter: any NoteRewriter
         let splitter: any NoteSplitter
+        let aisleAssigner: any AisleAssigner
+        let suggester: any CategorySuggester
         let status: @MainActor () -> String?
         if let demo {
             DemoData.insertNotes(for: demo, in: container.mainContext)
@@ -35,24 +40,39 @@ struct SortedNotesApp: App {
             shortener = DemoTextModel()
             rewriter = DemoTextModel()
             splitter = DemoTextModel()
+            aisleAssigner = DemoTextModel()
+            suggester = DemoTextModel()
             status = { nil }
         } else {
             classifier = FoundationModelsClassifier()
             shortener = FoundationModelsShortener()
             rewriter = FoundationModelsRewriter()
             splitter = FoundationModelsSplitter()
+            aisleAssigner = FoundationModelsAisleAssigner()
+            suggester = FoundationModelsCategorySuggester()
             status = { FoundationModelsClassifier.unavailableMessage }
         }
 
-        _categoryStore = State(initialValue: store)
-        _coordinator = State(initialValue: SortingCoordinator(
+        let coordinator = SortingCoordinator(
             context: container.mainContext,
             sorter: NoteSorter(classifier: classifier),
             splitter: splitter,
-            processor: NoteProcessor(shortener: shortener, rewriter: rewriter),
+            processor: NoteProcessor(shortener: shortener, rewriter: rewriter, aisleAssigner: aisleAssigner),
+            suggester: suggester,
             categories: store,
+            log: log,
             status: status
-        ))
+        )
+
+        // Feature I22: Antippen einer Mitteilung öffnet die Notiz.
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        NotificationRouter.shared.onOpen = { [weak coordinator] id in
+            coordinator?.reminderToOpen = id
+        }
+
+        _categoryStore = State(initialValue: store)
+        _logStore = State(initialValue: log)
+        _coordinator = State(initialValue: coordinator)
     }
 
     var body: some Scene {
@@ -60,6 +80,7 @@ struct SortedNotesApp: App {
             RootView()
                 .environment(coordinator)
                 .environment(categoryStore)
+                .environment(logStore)
         }
         .modelContainer(container)
     }

@@ -121,14 +121,17 @@ public struct PolishPrompt: Sendable, Equatable {
 
 // MARK: Aufbereitung
 
-/// Ergebnis der Aufbereitung: der anzuzeigende Text und, bei Ankreuzlisten, die Einträge.
+/// Ergebnis der Aufbereitung: der anzuzeigende Text und, bei Ankreuzlisten, die Einträge
+/// samt Abteilung (Feature I20, sonst leer).
 public struct ProcessedNote: Equatable, Sendable {
     public var text: String
     public var items: [String]
+    public var sections: [Aisle]
 
-    public init(text: String, items: [String]) {
+    public init(text: String, items: [String], sections: [Aisle] = []) {
         self.text = text
         self.items = items
+        self.sections = sections
     }
 }
 
@@ -136,10 +139,12 @@ public struct ProcessedNote: Equatable, Sendable {
 public struct NoteProcessor: Sendable {
     private let shortener: any NoteShortener
     private let rewriter: any NoteRewriter
+    private let aisleAssigner: (any AisleAssigner)?
 
-    public init(shortener: any NoteShortener, rewriter: any NoteRewriter) {
+    public init(shortener: any NoteShortener, rewriter: any NoteRewriter, aisleAssigner: (any AisleAssigner)? = nil) {
         self.shortener = shortener
         self.rewriter = rewriter
+        self.aisleAssigner = aisleAssigner
     }
 
     /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
@@ -166,8 +171,28 @@ public struct NoteProcessor: Sendable {
         case .text:
             return ProcessedNote(text: text, items: [])
         case .checklist:
-            let items = entries.isEmpty ? NoteItemSplitter.items(from: text) : entries
-            return ProcessedNote(text: text, items: items.isEmpty ? [text] : items)
+            let split = entries.isEmpty ? NoteItemSplitter.items(from: text) : entries
+            let items = split.isEmpty ? [text] : split
+            guard options.groupsByAisle else {
+                return ProcessedNote(text: text, items: items)
+            }
+            do {
+                return ProcessedNote(text: text, items: items, sections: try await aisles(for: items))
+            } catch {
+                return nil
+            }
+        }
+    }
+
+    /// Feature I20. Wirft nur, wenn später erneut versucht werden soll.
+    private func aisles(for items: [String]) async throws -> [Aisle] {
+        guard let aisleAssigner else { return [] }
+        do {
+            return Aisle.aligned(try await aisleAssigner.aisles(for: items), count: items.count)
+        } catch let error where Self.isRetryable(error) {
+            throw error
+        } catch {
+            return []
         }
     }
 

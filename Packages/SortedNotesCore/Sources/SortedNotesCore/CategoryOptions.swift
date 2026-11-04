@@ -52,20 +52,33 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
     public var corrects: Bool
     /// Stil beim Ausformulieren.
     public var polishStyle: PolishStyle
+    /// Feature I20: Einträge einer Ankreuzliste nach Supermarkt-Abteilungen gruppieren.
+    public var groupsByAisle: Bool
+    /// Feature I23: Fristen wie „bis Freitag“ erkennen und anzeigen.
+    public var detectsDeadlines: Bool
+    /// Feature I25: Kategorie nur nach Face ID anzeigen.
+    public var isLocked: Bool
 
     public init(
         display: Display = .text,
         textProcessing: TextProcessing = .original,
         corrects: Bool = false,
-        polishStyle: PolishStyle = .structured
+        polishStyle: PolishStyle = .structured,
+        groupsByAisle: Bool = false,
+        detectsDeadlines: Bool = false,
+        isLocked: Bool = false
     ) {
         self.display = display
         self.textProcessing = textProcessing
         self.corrects = corrects
         self.polishStyle = polishStyle
+        self.groupsByAisle = groupsByAisle
+        self.detectsDeadlines = detectsDeadlines
+        self.isLocked = isLocked
     }
 
     /// Ob eine Notiz nach dem Einsortieren noch aufbereitet werden muss.
+    /// Fristen werden beim Anzeigen erkannt und brauchen keine Aufbereitung.
     public var needsProcessing: Bool {
         display == .checklist || textProcessing != .original || corrects
     }
@@ -73,7 +86,7 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
     // MARK: Codable
 
     private enum CodingKeys: String, CodingKey {
-        case display, textProcessing, corrects, polishStyle
+        case display, textProcessing, corrects, polishStyle, groupsByAisle, detectsDeadlines, isLocked
     }
 
     /// Liest auch ältere Stände: Fehlende Felder bekommen Standardwerte, und das
@@ -85,6 +98,9 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
         textProcessing = processing.flatMap(TextProcessing.init(rawValue:)) ?? .original
         corrects = (try? container.decodeIfPresent(Bool.self, forKey: .corrects)) ?? (processing == "corrected")
         polishStyle = (try? container.decodeIfPresent(PolishStyle.self, forKey: .polishStyle)) ?? .structured
+        groupsByAisle = (try? container.decodeIfPresent(Bool.self, forKey: .groupsByAisle)) ?? false
+        detectsDeadlines = (try? container.decodeIfPresent(Bool.self, forKey: .detectsDeadlines)) ?? false
+        isLocked = (try? container.decodeIfPresent(Bool.self, forKey: .isLocked)) ?? false
     }
 }
 

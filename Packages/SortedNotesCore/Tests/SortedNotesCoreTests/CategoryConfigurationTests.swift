@@ -95,7 +95,7 @@ struct CategoryConfigurationTests {
 
     @Test func defaultsMakeShoppingAChecklist() {
         let configuration = CategoryConfiguration.default
-        #expect(configuration.options(for: "einkauf") == CategoryOptions(display: .checklist, textProcessing: .shortened))
+        #expect(configuration.options(for: "einkauf") == CategoryOptions(display: .checklist, textProcessing: .shortened, groupsByAisle: true))
         #expect(configuration.options(for: "gedanken") == CategoryOptions())
         #expect(!CategoryOptions().needsProcessing)
         #expect(CategoryOptions(display: .checklist).needsProcessing)

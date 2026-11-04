@@ -155,6 +155,73 @@ struct FoundationModelsRewriter: NoteRewriter {
     }
 }
 
+// MARK: Feature I20
+
+@Generable
+enum GeneratedAisle {
+    case produce, bakery, dairy, meat, frozen, pantry, drinks, snacks, drugstore, household, other
+}
+
+@Generable
+struct AisleList {
+    @Guide(description: "Für jeden Eintrag in derselben Reihenfolge die passende Abteilung")
+    var aisles: [GeneratedAisle]
+}
+
+/// Ordnet Einträge einer Einkaufsliste mit dem On-Device-Sprachmodell Abteilungen zu.
+struct FoundationModelsAisleAssigner: AisleAssigner {
+    func aisles(for items: [String]) async throws -> [Aisle] {
+        let model = try FoundationModelsSupport.availableModel()
+        let prompt = AislePrompt(items: items)
+        let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
+
+        do {
+            let response = try await session.respond(
+                to: prompt.text,
+                generating: AisleList.self,
+                options: GenerationOptions(sampling: .greedy)
+            )
+            return response.content.aisles.map { Aisle(rawValue: String(describing: $0)) ?? .other }
+        } catch {
+            throw FoundationModelsSupport.mapped(error)
+        }
+    }
+}
+
+// MARK: Feature I21
+
+@Generable
+struct SuggestedCategory {
+    @Guide(description: "Kurzer Name der neuen Kategorie, ein bis drei Wörter, oder leer")
+    var name: String
+    @Guide(description: "Kurze Beschreibung, was in die Kategorie gehört")
+    var hint: String
+    @Guide(description: "Nummern der Notizen, die in die neue Kategorie passen")
+    var noteNumbers: [Int]
+}
+
+/// Schlägt mit dem On-Device-Sprachmodell eine neue Kategorie vor.
+struct FoundationModelsCategorySuggester: CategorySuggester {
+    func suggestCategory(for notes: [String], existing: [NoteCategory]) async throws -> CategorySuggestion? {
+        let model = try FoundationModelsSupport.availableModel()
+        let prompt = CategorySuggestionPrompt(notes: notes, existing: existing)
+        let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
+
+        do {
+            let response = try await session.respond(
+                to: prompt.text,
+                generating: SuggestedCategory.self,
+                options: GenerationOptions(sampling: .greedy)
+            )
+            let result = response.content
+            guard !result.name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            return CategorySuggestion(name: result.name, hint: result.hint, noteIndices: result.noteNumbers.map { $0 - 1 })
+        } catch {
+            throw FoundationModelsSupport.mapped(error)
+        }
+    }
+}
+
 enum FoundationModelsSupport {
     static func availableModel() throws -> SystemLanguageModel {
         let model = SystemLanguageModel.default

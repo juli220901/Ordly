@@ -14,6 +14,8 @@ struct MainView: View {
     private var showsSortingFeedback = AppFeature.sortingFeedback.isEnabledByDefault
     @AppStorage(AppFeature.favoritesBar.settingsKey)
     private var showsFavoritesBar = AppFeature.favoritesBar.isEnabledByDefault
+    @AppStorage(AppFeature.quickChange.settingsKey)
+    private var allowsQuickChange = AppFeature.quickChange.isEnabledByDefault
     @State private var path = DemoScene.current?.initialPath ?? []
     @State private var showsSettings = DemoScene.current?.showsSettings ?? false
     @State private var toast: SortingCoordinator.SortResult?
@@ -63,13 +65,20 @@ struct MainView: View {
                     case .categories: CategoriesView()
                     case .category(let id): CategoryDetailView(categoryID: id)
                     case .trash: TrashView()
+                    case .reminder(let id): ReminderNoteView(reminderID: id)
                     }
                 }
         }
         .overlay(alignment: .top) {
             if showsSortingFeedback {
-                SortingToast(isSorting: coordinator.isSorting, result: toast)
-                    .padding(.top, 56)
+                SortingToast(
+                    isSorting: coordinator.isSorting,
+                    result: toast,
+                    onChange: allowsQuickChange ? { result, categoryID in
+                        coordinator.changeCategory(of: result, to: categoryID)
+                    } : nil
+                )
+                .padding(.top, 56)
             }
         }
         .sheet(isPresented: $showsSettings) {
@@ -93,6 +102,7 @@ struct MainView: View {
                 // Beim nächsten Öffnen wieder direkt auf dem leeren Blatt starten.
                 path = []
                 showsSettings = false
+                coordinator.lockAll()
             case .active:
                 coordinator.sortPending()
             default:
@@ -103,11 +113,19 @@ struct MainView: View {
             guard let result else { return }
             withAnimation { toast = result }
             Task {
-                try? await Task.sleep(for: .seconds(2.5))
+                // Mit „Ändern“ etwas länger sichtbar, damit man es antippen kann.
+                try? await Task.sleep(for: .seconds(allowsQuickChange ? 5 : 2.5))
                 if toast == result {
                     withAnimation { toast = nil }
                 }
             }
+        }
+        .onChange(of: coordinator.reminderToOpen) { _, id in
+            // Feature I22: Notiz aus einer Mitteilung öffnen.
+            guard let id else { return }
+            showsSettings = false
+            path = [.reminder(id)]
+            coordinator.reminderToOpen = nil
         }
     }
 
@@ -159,16 +177,30 @@ private struct FavoritesBar: View {
     }
 }
 
-/// Kurze Rückmeldung, während und nachdem eine Notiz einsortiert wurde.
+/// Kurze Rückmeldung, während und nachdem eine Notiz einsortiert wurde. Mit
+/// `onChange` gibt es „Ändern“, um direkt eine andere Kategorie zu wählen (Feature I17).
 private struct SortingToast: View {
     let isSorting: Bool
     let result: SortingCoordinator.SortResult?
+    let onChange: ((SortingCoordinator.SortResult, String) -> Void)?
+    @Environment(CategoryStore.self) private var store
 
     var body: some View {
-        Group {
+        HStack(spacing: 12) {
             if let result, let first = result.categories.first {
                 if result.categories.count == 1 {
                     Label("Einsortiert in \(first.name)", systemImage: first.symbol)
+                    if let onChange {
+                        Menu("Ändern") {
+                            ForEach(store.configuration.activeCategories) { category in
+                                Button(category.name, systemImage: category.symbol) {
+                                    onChange(result, category.id)
+                                }
+                                .disabled(category.id == first.id)
+                            }
+                        }
+                        .fontWeight(.semibold)
+                    }
                 } else {
                     Label(
                         "Aufgeteilt: \(result.categories.map(\.name).joined(separator: ", "))",
@@ -176,10 +208,8 @@ private struct SortingToast: View {
                     )
                 }
             } else if isSorting {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Wird einsortiert …")
-                }
+                ProgressView()
+                Text("Wird einsortiert …")
             }
         }
         .font(.subheadline.weight(.medium))
@@ -188,6 +218,6 @@ private struct SortingToast: View {
         .background(.regularMaterial, in: Capsule())
         .opacity(result == nil && !isSorting ? 0 : 1)
         .transition(.move(edge: .top).combined(with: .opacity))
-        .allowsHitTesting(false)
+        .allowsHitTesting(result != nil && onChange != nil)
     }
 }

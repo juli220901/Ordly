@@ -5,6 +5,7 @@ enum SettingsRoute: Hashable {
     case categories
     case favorites
     case categoryOptions(String)
+    case processingLog
 }
 
 struct SettingsView: View {
@@ -12,6 +13,8 @@ struct SettingsView: View {
     @Environment(SortingCoordinator.self) private var coordinator
     @Environment(CategoryStore.self) private var store
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
+    @AppStorage(AppFeature.processingLog.settingsKey)
+    private var showsProcessingLog = AppFeature.processingLog.isEnabledByDefault
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
@@ -37,14 +40,24 @@ struct SettingsView: View {
                     Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und die Favoriten für die Leiste über der Tastatur.")
                 }
 
-                Section {
-                    ForEach(AppFeature.allCases) { feature in
-                        FeatureToggle(feature: feature)
+                // Alle Schalter aus `AppFeature`, nach Gruppen. Übersicht: docs/FEATURE-SCHALTER.md
+                ForEach(AppFeature.Group.allCases, id: \.self) { group in
+                    Section {
+                        ForEach(AppFeature.allCases.filter { $0.group == group }) { feature in
+                            FeatureToggle(feature: feature)
+                        }
+                        if group == .development, showsProcessingLog {
+                            NavigationLink(value: SettingsRoute.processingLog) {
+                                Label("Protokoll ansehen", systemImage: "doc.text.magnifyingglass")
+                            }
+                        }
+                    } header: {
+                        Text(group == .sorting ? "Funktionen · \(group.title)" : group.title)
+                    } footer: {
+                        if group == .sorting {
+                            Text("Schalte aus, was du nicht brauchst. Das Schreiben auf dem leeren Blatt bleibt immer gleich.")
+                        }
                     }
-                } header: {
-                    Text("Funktionen")
-                } footer: {
-                    Text("Schalte aus, was du nicht brauchst. Das Schreiben auf dem leeren Blatt bleibt immer gleich.")
                 }
 
                 Section("Apple Intelligence") {
@@ -61,6 +74,7 @@ struct SettingsView: View {
                 case .categories: CategoriesSettingsView()
                 case .favorites: FavoritesSettingsView()
                 case .categoryOptions(let id): CategoryOptionsView(categoryID: id)
+                case .processingLog: ProcessingLogView()
                 }
             }
             .toolbar {

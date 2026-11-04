@@ -81,7 +81,19 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 - [ ] F5 Live-Klassifikation mit Rückfrage bei Unsicherheit
 - [ ] F8 Bilder in Notizen (mit Texterkennung fürs Sortieren)
 
-### Version 4 – Anbindungen
+### Version 4 – Alltag
+
+Alle mit Schalter, Übersicht in [FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
+
+- [x] I17 „Ändern“ in der Rückmeldung
+- [x] I18 Verarbeitungsprotokoll
+- [x] I19 Gleiche Einträge zusammenfassen, I20 Abteilungen
+- [x] I21 Neue Kategorien vorschlagen
+- [x] I22 Wiedervorlage, I23 Fristen
+- [x] I24 Ähnliche Notizen, I25 Kategorien sperren, I26 Anheften
+- [x] I28 Einführung
+
+### Version 5 – Anbindungen
 
 - [ ] F7 Kalender, I3 Erinnerungen
 - [ ] I6 Widgets, I7 Siri/Kurzbefehle, I8 Teilen-Menü
