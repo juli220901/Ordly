@@ -38,13 +38,16 @@ jobs:
 
       - name: Xcode 26 auswählen
         run: |
+          {
+            echo "Runner: $RUNNER_NAME ($RUNNER_ARCH)"
+            ls -d /Applications/Xcode*.app
+          } | tee xcode-info.txt
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XCODE" ]; then
-            echo "Kein Xcode 26 gefunden:"; ls -d /Applications/Xcode*.app; exit 1
+            echo "Kein Xcode 26 gefunden" | tee -a xcode-info.txt; exit 1
           fi
           sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
-          xcrun simctl list runtimes | grep iOS
+          { xcodebuild -version; xcrun simctl list runtimes | grep iOS; } | tee -a xcode-info.txt
 
       - name: Projekt erzeugen
         run: |
@@ -79,6 +82,7 @@ jobs:
           mkdir -p "$OUT"
           cp -R screenshots/. "$OUT"/ 2>/dev/null || true
           cp build-warnings.txt "$OUT"/
+          cp xcode-info.txt "$OUT"/ 2>/dev/null || true
           printf "Branch: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s\n" \
             "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$OUT/INFO.txt"
           cd "$OUT"
