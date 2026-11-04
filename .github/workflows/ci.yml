@@ -29,13 +29,22 @@ jobs:
   ios:
     name: iOS-Build und Screenshots
     needs: core-tests
-    runs-on: macos-26
-    timeout-minutes: 30
+    # Intel-Mac, weil die Apple-Silicon-Runner von GitHub oft überlastet sind.
+    # Mit der Repository-Variable MACOS_RUNNER (z. B. „macos-26“) umstellbar.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: Xcode-Version
-        run: xcodebuild -version
+      - name: Xcode 26 auswählen
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then
+            echo "Kein Xcode 26 gefunden:"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes | grep iOS
 
       - name: Projekt erzeugen
         run: |
