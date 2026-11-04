@@ -48,9 +48,9 @@ private struct IntroductionView: View {
     @State private var isSorted = false
 
     private let chips = [
-        CategoryCatalog.category(withID: "einkauf")!,
-        CategoryCatalog.category(withID: "filme")!,
-        CategoryCatalog.category(withID: "business")!,
+        (id: "einkauf", name: "Einkauf", symbol: "cart"),
+        (id: "filme", name: "Filme", symbol: "film"),
+        (id: "business", name: "Ideen", symbol: "lightbulb"),
     ]
 
     var body: some View {
@@ -71,9 +71,10 @@ private struct IntroductionView: View {
                     .opacity(isSorted ? 0 : 1)
 
                 HStack(spacing: 8) {
-                    ForEach(chips) { category in
+                    ForEach(chips, id: \.id) { category in
                         let isTarget = isSorted && category.id == "einkauf"
                         Label(category.name, systemImage: category.symbol)
+                            .fixedSize()
                             .font(.footnote.weight(.medium))
                             .lineLimit(1)
                             .padding(.horizontal, 10)

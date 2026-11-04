@@ -10,7 +10,7 @@ struct DeadlineBadge: View {
 
     var body: some View {
         let status = DeadlineStatus(deadline: deadline, now: .now, calendar: .current)
-        Label(text(for: status), systemImage: status == .overdue ? "exclamationmark.circle" : "clock")
+        CompactLabel(text(for: status), systemImage: status == .overdue ? "exclamationmark.circle" : "clock")
             .foregroundStyle(color(for: status))
     }
 
@@ -114,6 +114,24 @@ struct LockedCategoryView: View {
             if DemoScene.current == nil {
                 await coordinator.unlock(categoryID)
             }
+        }
+    }
+}
+
+/// Symbol und Text mit wenig Abstand, für kleine Angaben in Listenzeilen.
+struct CompactLabel: View {
+    let text: String
+    let systemImage: String
+
+    init(_ text: String, systemImage: String) {
+        self.text = text
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: systemImage)
+            Text(text)
         }
     }
 }

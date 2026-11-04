@@ -216,7 +216,7 @@ struct NoteRow: View {
                     DeadlineBadge(deadline: deadline)
                 }
                 if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
-                    Label(remindAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()), systemImage: "bell")
+                    CompactLabel(remindAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()), systemImage: "bell")
                 }
             }
             .font(.caption)

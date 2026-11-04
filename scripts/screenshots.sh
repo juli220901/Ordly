@@ -8,7 +8,7 @@ OUT_DIR="$2"
 BUNDLE_ID="com.juli220901.sortednotes"
 SCENES=(einfuehrung onboarding editor categories einkauf todo business settings kategorien favoriten papierkorb stil protokoll)
 # Dunkelmodus nur für einige Szenen, um CI-Minuten zu sparen.
-DARK_SCENES=" editor categories einkauf settings "
+DARK_SCENES=" einkauf "
 
 mkdir -p "$OUT_DIR"
 

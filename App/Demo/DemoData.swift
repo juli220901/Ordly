@@ -127,6 +127,7 @@ enum DemoData {
             ("Notiz-App mit KI-Sortierung\nEine App, die Notizen automatisch in Kategorien sortiert.\n• Sortierung per KI\n• läuft lokal auf dem iPhone",
              "business", 400_000),
             ("App, die Notizen automatisch in Kategorien sortiert, mit Listen", "business", 100_000),
+            ("Notizen automatisch sortieren in Kategorien, als App mit Listen", "business", 50_000),
             ("Fahrradladen mit Café im Viertel", "business", 600_000),
             ("Der Gesang der Flusskrebse", "buecher", 500_000),
             ("Ofengemüse mit Feta und Honig", "rezepte", 300_000),

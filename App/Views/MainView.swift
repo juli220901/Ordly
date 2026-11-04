@@ -70,7 +70,8 @@ struct MainView: View {
                 }
         }
         .overlay(alignment: .top) {
-            if showsSortingFeedback {
+            // Nur auf dem leeren Blatt, damit der Hinweis keine Listen verdeckt.
+            if showsSortingFeedback, path.isEmpty, !showsSettings {
                 SortingToast(
                     isSorting: coordinator.isSorting,
                     result: toast,
