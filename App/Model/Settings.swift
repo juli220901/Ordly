@@ -46,4 +46,17 @@ extension Note {
               configuration.options(for: categoryID).detectsDeadlines else { return nil }
         return DeadlineParser.deadline(in: originalText ?? text, relativeTo: createdAt, calendar: .current)
     }
+
+    /// Feature F7: erkannter Termin, wenn die Funktion an ist und er noch bevorsteht.
+    func appointment(now: Date = .now) -> AppointmentSuggestion? {
+        guard AppFeature.calendarEvents.isEnabled, deletedAt == nil else { return nil }
+        let suggestion = AppointmentDetector.appointment(
+            in: originalText ?? text,
+            relativeTo: createdAt,
+            allowsAllDay: categoryID.map { AppointmentDetector.allDayCategoryIDs.contains($0) } ?? false,
+            calendar: .current
+        )
+        guard let suggestion, suggestion.end > now else { return nil }
+        return suggestion
+    }
 }

@@ -44,6 +44,7 @@ private struct NotesListView: View {
     @AppStorage(AppFeature.pinning.settingsKey) private var allowsPinning = AppFeature.pinning.isEnabledByDefault
     @AppStorage(AppFeature.similarNotes.settingsKey) private var findsSimilar = AppFeature.similarNotes.isEnabledByDefault
     @AppStorage(SettingsKey.dismissedSimilarPairs) private var dismissedPairs = ""
+    @State private var calendarDraft: CalendarDraft?
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
@@ -106,6 +107,7 @@ private struct NotesListView: View {
                         }
                     }
                     ReminderMenu(note: note)
+                    CalendarMenuButton(note: note) { calendarDraft = $0 }
                     MoveMenu(note: note)
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         coordinator.delete(note)
@@ -127,6 +129,7 @@ private struct NotesListView: View {
                 )
             }
         }
+        .calendarEventSheet($calendarDraft)
     }
 
     // MARK: Feature I24
@@ -253,11 +256,21 @@ struct NoteDetailView: View {
     @State private var picksReminderDate = false
     @State private var reminderDate = Date.now.addingTimeInterval(3_600)
     @State private var reminderFailed = false
+    @State private var calendarDraft: CalendarDraft?
+    @AppStorage(AppFeature.calendarEvents.settingsKey)
+    private var allowsCalendar = AppFeature.calendarEvents.isEnabledByDefault
+
+    /// Feature F7: Unter der Notiz steht ein Terminvorschlag.
+    private var showsCalendarSuggestion: Bool {
+        allowsCalendar && note.appointment() != nil
+    }
 
     var body: some View {
         EditorView(text: $note.text, paperStyle: paperStyle, focusOnAppear: false)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
+                    CalendarSuggestionBar(note: note) { calendarDraft = $0 }
+                        .font(.footnote)
                     if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
                         Label("Erinnerung \(remindAt.formatted(date: .abbreviated, time: .shortened))", systemImage: "bell")
                             .font(.footnote)
@@ -274,7 +287,7 @@ struct NoteDetailView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
-                .padding(.vertical, note.originalText == nil && note.remindAt == nil ? 0 : 10)
+                .padding(.vertical, note.originalText == nil && note.remindAt == nil && !showsCalendarSuggestion ? 0 : 10)
                 .background(.bar)
             }
             .navigationTitle(note.createdAt.formatted(date: .abbreviated, time: .shortened))
@@ -292,6 +305,7 @@ struct NoteDetailView: View {
                         } onFailure: {
                             reminderFailed = true
                         }
+                        CalendarMenuButton(note: note) { calendarDraft = $0 }
                         MoveMenu(note: note)
                         if let original = note.originalText {
                             Button("Original wiederherstellen", systemImage: "arrow.uturn.backward") {
@@ -328,6 +342,7 @@ struct NoteDetailView: View {
                 }
                 .presentationDetents([.medium, .large])
             }
+            .calendarEventSheet($calendarDraft)
             .alert("Mitteilungen nicht erlaubt", isPresented: $reminderFailed) {
                 Button("OK", role: .cancel) {}
             } message: {

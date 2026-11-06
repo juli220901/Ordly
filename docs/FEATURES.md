@@ -1,7 +1,59 @@
 # sortedNotes – Feature-Liste
 
-Gesammelte Ideen für spätere Versionen, mit Einschätzung von Aufwand und
-Umsetzbarkeit. Die Reihenfolge der Umsetzung steht in [KONZEPT.md](KONZEPT.md).
+Alle Funktionen und Ideen mit Status, Aufwand und Einschätzung. Die Reihenfolge
+der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
+[FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
+
+**Stand:** 6. November 2026 · ✅ = in der App · ⬜ = noch nicht umgesetzt
+
+## Auf einen Blick
+
+### ✅ Schon in der App
+
+| ID | Funktion | Seit | Schalter |
+| --- | --- | --- | --- |
+| F3 | Einsortieren-Knopf im Editor | MVP | `sortButton` |
+| F1 | Ankreuzlisten pro Kategorie | Version 2 | pro Kategorie |
+| F4 | Eigene Kategorien | Version 2 | – |
+| F6 | Manuelles Sortieren mit Favoritenleiste | Version 2 | `automaticSorting`, `favoritesBar` |
+| F9 | Auf das Nötigste kürzen | Version 2 | pro Kategorie |
+| I1 | Notizen mit mehreren Themen aufteilen | Version 2 | `splitNotes` |
+| I2 | Lernen aus Korrekturen | Version 2 | läuft immer |
+| I4 | Suche | Version 2 | `search` |
+| I5 | Papierkorb | Version 2 | `trash` |
+| F2 | Textbearbeitung: korrigieren, ausformulieren | Version 3 | pro Kategorie |
+| I17 | „Ändern“ in der Rückmeldung | Version 4 | `quickChange` |
+| I18 | Verarbeitungsprotokoll | Version 4 | `processingLog` |
+| I19 | Gleiche Einträge zusammenfassen | Version 4 | `mergeDuplicates` |
+| I20 | Einkaufsliste nach Abteilungen | Version 4 | `aisleGrouping` |
+| I21 | Neue Kategorien vorschlagen | Version 4 | `categorySuggestions` |
+| I22 | Wiedervorlage per Mitteilung | Version 4 | `reminders` |
+| I23 | Fristen erkennen | Version 4 | `deadlines` |
+| I24 | Ähnliche Notizen erkennen | Version 4 | `similarNotes` |
+| I25 | Kategorien mit Face ID sperren | Version 4 | `categoryLock` |
+| I26 | Notizen anheften | Version 4 | `pinning` |
+| I28 | Einführung beim ersten Start | Version 4 | `introduction` |
+| F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
+
+### ⬜ Noch nicht umgesetzt
+
+| ID | Funktion | Geplant | Aufwand |
+| --- | --- | --- | --- |
+| F5 | Live-Klassifikation mit Rückfrage | Version 3 | mittel bis groß |
+| F8 | Bilder in Notizen | Version 3 | mittel bis groß |
+| I3 | Erinnerungen-App anbinden | Version 5 | mittel |
+| I6 | Widget und Sperrbildschirm | Version 5 | mittel |
+| I7 | Siri, Kurzbefehle, Action-Button | Version 5 | mittel |
+| I8 | Teilen-Menü | Version 5 | mittel |
+| I12 | iCloud-Sync | Version 5 | mittel |
+| I9 | Eigener Diktier-Knopf | offen | klein |
+| I10 | Links aufbereiten | offen | klein |
+| I11 | Archiv statt Löschen | offen | klein |
+| I13 | Export und Teilen einer Kategorie | offen | klein |
+| I14 | Englisch und weitere Sprachen | offen | mittel |
+| I15 | Plan B für ältere iPhones | offen | mittel |
+| I16 | Apple Watch | offen | groß |
+| I27 | Gemeinsame Liste | offen, braucht I12 | groß |
 
 ## Leitprinzip
 
@@ -19,7 +71,7 @@ Gemeint ist der Aufwand für die Umsetzung inklusive Testen am Gerät.
 ## Vom Nutzer gewünscht
 
 ### F1 – Einstellungen pro Kategorie: Darstellung als Ankreuzliste
-**Status: umgesetzt (Version 2).**
+**Status: ✅ umgesetzt (Version 2).**
 
 Für jede Kategorie einstellbar, wie die Notizen dargestellt werden, z. B. als
 Liste mit Checkboxen (Einkaufsliste, To-dos).
@@ -34,7 +86,7 @@ Liste mit Checkboxen (Einkaufsliste, To-dos).
 - Die Einstellungen pro Kategorie sind die Grundlage für F2.
 
 ### F2 – Textbearbeitung pro Kategorie: korrigieren oder ausformulieren
-**Status: umgesetzt (Version 3).**
+**Status: ✅ umgesetzt (Version 3).**
 
 Umsetzung nach dem ersten Test:
 - „Rechtschreibung korrigieren“ ist ein eigener Schalter pro Kategorie und
@@ -57,11 +109,12 @@ Pro Kategorie wählbar: *aus*, *nur Rechtschreibung/Grammatik korrigieren* oder
   das Sortieren und braucht pro Notiz ein paar Sekunden.
 
 ### F3 – Button zum Sortieren vor dem Schließen
-- **Status: erledigt (MVP).** Der Knopf „Einsortieren“ oben rechts im Editor
-  sortiert die Notiz sofort.
+**Status: ✅ umgesetzt (MVP).**
+
+Der Knopf „Einsortieren“ oben rechts im Editor sortiert die Notiz sofort.
 
 ### F4 – Eigene Kategorien
-**Status: umgesetzt (Version 2).**
+**Status: ✅ umgesetzt (Version 2).**
 
 Eigene Kategorien mit Name und Symbol anlegen.
 
@@ -74,6 +127,8 @@ Eigene Kategorien mit Name und Symbol anlegen.
   oder vom Modell vorschlagen lassen.
 
 ### F5 – Live-Klassifikation mit Rückfrage bei Unsicherheit
+**Status: ⬜ noch nicht umgesetzt (geplant für Version 3).**
+
 Schon während des Schreibens wird klassifiziert. Ist sich das Modell unsicher,
 werden die zwei wahrscheinlichsten Kategorien angezeigt und man tippt die
 richtige an.
@@ -92,7 +147,7 @@ richtige an.
   Kategorie-Leiste sein.
 
 ### F6 – Manuelles Sortieren mit Favoritenleiste
-**Status: umgesetzt (Version 2).**
+**Status: ✅ umgesetzt (Version 2).**
 
 Zusätzlich oder statt der KI: Nach dem Schreiben tippt man direkt auf eine
 Kategorie. Dafür gibt es eine selbst zusammengestellte Leiste mit häufig
@@ -106,19 +161,39 @@ genutzten Kategorien über der Tastatur.
   Die „plain“-Version ohne KI bleibt so jederzeit möglich.
 
 ### F7 – Kalender-Anbindung
+**Status: ✅ umgesetzt (Version 5).** Schalter `calendarEvents` („Termine in den Kalender“).
+
 Notizen wie „Zahnarzt Dienstag 14 Uhr“ als Termin in den Kalender eintragen.
+
+So funktioniert es:
+- Die App erkennt in einer Notiz ein **Datum und eine Uhrzeit**, z. B.
+  „Dienstag 14 Uhr“, „morgen um 9:30“, „12.11. von 19 bis 21 Uhr“. Datum und
+  Uhrzeit rechnet der Code aus, nicht das Sprachmodell (`AppointmentDetector`,
+  baut auf dem Fristen-Erkenner aus I23 auf). „Um 3“ wird zu 15 Uhr, „abends
+  um 8“ zu 20 Uhr, „07:30“ bleibt morgens.
+- Der **Titel** ist die erste Zeile ohne Datum und Uhrzeit („Zahnarzt“), die
+  ganze Notiz steht in den Notizen des Termins. Ohne Endzeit dauert ein
+  Termin eine Stunde.
+- Nur ein Datum ohne Uhrzeit reicht in der Kategorie „Termine & Erinnerungen“,
+  dann wird es ein ganztägiger Termin. In anderen Kategorien nicht, sonst
+  wäre jede Frist („bis Freitag“) ein Termin.
+- Die App **schlägt den Termin vor** und man bestätigt ihn selbst: in der
+  Rückmeldung nach dem Sortieren, unter der geöffneten Notiz und im
+  Kontextmenü („In Kalender eintragen“). Vergangene Termine werden nicht
+  vorgeschlagen, eingetragene als „Im Kalender“ markiert.
+- Eingetragen wird mit Apples Dialog „Neues Ereignis“, in dem man alles noch
+  ändern kann. Der Dialog braucht seit iOS 17 **keine Kalender-Berechtigung**:
+  sortedNotes kann den Kalender weder lesen noch selbst etwas eintragen.
 
 - **Umsetzbarkeit:** gut
 - **Aufwand:** mittel
-- **Einschätzung:** Mit Apples EventKit und dem Sprachmodell (Datum, Uhrzeit,
-  Titel als strukturierte Ausgabe). Sicherer Ablauf: Die App **schlägt den
-  Termin vor**, und man bestätigt mit einem Tipp. Das Modell vertut sich
-  manchmal bei relativen Angaben wie „übermorgen“, die Datumsberechnung
-  macht deshalb der Code. Braucht die Kalender-Berechtigung.
-- Gleiches Prinzip für die **Erinnerungen-App** (To-dos, Einkaufsliste),
-  siehe I3.
+- **Offen:** Der Titel wird per Regeln gebildet. Bei langen Sätzen könnte ihn
+  später das Sprachmodell kürzen. Das gleiche Prinzip für die
+  **Erinnerungen-App** ist I3 (noch nicht umgesetzt).
 
 ### F8 – Bilder in Notizen
+**Status: ⬜ noch nicht umgesetzt (geplant für Version 3).**
+
 Fotos aus der Mediathek, Kamera oder Zwischenablage an eine Notiz hängen,
 z. B. ein Foto vom Buchcover, einem Rezept oder einem Weinetikett.
 
@@ -138,7 +213,7 @@ z. B. ein Foto vom Buchcover, einem Rezept oder einem Weinetikett.
 - Eigener Schalter unter „Funktionen“ (Bild-Knopf im Editor).
 
 ### F9 – Auf das Nötigste kürzen, pro Kategorie
-**Status: umgesetzt (Version 2).**
+**Status: ✅ umgesetzt (Version 2).**
 
 Pro Kategorie einstellbar: Statt des ganzen Satzes wird nur das Wesentliche
 gespeichert.
@@ -162,41 +237,42 @@ gespeichert.
 
 ## Zusätzliche Ideen
 
-| ID | Idee | Aufwand | Kurz-Einschätzung |
-| --- | --- | --- | --- |
-| I1 | ✅ **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
-| I2 | ✅ **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
-| I3 | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiche Technik wie F7 |
-| I4 | ✅ **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
-| I5 | ✅ **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
-| I6 | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
-| I7 | **Siri, Kurzbefehle und Action-Button:** „Notiere: …“ | mittel | Notizen ohne App zu öffnen |
-| I8 | **Teilen-Menü:** Links, Texte und Bilder aus anderen Apps an sortedNotes schicken | mittel | z. B. Rezept-Link aus Safari → Rezepte |
-| I9 | **Diktieren:** Notiz per Sprache | klein | iOS-Diktat geht schon; eigener Mikrofon-Knopf wäre bequemer |
-| I10 | **Links aufbereiten:** Titel und Vorschaubild einer Webseite anzeigen | klein | Für „Links & Apps“, „Rezepte“ |
-| I11 | **Archiv statt Löschen** für erledigte Notizen | klein | Kategorien bleiben übersichtlich |
-| I12 | **iCloud-Sync** zwischen iPhone, iPad und Mac | mittel | Mit SwiftData + CloudKit gut machbar |
-| I13 | **Export** (Text/Markdown, Teilen einer Kategorie) | klein | z. B. Einkaufsliste an Partner schicken |
-| I14 | **Englisch und weitere Sprachen** | mittel | Texte übersetzen, Prompt mehrsprachig |
-| I15 | **Plan B für ältere iPhones** ohne Apple Intelligence (Ähnlichkeitsvergleich mit NaturalLanguage) | mittel | Mit F6 (manuell) zum Teil schon abgedeckt |
-| I16 | **Apple Watch:** Notiz diktieren, Einkaufsliste abhaken | groß | Später, wenn der Rest steht |
+| ID | Status | Idee | Aufwand | Kurz-Einschätzung |
+| --- | --- | --- | --- | --- |
+| I1 | ✅ | **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
+| I2 | ✅ | **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
+| I3 | ⬜ | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiches Prinzip wie F7 (Vorschlag, Bestätigen) |
+| I4 | ✅ | **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
+| I5 | ✅ | **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
+| I6 | ⬜ | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
+| I7 | ⬜ | **Siri, Kurzbefehle und Action-Button:** „Notiere: …“ | mittel | Notizen ohne App zu öffnen |
+| I8 | ⬜ | **Teilen-Menü:** Links, Texte und Bilder aus anderen Apps an sortedNotes schicken | mittel | z. B. Rezept-Link aus Safari → Rezepte |
+| I9 | ⬜ | **Diktieren:** Notiz per Sprache | klein | iOS-Diktat geht schon; eigener Mikrofon-Knopf wäre bequemer |
+| I10 | ⬜ | **Links aufbereiten:** Titel und Vorschaubild einer Webseite anzeigen | klein | Für „Links & Apps“, „Rezepte“ |
+| I11 | ⬜ | **Archiv statt Löschen** für erledigte Notizen | klein | Kategorien bleiben übersichtlich |
+| I12 | ⬜ | **iCloud-Sync** zwischen iPhone, iPad und Mac | mittel | Mit SwiftData + CloudKit gut machbar |
+| I13 | ⬜ | **Export** (Text/Markdown, Teilen einer Kategorie) | klein | z. B. Einkaufsliste an Partner schicken |
+| I14 | ⬜ | **Englisch und weitere Sprachen** | mittel | Texte übersetzen, Prompt mehrsprachig |
+| I15 | ⬜ | **Plan B für ältere iPhones** ohne Apple Intelligence (Ähnlichkeitsvergleich mit NaturalLanguage) | mittel | Mit F6 (manuell) zum Teil schon abgedeckt |
+| I16 | ⬜ | **Apple Watch:** Notiz diktieren, Einkaufsliste abhaken | groß | Später, wenn der Rest steht |
 
 ## Weitere Ideen (nach Version 3)
 
-Umgesetzt in Version 4, alle mit eigenem Schalter, siehe [FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
-I27 ist offen, weil es iCloud-Sync und einen bezahlten Developer-Account braucht.
+Bis auf I27 in Version 4 umgesetzt, alle mit eigenem Schalter, siehe
+[FEATURE-SCHALTER.md](FEATURE-SCHALTER.md). I27 ist offen, weil es iCloud-Sync
+und einen bezahlten Developer-Account braucht.
 
-| ID | Idee | Aufwand | Kurz-Einschätzung |
-| --- | --- | --- | --- |
-| I17 | ✅ **„Ändern“ in der Rückmeldung:** Im Hinweis „Einsortiert in Filme“ direkt eine andere Kategorie wählen | klein | Schnellste Korrektur, füttert I2 (Lernen aus Korrekturen) |
-| I18 | ✅ **Verarbeitungsprotokoll** (Entwickleroption): Original, Kategorie und Ergebnis der letzten Notizen ansehen | klein | Hilft sehr beim Feintuning der Prompts am Gerät |
-| I19 | ✅ **Einkaufsliste zusammenführen:** doppelte Einträge erkennen („Milch“ zweimal → „Milch ×2“) | klein | War bei F1 schon angedacht |
-| I20 | ✅ **Einkaufsliste nach Abteilungen gruppieren** (Obst & Gemüse, Kühlregal, Drogerie …) | mittel | Modell ordnet Einträge zu, spart Wege im Laden |
-| I21 | ✅ **Neue Kategorie vorschlagen:** Landen viele ähnliche Notizen in „Sonstiges“, schlägt die App eine passende Kategorie vor | mittel | Hält „Sonstiges“ klein, ohne dass man selbst planen muss |
-| I22 | ✅ **Wiedervorlage:** Notiz zu einem Zeitpunkt erneut anzeigen („in 3 Tagen“, „Samstag“) per Mitteilung | mittel | Einfacher als Kalender (F7), ganz lokal |
-| I23 | ✅ **Fristen in To-dos erkennen** und anzeigen („bis Freitag“), überfällige oben | mittel | Teil der Vorarbeit für F7 |
-| I24 | ✅ **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Business- und Projektideen |
-| I25 | ✅ **Kategorie sperren** mit Face ID (z. B. Tagebuch, Finanzen) | klein | Privatsphäre, passt zu „alles lokal“ |
-| I26 | ✅ **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
-| I27 | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |
-| I28 | ✅ **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |
+| ID | Status | Idee | Aufwand | Kurz-Einschätzung |
+| --- | --- | --- | --- | --- |
+| I17 | ✅ | **„Ändern“ in der Rückmeldung:** Im Hinweis „Einsortiert in Filme“ direkt eine andere Kategorie wählen | klein | Schnellste Korrektur, füttert I2 (Lernen aus Korrekturen) |
+| I18 | ✅ | **Verarbeitungsprotokoll** (Entwickleroption): Original, Kategorie und Ergebnis der letzten Notizen ansehen | klein | Hilft sehr beim Feintuning der Prompts am Gerät |
+| I19 | ✅ | **Einkaufsliste zusammenführen:** doppelte Einträge erkennen („Milch“ zweimal → „Milch ×2“) | klein | War bei F1 schon angedacht |
+| I20 | ✅ | **Einkaufsliste nach Abteilungen gruppieren** (Obst & Gemüse, Kühlregal, Drogerie …) | mittel | Modell ordnet Einträge zu, spart Wege im Laden |
+| I21 | ✅ | **Neue Kategorie vorschlagen:** Landen viele ähnliche Notizen in „Sonstiges“, schlägt die App eine passende Kategorie vor | mittel | Hält „Sonstiges“ klein, ohne dass man selbst planen muss |
+| I22 | ✅ | **Wiedervorlage:** Notiz zu einem Zeitpunkt erneut anzeigen („in 3 Tagen“, „Samstag“) per Mitteilung | mittel | Ganz lokal, ergänzt den Kalender (F7) |
+| I23 | ✅ | **Fristen in To-dos erkennen** und anzeigen („bis Freitag“), überfällige oben | mittel | Grundlage für die Datumserkennung von F7 |
+| I24 | ✅ | **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Business- und Projektideen |
+| I25 | ✅ | **Kategorie sperren** mit Face ID (z. B. Tagebuch, Finanzen) | klein | Privatsphäre, passt zu „alles lokal“ |
+| I26 | ✅ | **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
+| I27 | ⬜ | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |
+| I28 | ✅ | **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |

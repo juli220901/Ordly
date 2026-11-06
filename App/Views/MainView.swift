@@ -19,6 +19,9 @@ struct MainView: View {
     @State private var path = DemoScene.current?.initialPath ?? []
     @State private var showsSettings = DemoScene.current?.showsSettings ?? false
     @State private var toast: SortingCoordinator.SortResult?
+    /// Feature F7: Terminvorschlag im Hinweis und der geöffnete Kalender-Dialog.
+    @State private var toastAppointment: CalendarDraft?
+    @State private var calendarDraft: CalendarDraft?
 
     private var draftIsEmpty: Bool {
         draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -77,7 +80,12 @@ struct MainView: View {
                     result: toast,
                     onChange: allowsQuickChange ? { result, categoryID in
                         coordinator.changeCategory(of: result, to: categoryID)
-                    } : nil
+                    } : nil,
+                    appointment: toastAppointment,
+                    onAddToCalendar: { draft in
+                        withAnimation { toast = nil }
+                        calendarDraft = draft
+                    }
                 )
                 .padding(.top, 56)
             }
@@ -85,6 +93,7 @@ struct MainView: View {
         .sheet(isPresented: $showsSettings) {
             SettingsView()
         }
+        .calendarEventSheet($calendarDraft)
         .onChange(of: showsSettings, initial: true) { _, isShown in
             // Die Tastatur des Editors würde sonst die Einstellungen verdecken.
             if isShown {
@@ -112,10 +121,15 @@ struct MainView: View {
         }
         .onChange(of: coordinator.lastResult) { _, result in
             guard let result else { return }
-            withAnimation { toast = result }
+            let appointment = coordinator.calendarDraft(for: result)
+            withAnimation {
+                toast = result
+                toastAppointment = appointment
+            }
             Task {
-                // Mit „Ändern“ etwas länger sichtbar, damit man es antippen kann.
-                try? await Task.sleep(for: .seconds(allowsQuickChange ? 5 : 2.5))
+                // Mit „Ändern“ oder einem Terminvorschlag länger sichtbar, damit man es antippen kann.
+                let seconds: Double = appointment != nil ? 8 : allowsQuickChange ? 5 : 2.5
+                try? await Task.sleep(for: .seconds(seconds))
                 if toast == result {
                     withAnimation { toast = nil }
                 }
@@ -179,14 +193,46 @@ private struct FavoritesBar: View {
 }
 
 /// Kurze Rückmeldung, während und nachdem eine Notiz einsortiert wurde. Mit
-/// `onChange` gibt es „Ändern“, um direkt eine andere Kategorie zu wählen (Feature I17).
+/// `onChange` gibt es „Ändern“, um direkt eine andere Kategorie zu wählen (Feature I17),
+/// mit `appointment` den Vorschlag, den Termin in den Kalender einzutragen (Feature F7).
 private struct SortingToast: View {
     let isSorting: Bool
     let result: SortingCoordinator.SortResult?
     let onChange: ((SortingCoordinator.SortResult, String) -> Void)?
+    let appointment: CalendarDraft?
+    let onAddToCalendar: (CalendarDraft) -> Void
     @Environment(CategoryStore.self) private var store
 
+    /// Der Terminvorschlag gehört zum gerade angezeigten Ergebnis.
+    private var visibleAppointment: CalendarDraft? {
+        result == nil ? nil : appointment
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            status
+            if let visibleAppointment {
+                Button {
+                    onAddToCalendar(visibleAppointment)
+                } label: {
+                    Label(
+                        "\(visibleAppointment.appointment.dateText) in den Kalender",
+                        systemImage: "calendar.badge.plus"
+                    )
+                }
+                .fontWeight(.semibold)
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .opacity(result == nil && !isSorting ? 0 : 1)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .allowsHitTesting(result != nil && (onChange != nil || visibleAppointment != nil))
+    }
+
+    private var status: some View {
         HStack(spacing: 12) {
             if let result, let first = result.categories.first {
                 if result.categories.count == 1 {
@@ -213,12 +259,5 @@ private struct SortingToast: View {
                 Text("Wird einsortiert …")
             }
         }
-        .font(.subheadline.weight(.medium))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: Capsule())
-        .opacity(result == nil && !isSorting ? 0 : 1)
-        .transition(.move(edge: .top).combined(with: .opacity))
-        .allowsHitTesting(result != nil && onChange != nil)
     }
 }

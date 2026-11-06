@@ -107,6 +107,19 @@ final class SortingCoordinator {
     }
 
     /// Feature I17: „Ändern“ in der Rückmeldung.
+    /// Feature F7: Terminvorschlag für eine gerade einsortierte Notiz.
+    func calendarDraft(for result: SortResult) -> CalendarDraft? {
+        guard AppFeature.calendarEvents.isEnabled else { return nil }
+        for id in result.noteIDs {
+            if let note = context.model(for: id) as? Note,
+               note.calendarEventAddedAt == nil,
+               let appointment = note.appointment() {
+                return CalendarDraft(note: note, appointment: appointment)
+            }
+        }
+        return nil
+    }
+
     func changeCategory(of result: SortResult, to categoryID: String) {
         for id in result.noteIDs {
             if let note = context.model(for: id) as? Note, note.deletedAt == nil {

@@ -26,6 +26,8 @@ enum DemoScene: String {
     case stil
     /// Einstellungen → Verarbeitungsprotokoll
     case protokoll
+    /// Feature F7: Notiz mit Terminvorschlag
+    case termin
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -42,6 +44,8 @@ enum DemoScene: String {
         case .todo: [.categories, .category("todo")]
         case .business: [.categories, .category("business")]
         case .papierkorb: [.categories, .trash]
+        // Die Notiz wird über ihre Kennung geöffnet, wie bei einer Wiedervorlage.
+        case .termin: [.categories, .category("todo"), .reminder(DemoData.appointmentNoteID)]
         default: []
         }
     }
@@ -66,6 +70,9 @@ enum DemoScene: String {
 }
 
 enum DemoData {
+    /// Feature F7: Kennung der Beispielnotiz mit Termin (Szene `termin`).
+    static let appointmentNoteID = "demo-termin"
+
     /// Muss vor dem Anlegen von `CategoryStore` und `ProcessingLogStore` laufen.
     static func prepareSettings(for scene: DemoScene) {
         let defaults = UserDefaults.standard
@@ -122,6 +129,7 @@ enum DemoData {
             ("Steuererklärung bis Freitag", "todo", 20_000),
             ("Fahrrad zur Inspektion bringen", "todo", 30_000),
             ("Heute noch Oma anrufen", "todo", 3_000),
+            ("Zahnarzt Dienstag 14 Uhr\nVersichertenkarte mitnehmen", "todo", 1_800),
             ("Dune Teil 3", "filme", 3_600),
             ("Severance Staffel 3", "filme", 200_000),
             ("Notiz-App mit KI-Sortierung\nEine App, die Notizen automatisch in Kategorien sortiert.\n• Sortierung per KI\n• läuft lokal auf dem iPhone",
@@ -152,6 +160,9 @@ enum DemoData {
             }
             if text.hasPrefix("Notiz-App") {
                 note.isPinned = true
+            }
+            if text.hasPrefix("Zahnarzt") {
+                note.reminderID = appointmentNoteID
             }
             if text.hasPrefix("Fahrradladen") {
                 note.remindAt = now.addingTimeInterval(86_400)

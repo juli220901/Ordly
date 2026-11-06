@@ -13,6 +13,7 @@ struct ChecklistView: View {
     private var mergesDuplicates = AppFeature.mergeDuplicates.isEnabledByDefault
     @AppStorage(AppFeature.aisleGrouping.settingsKey)
     private var allowsAisles = AppFeature.aisleGrouping.isEnabledByDefault
+    @State private var calendarDraft: CalendarDraft?
     @Query private var notes: [Note]
 
     init(categoryID: String, symbol: String) {
@@ -106,11 +107,12 @@ struct ChecklistView: View {
         .task(id: notes.count) {
             createMissingItems()
         }
+        .calendarEventSheet($calendarDraft)
     }
 
     private func rows(_ entries: [Entry]) -> some View {
         ForEach(entries) { entry in
-            ChecklistRow(entry: entry)
+            ChecklistRow(entry: entry) { calendarDraft = $0 }
         }
         .onDelete { offsets in
             delete(offsets.flatMap { entries[$0].items })
@@ -155,6 +157,8 @@ struct ChecklistView: View {
 
 private struct ChecklistRow: View {
     let entry: ChecklistView.Entry
+    /// Feature F7
+    let onAddToCalendar: (CalendarDraft) -> Void
     @Environment(CategoryStore.self) private var store
 
     private var isDone: Bool {
@@ -195,6 +199,7 @@ private struct ChecklistRow: View {
                     Text(note.originalText ?? note.text)
                 }
                 ReminderMenu(note: note)
+                CalendarMenuButton(note: note, onSelect: onAddToCalendar)
                 MoveMenu(note: note)
             }
         }

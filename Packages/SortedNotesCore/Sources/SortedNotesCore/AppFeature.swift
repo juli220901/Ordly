@@ -23,6 +23,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case search
     case trash
     case reminders
+    case calendarEvents
     case categoryLock
     case introduction
     case processingLog
@@ -70,6 +71,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "I4"
         case .trash: "I5"
         case .reminders: "I22"
+        case .calendarEvents: "F7"
         case .categoryLock: "I25"
         case .introduction: "I28"
         case .processingLog: "I18"
@@ -81,7 +83,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .automaticSorting, .splitNotes, .categorySuggestions: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash: .notes
-        case .reminders, .categoryLock: .privacy
+        case .reminders, .calendarEvents, .categoryLock: .privacy
         case .introduction: .general
         case .processingLog: .development
         }
@@ -104,6 +106,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "Suche"
         case .trash: "Papierkorb"
         case .reminders: "Wiedervorlage"
+        case .calendarEvents: "Termine in den Kalender"
         case .categoryLock: "Kategorien sperren"
         case .introduction: "Einführung beim ersten Start"
         case .processingLog: "Verarbeitungsprotokoll"
@@ -142,6 +145,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Gelöschte Notizen bleiben 30 Tage im Papierkorb und lassen sich wiederherstellen. Ausgeschaltet wird sofort endgültig gelöscht."
         case .reminders:
             "Eine Notiz zu einem Zeitpunkt wieder anzeigen lassen, z. B. „morgen früh“, per Mitteilung."
+        case .calendarEvents:
+            "Erkennt Termine wie „Zahnarzt Dienstag 14 Uhr“ und schlägt vor, sie in den Kalender einzutragen. Du bestätigst jeden Termin selbst."
         case .categoryLock:
             "Einzelne Kategorien wie Tagebuch oder Finanzen mit Face ID sperren. Pro Kategorie einstellbar."
         case .introduction:
@@ -168,6 +173,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "magnifyingglass"
         case .trash: "trash"
         case .reminders: "bell"
+        case .calendarEvents: "calendar.badge.plus"
         case .categoryLock: "lock"
         case .introduction: "play.circle"
         case .processingLog: "list.bullet.clipboard"

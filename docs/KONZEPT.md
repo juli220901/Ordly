@@ -95,7 +95,8 @@ Alle mit Schalter, Übersicht in [FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
 
 ### Version 5 – Anbindungen
 
-- [ ] F7 Kalender, I3 Erinnerungen
+- [x] F7 Kalender
+- [ ] I3 Erinnerungen
 - [ ] I6 Widgets, I7 Siri/Kurzbefehle, I8 Teilen-Menü
 - [ ] I12 iCloud-Sync
 

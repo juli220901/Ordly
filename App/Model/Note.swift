@@ -23,6 +23,8 @@ final class Note {
     /// Feature I22: Zeitpunkt der Wiedervorlage und Kennung der Mitteilung.
     var remindAt: Date? = nil
     var reminderID: String? = nil
+    /// Feature F7: Zeitpunkt, zu dem der erkannte Termin in den Kalender eingetragen wurde.
+    var calendarEventAddedAt: Date? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem] = []
 
