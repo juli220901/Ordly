@@ -7,32 +7,60 @@ public struct ClassificationPrompt: Sendable, Equatable {
     public let text: String
 
     public init(note: String, categories: [NoteCategory], examples: [SortingExample] = []) {
-        instructions = """
-        Du sortierst kurze persönliche Notizen in Kategorien. \
-        Wähle genau eine Kategorie aus der Liste und antworte nur mit ihrer ID. \
-        Wenn keine Kategorie eindeutig passt, antworte mit „\(CategoryCatalog.otherID)“.
-        """
+        let ids = Set(categories.map(\.id))
+        // Das Modell antwortet mit dem Namen statt der ID: Namen sind für das Modell
+        // eindeutiger (die ID „business“ las es z. B. als „beruflich“).
+        func name(_ id: String) -> String {
+            categories.first { $0.id == id }?.name ?? id
+        }
+        var rules = [
+            "Entscheide nach dem Thema der Notiz: Worum geht es? Wähle die Kategorie, die dieses Thema am genauesten beschreibt.",
+        ]
+        if ids.contains("todo") {
+            rules.append("„\(name("todo"))“ nur für Aufgaben, die zu keiner thematischen Kategorie aus der Liste gehören.")
+        }
+        if ids.contains("termine") {
+            rules.append("„\(name("termine"))“ nur, wenn die Notiz ein konkretes Datum, einen Wochentag oder eine Uhrzeit nennt und es vor allem um diesen Zeitpunkt geht.")
+        }
+        rules.append("„\(name(CategoryCatalog.otherID))“ nur, wenn die Notiz zu keiner anderen Kategorie auch nur ungefähr passt.")
 
-        let list = categories
-            .map { "- \($0.id): \($0.name) (\($0.hint))" }
+        let list = Self.ordered(categories)
+            .map { "- \($0.name): \($0.hint)" }
             .joined(separator: "\n")
 
-        let ids = Set(categories.map(\.id))
         let exampleLines = examples
             .filter { ids.contains($0.categoryID) }
-            .map { "- „\($0.text)“ → \($0.categoryID)" }
+            .map { "- „\($0.text)“ → \(name($0.categoryID))" }
         let exampleBlock = exampleLines.isEmpty
             ? ""
             : "\n\nSo habe ich früher selbst sortiert:\n" + exampleLines.joined(separator: "\n")
 
-        text = """
+        instructions = """
+        Du sortierst kurze persönliche Notizen in Kategorien. \
+        Wähle genau eine Kategorie aus der Liste und antworte nur mit ihrem Namen.
+
+        \(rules.map { "- \($0)" }.joined(separator: "\n"))
+
         Kategorien:
         \(list)\(exampleBlock)
+        """
 
+        text = """
         Notiz:
         \"\"\"
         \(note.prefix(Self.maxNoteLength))
         \"\"\"
         """
+    }
+
+    /// Sammelkategorien, die nach der Form statt nach dem Thema sortieren.
+    static let catchAllIDs = ["todo", "termine", CategoryCatalog.otherID]
+
+    /// Das kleine Modell bevorzugt Kategorien am Anfang der Liste. Deshalb stehen
+    /// die Themenkategorien vorne und die Sammelkategorien am Ende.
+    public static func ordered(_ categories: [NoteCategory]) -> [NoteCategory] {
+        let topics = categories.filter { !catchAllIDs.contains($0.id) }
+        let catchAll = catchAllIDs.compactMap { id in categories.first { $0.id == id } }
+        return topics + catchAll
     }
 }

@@ -34,3 +34,7 @@ markiert, damit sie sich leicht wieder entfernen lässt.
   vermeiden, Änderungen bündeln.
 - Das Sprachmodell läuft nicht in der CI. Echte Sortierqualität wird auf
   einem Gerät mit Apple Intelligence getestet.
+- Sortierqualität messen auf einem Mac mit macOS 26 und Apple Intelligence:
+  `swift run --package-path Tools/SortingBenchmark -c release SortingBenchmark [alle|standard] [--pruefset] [--nur <id>]`.
+  Testnotizen: `SortingTestSet` in SortedNotesCore. Das Tool nutzt per
+  Symlink denselben `FoundationModelsClassifier.swift` wie die App.

@@ -1,0 +1,65 @@
+import Testing
+@testable import SortedNotesCore
+
+struct SortingTestSetTests {
+    @Test func allCategoryIDsExist() {
+        let ids = Set(CategoryCatalog.all.map(\.id))
+        for testCase in SortingTestSet.cases {
+            #expect(ids.contains(testCase.expected), "\(testCase.text)")
+            for id in testCase.alsoAccepted {
+                #expect(ids.contains(id), "\(testCase.text)")
+            }
+        }
+    }
+
+    @Test func everyCategoryHasSeveralNotes() {
+        let counts = Dictionary(grouping: SortingTestSet.cases, by: \.expected).mapValues(\.count)
+        for category in CategoryCatalog.all {
+            #expect(counts[category.id, default: 0] >= 5, "\(category.id)")
+        }
+    }
+
+    @Test func notesAreUnique() {
+        let texts = SortingTestSet.cases.map(\.text)
+        #expect(Set(texts).count == texts.count)
+    }
+
+    @Test func inactiveCategoryFallsBackToOther() {
+        let testCase = SortingTestCase("Zahnarzt Dienstag", "termine", alsoAccepted: ["gesundheit"])
+        #expect(testCase.acceptedIDs(activeIDs: ["termine", "gesundheit"]) == ["termine", "gesundheit"])
+        #expect(testCase.acceptedIDs(activeIDs: ["gesundheit"]) == ["gesundheit"])
+        #expect(testCase.primaryID(activeIDs: ["gesundheit"]) == "gesundheit")
+        #expect(testCase.acceptedIDs(activeIDs: ["einkauf"]) == [CategoryCatalog.otherID])
+    }
+
+    @Test func evaluationCountsCorrectAnswers() async {
+        struct Fixed: NoteClassifier {
+            func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+                note.contains("Milch") ? "Einkaufsliste" : "todo"
+            }
+        }
+        let cases = [
+            SortingTestCase("Milch holen", "einkauf"),
+            SortingTestCase("Müll rausbringen", "todo"),
+            SortingTestCase("Dune schauen", "filme"),
+        ]
+        let evaluation = await SortingEvaluation.run(Fixed(), cases: cases)
+        #expect(evaluation.correctCount == 2)
+        #expect(evaluation.failures.map(\.testCase.text) == ["Dune schauen"])
+        #expect(evaluation.report().contains("Richtig: 2 von 3"))
+    }
+}
+
+struct SortingHoldoutTests {
+    @Test func holdoutIsSeparateAndValid() {
+        let ids = Set(CategoryCatalog.all.map(\.id))
+        let devTexts = Set(SortingTestSet.cases.map(\.text))
+        for testCase in SortingTestSet.holdout {
+            #expect(ids.contains(testCase.expected), "\(testCase.text)")
+            #expect(testCase.alsoAccepted.allSatisfy(ids.contains), "\(testCase.text)")
+            #expect(!devTexts.contains(testCase.text), "\(testCase.text)")
+        }
+        let covered = Set(SortingTestSet.holdout.map(\.expected))
+        #expect(covered == ids)
+    }
+}

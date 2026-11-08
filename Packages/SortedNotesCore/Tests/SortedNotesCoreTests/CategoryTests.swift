@@ -31,11 +31,11 @@ struct ClassificationPromptTests {
         let categories = CategoryConfiguration(selectedIDs: ["einkauf", "filme"]).activeCategories
         let prompt = ClassificationPrompt(note: "Milch und Brot", categories: categories)
         for category in categories {
-            #expect(prompt.text.contains("- \(category.id): \(category.name)"))
+            #expect(prompt.instructions.contains("- \(category.name): \(category.hint)"))
         }
         #expect(prompt.text.contains("Milch und Brot"))
-        #expect(prompt.instructions.contains("sonstiges"))
-        #expect(!prompt.text.contains("früher"))
+        #expect(prompt.instructions.contains("„Sonstiges“"))
+        #expect(!prompt.instructions.contains("früher"))
     }
 
     @Test func includesOnlyMatchingExamples() {
@@ -45,8 +45,8 @@ struct ClassificationPromptTests {
             SortingExample(text: "Dune", categoryID: "filme"),
         ]
         let prompt = ClassificationPrompt(note: "Brot", categories: categories, examples: examples)
-        #expect(prompt.text.contains("„Hafermilch“ → einkauf"))
-        #expect(!prompt.text.contains("Dune"))
+        #expect(prompt.instructions.contains("„Hafermilch“ → Einkaufsliste"))
+        #expect(!prompt.instructions.contains("Dune"))
     }
 
     @Test func truncatesLongNotes() {

@@ -12,13 +12,23 @@ struct FoundationModelsClassifier: NoteClassifier {
         let prompt = ClassificationPrompt(note: note, categories: categories, examples: examples)
         let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
 
-        // Guided generation: Das Modell darf nur mit einer der Kategorie-IDs antworten.
+        // Guided generation: Erst das Thema in wenigen Wörtern, dann einer der Kategorienamen
+        // (`NoteSorter` bildet den Namen auf die ID ab).
+        // Das Thema zuerst zu benennen verringert die Neigung des kleinen Modells,
+        // einfach Kategorien vom Anfang der Liste zu nehmen.
         let choice = DynamicGenerationSchema(
             name: "Kategorie",
-            description: "ID der passenden Kategorie",
-            anyOf: categories.map(\.id)
+            description: "Name der passenden Kategorie",
+            anyOf: ClassificationPrompt.ordered(categories).map(\.name)
         )
-        let schema = try GenerationSchema(root: choice, dependencies: [])
+        let answer = DynamicGenerationSchema(
+            name: "Zuordnung",
+            properties: [
+                .init(name: "thema", description: "Worum geht es in der Notiz? Zwei bis vier Wörter", schema: .init(type: String.self)),
+                .init(name: "kategorie", schema: choice),
+            ]
+        )
+        let schema = try GenerationSchema(root: answer, dependencies: [])
 
         do {
             let response = try await session.respond(
@@ -26,7 +36,7 @@ struct FoundationModelsClassifier: NoteClassifier {
                 schema: schema,
                 options: GenerationOptions(sampling: .greedy)
             )
-            return try response.content.value(String.self)
+            return try response.content.value(String.self, forProperty: "kategorie")
         } catch {
             throw FoundationModelsSupport.mapped(error)
         }

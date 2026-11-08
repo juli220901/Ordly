@@ -14,7 +14,7 @@ public enum CategoryCatalog {
         NoteCategory(id: "todo", name: "To-dos", symbol: "checklist",
                      hint: "Aufgaben, die man erledigen muss"),
         NoteCategory(id: "termine", name: "Termine & Erinnerungen", symbol: "calendar",
-                     hint: "Verabredungen, Fristen, Geburtstage, Dinge mit Datum oder Uhrzeit"),
+                     hint: "Nur mit konkretem Datum, Wochentag oder Uhrzeit: Verabredungen, Fristen, Geburtstage"),
         NoteCategory(id: "business", name: "Business-Ideen", symbol: "lightbulb",
                      hint: "Geschäftsideen, Start-up-Ideen, Produktideen, Ideen zum Geldverdienen"),
         NoteCategory(id: "projekte", name: "Projektideen", symbol: "hammer",
