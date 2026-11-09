@@ -18,6 +18,8 @@ final class SortingCoordinator {
         let noteIDs: [PersistentIdentifier]
         /// Feature F5: zweite mögliche Kategorie, wenn sich das Modell nicht sicher war.
         var alternative: NoteCategory? = nil
+        /// Feature F7: Termin, der automatisch eingetragen wurde.
+        var addedAppointment: AppointmentSuggestion? = nil
     }
 
     /// Feature I21: Vorschlag für eine neue Kategorie samt passender Notizen.
@@ -97,7 +99,8 @@ final class SortingCoordinator {
                 categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
             }
             if let category = categories.configuration.category(withID: categoryID) {
-                lastResult = SortResult(categories: [category], noteIDs: [note.persistentModelID])
+                let ids = [note.persistentModelID]
+                lastResult = SortResult(categories: [category], noteIDs: ids, addedAppointment: addAppointmentAutomatically(for: ids))
             }
         }
         return true
@@ -121,8 +124,12 @@ final class SortingCoordinator {
     /// Feature I17: „Ändern“ in der Rückmeldung.
     /// Feature F7: Terminvorschlag für eine gerade einsortierte Notiz.
     func calendarDraft(for result: SortResult) -> CalendarDraft? {
+        calendarDraft(for: result.noteIDs)
+    }
+
+    private func calendarDraft(for noteIDs: [PersistentIdentifier]) -> CalendarDraft? {
         guard AppFeature.calendarEvents.isEnabled else { return nil }
-        for id in result.noteIDs {
+        for id in noteIDs {
             if let note = context.model(for: id) as? Note,
                note.calendarEventAddedAt == nil,
                let appointment = note.appointment() {
@@ -130,6 +137,17 @@ final class SortingCoordinator {
             }
         }
         return nil
+    }
+
+    /// Feature F7, Einstellung „Automatisch eintragen“: trägt den Termin ohne
+    /// Dialog ein. Ohne Erlaubnis bleibt es beim Vorschlag.
+    private func addAppointmentAutomatically(for noteIDs: [PersistentIdentifier]) -> AppointmentSuggestion? {
+        guard CalendarEntryMode.current == .automatic, CalendarWriter.canWrite,
+              let draft = calendarDraft(for: noteIDs),
+              CalendarWriter.add(draft.appointment, notes: draft.note.originalText ?? draft.note.text) else { return nil }
+        draft.note.calendarEventAddedAt = .now
+        try? context.save()
+        return draft.appointment
     }
 
     func changeCategory(of result: SortResult, to categoryID: String) {
@@ -499,10 +517,12 @@ final class SortingCoordinator {
                 ? first.alternativeID.flatMap { configuration.category(withID: $0) }
                 : nil
             if !sortedInto.isEmpty {
+                let ids = sortedNotes.map(\.persistentModelID)
                 lastResult = SortResult(
                     categories: sortedInto,
-                    noteIDs: sortedNotes.map(\.persistentModelID),
-                    alternative: alternative
+                    noteIDs: ids,
+                    alternative: alternative,
+                    addedAppointment: addAppointmentAutomatically(for: ids)
                 )
             }
             record(

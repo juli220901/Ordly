@@ -29,6 +29,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Damit Ordly erkannte Termine ohne Rückfrage in deinen Kalender eintragen kann. Ordly kann deinen Kalender nicht lesen.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Damit du Fotos direkt an eine Notiz hängen kannst.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

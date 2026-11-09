@@ -136,3 +136,13 @@ struct ImageContextTests {
         #expect(text.count < 450 && text.hasSuffix("…"))
     }
 }
+
+struct CalendarEntryModeTests {
+    @Test func describedAndStable() {
+        for mode in CalendarEntryMode.allCases {
+            #expect(!mode.title.isEmpty && !mode.summary.isEmpty)
+            #expect(CalendarEntryMode(rawValue: mode.rawValue) == mode)
+        }
+        #expect(CalendarEntryMode.defaultMode == .openDialog)
+    }
+}

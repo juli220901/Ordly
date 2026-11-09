@@ -195,6 +195,14 @@ So funktioniert es:
 - Eingetragen wird mit Apples Dialog „Neues Ereignis“, in dem man alles noch
   ändern kann. Der Dialog braucht seit iOS 17 **keine Kalender-Berechtigung**:
   Ordly kann den Kalender weder lesen noch selbst etwas eintragen.
+- Einstellung **„Termine eintragen“** unter dem Schalter (`CalendarEntryMode`):
+  *Vorschlagen* (Knopf im Hinweis), *Dialog direkt öffnen* (Standard: Der
+  Dialog erscheint gleich nach dem Sortieren, nach dem Schließen der App beim
+  nächsten Öffnen) oder *Automatisch eintragen*. Dafür erlaubt man einmal,
+  Termine hinzuzufügen (nur Schreiben, kein Lesen). Der Termin landet im
+  Standardkalender, der Hinweis zeigt „Im Kalender: …“ und öffnet beim
+  Antippen den Kalender an dem Tag. Rückgängig machen geht nur in der
+  Kalender-App, weil Ordly ohne Leserecht eigene Termine nicht wiederfindet.
 
 - **Umsetzbarkeit:** gut
 - **Aufwand:** mittel

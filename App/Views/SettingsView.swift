@@ -47,6 +47,9 @@ struct SettingsView: View {
                     Section {
                         ForEach(AppFeature.allCases.filter { $0.group == group }) { feature in
                             FeatureToggle(feature: feature)
+                            if feature == .calendarEvents {
+                                CalendarModePicker()
+                            }
                         }
                         if group == .development, showsProcessingLog {
                             NavigationLink(value: SettingsRoute.processingLog) {

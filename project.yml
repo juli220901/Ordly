@@ -55,6 +55,8 @@ targets:
         # Feature F8
         NSCameraUsageDescription: Damit du Fotos direkt an eine Notiz hängen kannst.
         NSPhotoLibraryAddUsageDescription: Damit du Fotos aus Notizen in deiner Mediathek sichern kannst.
+        # Feature F7, Einstellung „Automatisch eintragen“
+        NSCalendarsWriteOnlyAccessUsageDescription: Damit Ordly erkannte Termine ohne Rückfrage in deinen Kalender eintragen kann. Ordly kann deinen Kalender nicht lesen.
         # Feature I3
         NSRemindersFullAccessUsageDescription: Damit Ordly To-dos und Einkaufslisten in deine Erinnerungen übernehmen kann. Ordly liest deine Erinnerungen nicht.
     settings:

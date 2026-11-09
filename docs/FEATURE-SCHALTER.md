@@ -29,7 +29,7 @@ grep -rn "Feature I17" App Packages
 | I4 | `search` – Suche | an | `CategoriesView` |
 | I5 | `trash` – Papierkorb | an | `Note.deletedAt`, `TrashView`, `SortingCoordinator` (Papierkorb) |
 | I22 | `reminders` – Wiedervorlage | an | `ReminderPreset.swift`, `Reminders.swift`, `ReminderMenu`, `ReminderNoteView`, `Note.remindAt` |
-| F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt` |
+| F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt`, Einstellung `CalendarEntryMode` (`CalendarModePicker`, `CalendarWriter`, `SortingCoordinator.addAppointmentAutomatically`), `NSCalendarsWriteOnlyAccessUsageDescription` in `project.yml` |
 | I25 | `categoryLock` – Kategorien sperren | an | `SortingCoordinator` (gesperrte Kategorien), `LockedCategoryView`, Option `isLocked`, `NSFaceIDUsageDescription` in `project.yml` |
 | I28 | `introduction` – Einführung beim ersten Start | an | `OnboardingView` (`IntroductionView`) |
 | F8 | `images` – Fotos in Notizen | an | `Note.images`, `NoteImage`, `ImageContext.swift`, `ImageAnalyzer`, `NoteImages.swift` (`ImageStrip`, `AddImageMenuItems`), `DraftImages`, `MainView` (Toolbar), `NoteDetailView`, `SortingCoordinator` (Fotos auswerten, `addImages`), `NSCameraUsageDescription` und `NSPhotoLibraryAddUsageDescription` in `project.yml` |

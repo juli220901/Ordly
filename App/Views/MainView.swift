@@ -28,6 +28,9 @@ struct MainView: View {
     /// Feature F7: Terminvorschlag im Hinweis und der geöffnete Kalender-Dialog.
     @State private var toastAppointment: CalendarDraft?
     @State private var calendarDraft: CalendarDraft?
+    /// Feature F7: Dialog, der sich öffnet, sobald die App wieder vorne ist.
+    @State private var pendingCalendarDraft: CalendarDraft?
+    @AppStorage(CalendarEntryMode.settingsKey) private var calendarMode = CalendarEntryMode.defaultMode
 
     private var draftIsEmpty: Bool {
         draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty
@@ -146,6 +149,7 @@ struct MainView: View {
             } else {
                 // Feature I6: Schalter könnten sich geändert haben.
                 coordinator.updateWidgets()
+                presentPendingCalendarDraft()
             }
         }
         .onOpenURL { url in
@@ -176,20 +180,27 @@ struct MainView: View {
                 coordinator.lockAll()
             case .active:
                 coordinator.sortPending()
+                presentPendingCalendarDraft()
             default:
                 break
             }
         }
         .onChange(of: coordinator.lastResult) { _, result in
             guard let result else { return }
-            let appointment = coordinator.calendarDraft(for: result)
+            // Feature F7: schon automatisch eingetragen, sonst Vorschlag oder gleich der Dialog.
+            let appointment = result.addedAppointment == nil ? coordinator.calendarDraft(for: result) : nil
+            let opensDialog = calendarMode == .openDialog && appointment != nil
             withAnimation {
                 toast = result
-                toastAppointment = appointment
+                toastAppointment = opensDialog ? nil : appointment
+            }
+            if opensDialog, let appointment {
+                presentCalendar(appointment)
             }
             Task {
                 // Mit „Ändern“, Rückfrage oder Terminvorschlag länger sichtbar, damit man es antippen kann.
-                let seconds: Double = appointment != nil ? 8 : result.alternative != nil ? 6 : allowsQuickChange ? 5 : 2.5
+                let seconds: Double = toastAppointment != nil ? 8 : result.alternative != nil ? 6
+                    : result.addedAppointment != nil || allowsQuickChange ? 5 : 2.5
                 try? await Task.sleep(for: .seconds(seconds))
                 if toast == result {
                     withAnimation { toast = nil }
@@ -203,6 +214,24 @@ struct MainView: View {
             path = [.reminder(id)]
             coordinator.reminderToOpen = nil
         }
+    }
+
+    /// Feature F7: öffnet Apples Dialog, wenn die App vorne ist und nichts anderes offen ist.
+    private func presentCalendar(_ draft: CalendarDraft) {
+        if scenePhase == .active, !showsSettings, calendarDraft == nil {
+            calendarDraft = draft
+        } else {
+            pendingCalendarDraft = draft
+        }
+    }
+
+    private func presentPendingCalendarDraft() {
+        guard let draft = pendingCalendarDraft, draft.note.calendarEventAddedAt == nil, draft.note.deletedAt == nil else {
+            pendingCalendarDraft = nil
+            return
+        }
+        pendingCalendarDraft = nil
+        presentCalendar(draft)
     }
 
     /// Speichert den Entwurf als Notiz, mit `categoryID` direkt in dieser Kategorie.
@@ -266,6 +295,7 @@ private struct SortingToast: View {
     let appointment: CalendarDraft?
     let onAddToCalendar: (CalendarDraft) -> Void
     @Environment(CategoryStore.self) private var store
+    @Environment(\.openURL) private var openURL
 
     /// Der Terminvorschlag gehört zum gerade angezeigten Ergebnis.
     private var visibleAppointment: CalendarDraft? {
@@ -294,6 +324,17 @@ private struct SortingToast: View {
                 }
                 .fontWeight(.semibold)
             }
+            // Feature F7, „Automatisch eintragen“: Antippen öffnet den Kalender an dem Tag.
+            if let added = result?.addedAppointment {
+                Button {
+                    if let url = CalendarWriter.showURL(for: added) {
+                        openURL(url)
+                    }
+                } label: {
+                    Label("Im Kalender: \(added.dateText)", systemImage: "calendar.badge.checkmark")
+                }
+                .fontWeight(.semibold)
+            }
         }
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 16)
@@ -301,7 +342,8 @@ private struct SortingToast: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .opacity(result == nil && !isSorting ? 0 : 1)
         .transition(.move(edge: .top).combined(with: .opacity))
-        .allowsHitTesting(result != nil && (onChange != nil || visibleAppointment != nil || result?.alternative != nil))
+        .allowsHitTesting(result != nil && (onChange != nil || visibleAppointment != nil
+            || result?.alternative != nil || result?.addedAppointment != nil))
     }
 
     private var status: some View {
