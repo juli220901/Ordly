@@ -13,8 +13,9 @@ struct ImportNoteIntent: AppIntent {
     )
     static let openAppWhenRun = false
 
+    /// Optional, damit Kurzbefehle bei Notizen ohne Text (z. B. nur Fotos) nicht nachfragt.
     @Parameter(title: "Text")
-    var text: String
+    var text: String?
 
     @Parameter(title: "Erstellt am")
     var createdAt: Date?
@@ -37,7 +38,7 @@ struct ImportNoteIntent: AppIntent {
         guard AppFeature.importNotes.isEnabled else {
             throw ImportError.disabled
         }
-        let outcome = coordinator.importNote(text, createdAt: createdAt, folder: folder)
+        let outcome = coordinator.importNote(text ?? "", createdAt: createdAt, folder: folder)
         return .result(value: outcome == .imported)
     }
 
