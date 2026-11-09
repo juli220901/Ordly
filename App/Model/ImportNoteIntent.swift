@@ -32,14 +32,14 @@ struct ImportNoteIntent: AppIntent {
 
     @Dependency private var coordinator: SortingCoordinator
 
-    /// `true`, wenn die Notiz neu angelegt wurde.
+    /// `true`, wenn die Notiz neu angelegt oder wiederhergestellt wurde.
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         guard AppFeature.importNotes.isEnabled else {
             throw ImportError.disabled
         }
         let outcome = coordinator.importNote(text ?? "", createdAt: createdAt, folder: folder)
-        return .result(value: outcome == .imported)
+        return .result(value: outcome == .imported || outcome == .repaired)
     }
 
     enum ImportError: Error, CustomLocalizedStringResourceConvertible {

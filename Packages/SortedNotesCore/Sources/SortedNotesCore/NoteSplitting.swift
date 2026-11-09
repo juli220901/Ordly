@@ -30,6 +30,14 @@ public struct SplitPrompt: Sendable, Equatable {
     }
 }
 
+/// Nur Buchstaben und Ziffern, klein geschrieben: zum Vergleichen von Texten, egal
+/// wie Satzzeichen, Zeilenumbrüche und Leerzeichen gesetzt sind.
+enum TextEssence {
+    static func of(_ text: String) -> String {
+        String(text.lowercased().filter { $0.isLetter || $0.isNumber })
+    }
+}
+
 /// Ein Teil einer Notiz und die Kategorie, in die er gehört.
 public struct Assignment: Equatable, Sendable {
     public let text: String
@@ -98,14 +106,28 @@ extension NoteSorter {
         )]
     }
 
-    /// Sehr kurze Notizen werden nicht aufgeteilt.
+    /// Aufgeteilt werden nur kurze Notizen, wie man sie schnell notiert („Milch kaufen,
+    /// außerdem Dune schauen“). Längere Texte wie Songtexte oder Tagebucheinträge bleiben
+    /// ganz, das Modell würde sie sonst Zeile für Zeile zerlegen.
+    public static let maxSplitLength = 500
+
+    /// Sehr kurze und lange Notizen werden nicht aufgeteilt.
     static func mightContainSeveralTopics(_ text: String) -> Bool {
-        text.split(whereSeparator: \.isWhitespace).count >= 4
+        text.count <= maxSplitLength && text.split(whereSeparator: \.isWhitespace).count >= 4
     }
 
-    /// Schutz davor, dass beim Aufteilen Inhalt verloren geht.
+    /// Schutz davor, dass beim Aufteilen Inhalt verloren geht: Jeder Teil muss wörtlich
+    /// in der Notiz stehen (ohne Satzzeichen und Leerraum), und zusammen müssen die Teile
+    /// praktisch die ganze Notiz abdecken.
     static func segments(_ segments: [String], cover text: String) -> Bool {
-        let letters = { (string: String) in string.filter(\.isLetter).count }
-        return Double(segments.map(letters).reduce(0, +)) >= 0.8 * Double(letters(text))
+        let source = TextEssence.of(text)
+        guard !source.isEmpty else { return false }
+        var covered = 0
+        for segment in segments {
+            let essence = TextEssence.of(segment)
+            guard !essence.isEmpty, source.contains(essence) else { return false }
+            covered += essence.count
+        }
+        return Double(covered) >= 0.95 * Double(source.count)
     }
 }

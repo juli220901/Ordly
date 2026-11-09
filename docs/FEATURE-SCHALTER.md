@@ -14,7 +14,7 @@ grep -rn "Feature I17" App Packages
 | ID | Schalter (`AppFeature`) | Standard | Wo im Code |
 | --- | --- | --- | --- |
 | F6 | `automaticSorting` – Automatisch sortieren | an | `SortingCoordinator.pendingNotes()` |
-| I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` |
+| I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` (nur Notizen bis `maxSplitLength` Zeichen, Teile müssen wörtlich im Original stehen) |
 | I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
 | I33 | `resortOther` – Sonstiges neu sortieren | an | `SortingCoordinator.resortOther` (`quietNoteIDs`), `NotesListView` (Knopf in „Sonstiges“), `CategoriesView` (`ResortBanner`, `SettingsKey.resortCategorySnapshot`) |
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
@@ -41,7 +41,7 @@ grep -rn "Feature I17" App Packages
 | I10 | `linkPreviews` – Link-Vorschau | an | `LinkDetection.swift`, `LinkPreviews.swift`, `NoteRow`, `NoteDetailView` |
 | I3 | `remindersApp` – An Erinnerungen übergeben | an | `ReminderDraft.swift`, `RemindersExport.swift`, `ChecklistView` (Toolbar, Kontextmenü), `NotesListView`, `NoteDetailView`, `Note.remindersAddedAt`, `NSRemindersFullAccessUsageDescription` in `project.yml` |
 | I6 | `widgets` – Widgets | an | Ziel `OrdlyWidgets` (`Widgets/`), `WidgetSnapshot.swift`, `DeepLink.swift`, `WidgetSync`, `MainView.onOpenURL`, App Group in `project.yml` |
-| I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
+| I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, Wiederherstellen zerlegter Notizen (`NoteImport.isFragment`, `SortingCoordinator.repair`), kein Aufteilen importierter Notizen, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
 | I12 | `iCloudSync` – iCloud-Sync | aus | `CloudSync`, `CategoryStore` (iCloud-Schlüsselspeicher), `SettingsView` (Hinweis), iCloud-Entitlements und `UIBackgroundModes` in `project.yml` |
 | I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
 

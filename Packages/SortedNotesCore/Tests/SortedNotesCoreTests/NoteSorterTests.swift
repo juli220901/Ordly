@@ -160,6 +160,24 @@ struct NoteSplittingTests {
         #expect(result?.first?.text == note)
     }
 
+    @Test func paraphrasedOrPartlyLostSegmentsPreventSplitting() async {
+        let paraphrased = StubSplitter(result: .success(["Milch und Eier besorgen", "außerdem Dune 3 anschauen"]))
+        #expect(await sorter.assignments(for: note, among: categories, splitter: paraphrased)?.count == 1)
+
+        let long = "Milch und Eier kaufen, außerdem Dune 3 anschauen und danach noch die Fortsetzung"
+        let shortened = StubSplitter(result: .success(["Milch und Eier kaufen", "außerdem Dune 3 anschauen"]))
+        let result = await sorter.assignments(for: long, among: categories, splitter: shortened)
+        #expect(result?.count == 1)
+        #expect(result?.first?.text == long)
+    }
+
+    @Test func longNotesAreNeverSplit() async {
+        let verse = String(repeating: "Ich schreib die Zeilen nachts, Milch im Kühlschrank, Dune im Kopf\n", count: 10)
+        let splitter = StubSplitter(result: .success(verse.split(separator: "\n").map(String.init)))
+        let result = await sorter.assignments(for: verse, among: categories, splitter: splitter)
+        #expect(result?.count == 1)
+    }
+
     @Test func noSplitterOrShortNoteOrErrorClassifiesWhole() async {
         #expect(await sorter.assignments(for: note, among: categories, splitter: nil)?.count == 1)
 

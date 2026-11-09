@@ -128,6 +128,8 @@ final class SortingCoordinator {
     /// Feature I31: Ergebnis eines Imports aus Apple Notizen.
     enum ImportOutcome {
         case imported
+        /// Die Notiz gab es schon, sie war aber zerlegt oder unvollständig und wurde wiederhergestellt.
+        case repaired
         case duplicate
         case empty
     }
@@ -141,8 +143,13 @@ final class SortingCoordinator {
 
         let key: String? = NoteImport.key(text: trimmed, createdAt: createdAt)
         let existing = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey == key })
-        if ((try? context.fetchCount(existing)) ?? 0) > 0 {
-            return .duplicate
+        if let note = try? context.fetch(existing).first {
+            // Früher beim Aufteilen zerlegt? Dann aus dem Original wiederherstellen.
+            guard note.deletedAt == nil, NoteImport.isFragment(note.originalText ?? note.text, of: trimmed) else {
+                return .duplicate
+            }
+            repair(note, fullText: trimmed)
+            return .repaired
         }
 
         let categoryID = NoteImport.categoryID(forFolder: folder, in: categories.configuration.activeCategories)
@@ -151,6 +158,28 @@ final class SortingCoordinator {
         context.insert(note)
         try? context.save()
         return .imported
+    }
+
+    /// Feature I31: stellt eine beim Aufteilen zerlegte Notiz wieder her. Die abgespaltenen
+    /// Teile (gleicher Zeitpunkt, Text steckt im Original) werden gelöscht, die Notiz wird
+    /// neu einsortiert, diesmal ohne Aufteilen.
+    private func repair(_ note: Note, fullText: String) {
+        let createdAt = note.createdAt
+        let siblings = FetchDescriptor<Note>(predicate: #Predicate { $0.createdAt == createdAt && $0.importKey == nil })
+        for part in (try? context.fetch(siblings)) ?? [] where NoteImport.isFragment(part.originalText ?? part.text, of: fullText) {
+            removeReminder(for: part)
+            context.delete(part)
+        }
+        note.text = fullText
+        note.originalText = nil
+        for item in note.allItems {
+            context.delete(item)
+        }
+        note.categoryID = nil
+        note.sortedAt = nil
+        note.isManuallyAssigned = false
+        note.needsProcessing = true
+        try? context.save()
     }
 
     /// Feature I33: Notizen, die beim Neusortieren keine Rückmeldung auslösen sollen.
@@ -564,7 +593,7 @@ final class SortingCoordinator {
         let candidates = configuration.activeCategories
         // Alle gespeicherten Korrekturen; `NoteSorter` wählt pro Notiz die ähnlichen aus.
         let examples = configuration.examples(for: candidates, limit: CategoryConfiguration.maxExamples)
-        let splitter = AppFeature.splitNotes.isEnabled ? splitter : nil
+        let allowedSplitter = AppFeature.splitNotes.isEnabled ? splitter : nil
 
         for note in notes {
             guard !Task.isCancelled else { return false }
@@ -575,9 +604,12 @@ final class SortingCoordinator {
             let input = images.isEmpty
                 ? note.text
                 : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
+            // Importierte (I31) und neu sortierte (I33) Notizen bleiben ganz: Sie wurden
+            // bewusst so geschrieben, und Aufteilen zerlegte z. B. Songtexte Zeile für Zeile.
+            let canSplit = images.isEmpty && note.importKey == nil && !quietNoteIDs.contains(note.persistentModelID)
             let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
-                for: input, among: candidates, examples: examples, splitter: images.isEmpty ? splitter : nil,
+                for: input, among: candidates, examples: examples, splitter: canSplit ? allowedSplitter : nil,
                 withAlternative: AppFeature.askWhenUnsure.isEnabled  // Feature F5
             ), let first = assignments.first else {
                 return false

@@ -104,7 +104,7 @@ struct ImportGuideView: View {
             }
 
             Section("Gut zu wissen") {
-                Info(symbol: "arrow.clockwise", text: "Du kannst den Kurzbefehl gefahrlos mehrmals ausführen. Bereits importierte Notizen überspringt Ordly, so kommen auch neue Notizen später dazu.")
+                Info(symbol: "arrow.clockwise", text: "Du kannst den Kurzbefehl gefahrlos mehrmals ausführen. Bereits importierte Notizen überspringt Ordly, so kommen auch neue Notizen später dazu. Wurde eine Notiz beim Einsortieren unvollständig, stellt ein erneuter Import sie wieder her.")
                 Info(symbol: "checkmark.shield", text: "Deine Apple Notizen bleiben unverändert. Ordly legt nur Kopien an.")
                 Info(symbol: "lock", text: "Gesperrte Notizen gibt Apple nicht heraus. Entsperre sie vorher, wenn sie mit sollen.")
                 Info(symbol: "photo", text: "Übernommen wird nur der Text. Fotos, Zeichnungen und der Haken-Status von Checklisten kommen nicht mit.")

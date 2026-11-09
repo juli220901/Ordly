@@ -24,6 +24,14 @@ struct NoteImportTests {
         #expect(NoteImport.key(text: "a", createdAt: Date(timeIntervalSince1970: 60)) == "af63dc4c8601ec8c-60")
     }
 
+    @Test func recognizesFragments() {
+        let text = "Erste Zeile vom Song.\nZweite Zeile, noch eine."
+        #expect(NoteImport.isFragment("Zweite Zeile noch eine", of: text))
+        #expect(!NoteImport.isFragment(text, of: text))
+        #expect(!NoteImport.isFragment("Zweite Zeile, ganz anders", of: text))
+        #expect(!NoteImport.isFragment("", of: text))
+    }
+
     @Test func matchesFolderToCategory() {
         let categories = CategoryCatalog.all
         let shopping = categories.first { $0.id == "einkauf" }!

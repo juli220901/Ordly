@@ -18,6 +18,14 @@ public enum NoteImport {
             .joined(separator: " ")
     }
 
+    /// `part` ist ein echtes Stück von `text` und kürzer, z. B. nach dem Aufteilen.
+    /// Dann darf ein erneuter Import die Notiz wiederherstellen.
+    public static func isFragment(_ part: String, of text: String) -> Bool {
+        let fragment = TextEssence.of(part)
+        let whole = TextEssence.of(text)
+        return !fragment.isEmpty && fragment.count < whole.count && whole.contains(fragment)
+    }
+
     /// Kategorie, deren Name zum Ordner in Apple Notizen passt, sonst `nil` (dann sortiert das Modell).
     public static func categoryID(forFolder folder: String?, in categories: [NoteCategory]) -> String? {
         guard let folder else { return nil }
