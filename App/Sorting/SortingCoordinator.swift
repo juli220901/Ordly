@@ -106,6 +106,34 @@ final class SortingCoordinator {
         return true
     }
 
+    /// Feature I31: Ergebnis eines Imports aus Apple Notizen.
+    enum ImportOutcome {
+        case imported
+        case duplicate
+        case empty
+    }
+
+    /// Feature I31: legt eine Notiz aus Apple Notizen an. Passt der Ordner zu einer
+    /// Kategorie, landet sie dort, sonst sortiert das Modell sie beim nächsten Öffnen.
+    /// Bereits importierte Notizen werden übersprungen.
+    func importNote(_ text: String, createdAt: Date?, folder: String?) -> ImportOutcome {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .empty }
+
+        let key: String? = NoteImport.key(text: trimmed, createdAt: createdAt)
+        let existing = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey == key })
+        if ((try? context.fetchCount(existing)) ?? 0) > 0 {
+            return .duplicate
+        }
+
+        let categoryID = NoteImport.categoryID(forFolder: folder, in: categories.configuration.activeCategories)
+        let note = Note(text: trimmed, createdAt: createdAt ?? .now, categoryID: categoryID)
+        note.importKey = key
+        context.insert(note)
+        try? context.save()
+        return .imported
+    }
+
     /// Verschiebt eine Notiz von Hand. Das merkt sich die App als Beispiel fürs Sortieren.
     func move(_ note: Note, to categoryID: String) {
         guard note.categoryID != categoryID else { return }
@@ -516,7 +544,8 @@ final class SortingCoordinator {
             let alternative = assignments.count == 1
                 ? first.alternativeID.flatMap { configuration.category(withID: $0) }
                 : nil
-            if !sortedInto.isEmpty {
+            // Feature I31: Importierte Notizen sortieren sich still ein, ohne Rückmeldung und Kalender.
+            if !sortedInto.isEmpty, note.importKey == nil {
                 let ids = sortedNotes.map(\.persistentModelID)
                 lastResult = SortResult(
                     categories: sortedInto,

@@ -6,6 +6,8 @@ enum SettingsRoute: Hashable {
     case favorites
     case categoryOptions(String)
     case processingLog
+    /// Feature I31
+    case importGuide
 }
 
 struct SettingsView: View {
@@ -17,6 +19,8 @@ struct SettingsView: View {
     private var showsProcessingLog = AppFeature.processingLog.isEnabledByDefault
     @AppStorage(AppFeature.iCloudSync.settingsKey)
     private var syncsWithICloud = AppFeature.iCloudSync.isEnabledByDefault
+    @AppStorage(AppFeature.importNotes.settingsKey)
+    private var allowsImport = AppFeature.importNotes.isEnabledByDefault
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
@@ -40,6 +44,17 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und die Favoriten für die Leiste über der Tastatur.")
+                }
+
+                // Feature I31
+                if allowsImport {
+                    Section {
+                        NavigationLink(value: SettingsRoute.importGuide) {
+                            Label("Apple Notizen importieren", systemImage: "square.and.arrow.down.on.square")
+                        }
+                    } footer: {
+                        Text("Schritt für Schritt erklärt: deine bisherigen Notizen mit einem Kurzbefehl nach Ordly holen.")
+                    }
                 }
 
                 // Alle Schalter aus `AppFeature`, nach Gruppen. Übersicht: docs/FEATURE-SCHALTER.md
@@ -82,6 +97,7 @@ struct SettingsView: View {
                 case .favorites: FavoritesSettingsView()
                 case .categoryOptions(let id): CategoryOptionsView(categoryID: id)
                 case .processingLog: ProcessingLogView()
+                case .importGuide: ImportGuideView()
                 }
             }
             .toolbar {

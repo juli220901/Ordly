@@ -26,6 +26,7 @@ struct CategoriesView: View {
             }
         }
         .navigationTitle("Kategorien")
+        .noteListToolbar(count: nil)
         .searchField(if: showsSearch, text: $query)
         .task(id: otherNotes.count) {
             await coordinator.refreshCategorySuggestion(otherNotes: otherNotes)
@@ -138,11 +139,16 @@ struct CategoriesView: View {
                     || (note.images ?? []).contains { $0.recognizedText?.localizedStandardContains(query) ?? false }
             )
         }
-        return List(matches) { note in
-            NavigationLink {
-                NoteDetailView(note: note)
-            } label: {
-                NoteRow(note: note, showsCategory: true)
+        .sorted { $0.createdAt > $1.createdAt }
+        return List {
+            ForEach(NoteSection.byDate(matches)) { section in
+                NoteSectionView(section: section) { note in
+                    NavigationLink {
+                        NoteDetailView(note: note)
+                    } label: {
+                        NoteRow(note: note, showsCategory: true)
+                    }
+                }
             }
         }
         .overlay {

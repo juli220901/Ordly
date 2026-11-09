@@ -1,3 +1,4 @@
+import AppIntents
 import SortedNotesCore
 import SwiftData
 import SwiftUI
@@ -77,12 +78,16 @@ struct SortedNotesApp: App {
         _categoryStore = State(initialValue: store)
         _logStore = State(initialValue: log)
         _coordinator = State(initialValue: coordinator)
+        // Feature I31: für die Kurzbefehl-Aktion `ImportNoteIntent`.
+        AppDependencyManager.shared.add(dependency: coordinator)
         _draftImages = State(initialValue: images)
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                // Ausdrücklich gesetzt, weil iOS die Akzentfarbe aus dem Asset-Katalog nicht überall übernimmt.
+                .tint(Color("AccentColor"))
                 .environment(coordinator)
                 .environment(categoryStore)
                 .environment(logStore)

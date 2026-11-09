@@ -13,6 +13,7 @@ struct EditorView: View {
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text("Schreib einfach los …")
+                        .font(paperStyle == .lined ? .body.bold() : .title.bold())
                         .foregroundStyle(.tertiary)
                         .padding(.top, LinedTextView.insets.top)
                         .padding(.leading, LinedTextView.insets.left)
@@ -67,7 +68,12 @@ struct PaperTextView: UIViewRepresentable {
         }
 
         func textViewDidChange(_ textView: UITextView) {
+            (textView as? LinedTextView)?.styleTitle()
             text.wrappedValue = textView.text
+        }
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            (textView as? LinedTextView)?.updateTypingFont()
         }
     }
 }
@@ -79,8 +85,51 @@ final class LinedTextView: UITextView {
 
     var showsLines = false {
         didSet {
-            if showsLines != oldValue { updatePaper() }
+            if showsLines != oldValue {
+                updatePaper()
+                styleTitle()
+            }
         }
+    }
+
+    override var text: String! {
+        didSet { styleTitle() }
+    }
+
+    private var bodyFont: UIFont { .preferredFont(forTextStyle: .body) }
+
+    /// Wie in Apple Notizen ist die erste Zeile der Titel. Auf Linien nur fett,
+    /// damit die Zeilen weiter auf den Linien liegen.
+    private var titleFont: UIFont {
+        let base = showsLines ? bodyFont : .preferredFont(forTextStyle: .title1)
+        return base.fontDescriptor.withSymbolicTraits(.traitBold).map { UIFont(descriptor: $0, size: 0) } ?? base
+    }
+
+    /// Länge der ersten Zeile ohne Zeilenumbruch.
+    private var titleLength: Int {
+        let string = textStorage.string as NSString
+        let newline = string.range(of: "\n")
+        return newline.location == NSNotFound ? string.length : newline.location
+    }
+
+    /// Setzt die Schrift: erste Zeile als Titel, der Rest normal.
+    func styleTitle() {
+        // Nicht während einer Eingabe mit markiertem Text (z. B. Diktat), sonst bricht sie ab.
+        guard markedTextRange == nil else { return }
+        let length = textStorage.length
+        let titleLength = titleLength
+        textStorage.beginEditing()
+        textStorage.addAttribute(.font, value: bodyFont, range: NSRange(location: 0, length: length))
+        if titleLength > 0 {
+            textStorage.addAttribute(.font, value: titleFont, range: NSRange(location: 0, length: titleLength))
+        }
+        textStorage.endEditing()
+        updateTypingFont()
+    }
+
+    /// Neue Zeichen bekommen die Schrift der Zeile, in der der Cursor steht.
+    func updateTypingFont() {
+        typingAttributes[.font] = selectedRange.location <= titleLength ? titleFont : bodyFont
     }
 
     init() {
@@ -97,6 +146,7 @@ final class LinedTextView: UITextView {
             [UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self]
         ) { (view: LinedTextView, _: UITraitCollection) in
             view.updatePaper()
+            view.styleTitle()
         }
     }
 

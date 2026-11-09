@@ -24,6 +24,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case similarNotes
     case search
     case allNotes
+    case newNoteButton
     case trash
     case archive
     case linkPreviews
@@ -33,6 +34,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case categoryLock
     case introduction
     case widgets
+    case importNotes
     case iCloudSync
     case processingLog
 
@@ -79,6 +81,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .similarNotes: "I24"
         case .search: "I4"
         case .allNotes: "I29"
+        case .newNoteButton: "I30"
         case .trash: "I5"
         case .reminders: "I22"
         case .calendarEvents: "F7"
@@ -90,6 +93,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "I10"
         case .remindersApp: "I3"
         case .widgets: "I6"
+        case .importNotes: "I31"
         case .iCloudSync: "I12"
         }
     }
@@ -98,9 +102,9 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .automaticSorting, .splitNotes, .categorySuggestions, .askWhenUnsure: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
-        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .trash, .archive, .linkPreviews: .notes
+        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
-        case .introduction, .widgets, .iCloudSync: .general
+        case .introduction, .widgets, .importNotes, .iCloudSync: .general
         case .processingLog: .development
         }
     }
@@ -122,6 +126,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .similarNotes: "Ähnliche Notizen erkennen"
         case .search: "Suche"
         case .allNotes: "Alle Notizen"
+        case .newNoteButton: "Neue Notiz aus den Listen"
         case .trash: "Papierkorb"
         case .reminders: "Wiedervorlage"
         case .calendarEvents: "Termine in den Kalender"
@@ -133,6 +138,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "Link-Vorschau"
         case .remindersApp: "An Erinnerungen übergeben"
         case .widgets: "Widgets"
+        case .importNotes: "Import aus Apple Notizen"
         case .iCloudSync: "iCloud-Sync"
         }
     }
@@ -167,6 +173,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Ähnliche Notizen in einer Kategorie werden erkannt und zum Zusammenführen angeboten."
         case .allNotes:
             "Eintrag „Alle Notizen“ in der Kategorien-Übersicht: alle Notizen aus allen Kategorien, die neuesten zuerst."
+        case .newNoteButton:
+            "Knopf unten rechts in Kategorien und Listen, der direkt zum leeren Blatt springt."
         case .search:
             "Suchfeld in der Kategorien-Übersicht, um alle Notizen zu durchsuchen."
         case .trash:
@@ -191,6 +199,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "To-dos und Einkaufslisten in Apples Erinnerungen-App übernehmen. Du wählst vorher aus, was übernommen wird."
         case .widgets:
             "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und deine Einkaufsliste auf einen Blick."
+        case .importNotes:
+            "Aktion für die Kurzbefehle-App, mit der du deine Apple Notizen nach Ordly holst. Ordly sortiert sie danach ein."
         case .iCloudSync:
             "Notizen und Kategorien über iCloud mit deinen anderen Geräten abgleichen. Wirkt nach dem nächsten Start der App."
         }
@@ -213,6 +223,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .similarNotes: "rectangle.on.rectangle"
         case .search: "magnifyingglass"
         case .allNotes: "tray.full"
+        case .newNoteButton: "square.and.pencil"
         case .trash: "trash"
         case .reminders: "bell"
         case .calendarEvents: "calendar.badge.plus"
@@ -224,6 +235,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "link"
         case .remindersApp: "list.bullet.rectangle"
         case .widgets: "widget.small"
+        case .importNotes: "square.and.arrow.down"
         case .iCloudSync: "icloud"
         }
     }

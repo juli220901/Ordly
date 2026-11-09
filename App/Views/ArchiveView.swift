@@ -13,8 +13,8 @@ struct ArchiveView: View {
 
     var body: some View {
         List {
-            Section {
-                ForEach(notes) { note in
+            ForEach(NoteSection.byDate(notes) { $0.archivedAt ?? $0.createdAt }) { section in
+                NoteSectionView(section: section) { note in
                     NavigationLink {
                         NoteDetailView(note: note)
                     } label: {
@@ -40,12 +40,14 @@ struct ArchiveView: View {
                         }
                     }
                 }
-            } footer: {
-                if !notes.isEmpty {
+            }
+            if !notes.isEmpty {
+                Section {} footer: {
                     Text("Nach rechts wischen holt eine Notiz in ihre Kategorie zurück.")
                 }
             }
         }
+        .noteListToolbar(count: notes.count)
         .overlay {
             if notes.isEmpty {
                 ContentUnavailableView(
