@@ -47,6 +47,9 @@ private struct NotesListView: View {
     @AppStorage(AppFeature.archive.settingsKey) private var allowsArchive = AppFeature.archive.isEnabledByDefault
     @State private var calendarDraft: CalendarDraft?
     @State private var remindersExport: RemindersExport?
+    /// Feature I33
+    @AppStorage(AppFeature.resortOther.settingsKey) private var allowsResort = AppFeature.resortOther.isEnabledByDefault
+    @State private var confirmsResort = false
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
@@ -99,6 +102,23 @@ private struct NotesListView: View {
             }
         }
         .noteListToolbar(count: notes.count)
+        .toolbar {
+            // Feature I33
+            if allowsResort, categoryID == CategoryCatalog.otherID, notes.contains(where: { !$0.isManuallyAssigned }) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Neu sortieren", systemImage: "arrow.triangle.2.circlepath") {
+                        confirmsResort = true
+                    }
+                }
+            }
+        }
+        .confirmationDialog("Sonstiges neu sortieren?", isPresented: $confirmsResort, titleVisibility: .visible) {
+            Button("Neu sortieren") {
+                coordinator.resortOther()
+            }
+        } message: {
+            Text("Ordly sortiert die Notizen aus „Sonstiges“ noch einmal, z. B. nach neuen Kategorien. Notizen, die du selbst hierher verschoben hast, bleiben.")
+        }
         .overlay {
             if notes.isEmpty {
                 ContentUnavailableView(

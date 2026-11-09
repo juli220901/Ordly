@@ -16,6 +16,7 @@ grep -rn "Feature I17" App Packages
 | F6 | `automaticSorting` – Automatisch sortieren | an | `SortingCoordinator.pendingNotes()` |
 | I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` |
 | I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
+| I33 | `resortOther` – Sonstiges neu sortieren | an | `SortingCoordinator.resortOther` (`quietNoteIDs`), `NotesListView` (Knopf in „Sonstiges“), `CategoriesView` (`ResortBanner`, `SettingsKey.resortCategorySnapshot`) |
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |

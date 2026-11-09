@@ -26,10 +26,13 @@ public struct NoteSorter: Sendable {
         public let categoryID: String
         /// Feature F5: zweite passende Kategorie, nie „Sonstiges“ und nie gleich `categoryID`.
         public let alternativeID: String?
+        /// Warum die Notiz in „Sonstiges“ gelandet ist, wenn das Modell nicht antworten konnte.
+        public let failure: String?
 
-        public init(categoryID: String, alternativeID: String? = nil) {
+        public init(categoryID: String, alternativeID: String? = nil, failure: String? = nil) {
             self.categoryID = categoryID
             self.alternativeID = alternativeID
+            self.failure = failure
         }
     }
 
@@ -79,8 +82,10 @@ public struct NoteSorter: Sendable {
             return nil
         } catch is CancellationError {
             return nil
+        } catch ClassificationError.contentRejected {
+            return Decision(categoryID: CategoryCatalog.otherID, failure: "vom Inhaltsfilter von Apple Intelligence abgelehnt")
         } catch {
-            return Decision(categoryID: CategoryCatalog.otherID)
+            return Decision(categoryID: CategoryCatalog.otherID, failure: "Fehler des Sprachmodells: \(error)")
         }
     }
 

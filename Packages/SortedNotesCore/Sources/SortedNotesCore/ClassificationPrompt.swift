@@ -53,6 +53,16 @@ public struct ClassificationPrompt: Sendable, Equatable {
         """
     }
 
+    /// Kategoriename in einer frei formulierten Antwort, z. B. „Die Kategorie ist Rap-Texte.“
+    /// Bei mehreren Treffern gewinnt der längste Name („Rap-Texte“ vor „Texte“).
+    public static func categoryName(in answer: String, among categories: [NoteCategory]) -> String? {
+        let lowered = answer.lowercased()
+        return categories
+            .filter { lowered.contains($0.name.lowercased()) }
+            .max { $0.name.count < $1.name.count }?
+            .name
+    }
+
     /// Sammelkategorien, die nach der Form statt nach dem Thema sortieren.
     public static let catchAllIDs = ["todo", "termine", CategoryCatalog.otherID]
 

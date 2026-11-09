@@ -37,6 +37,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I30 | Neue Notiz aus den Listen | Version 5 | `newNoteButton` |
 | I31 | Import aus Apple Notizen | Version 5 | `importNotes` |
 | I32 | Kategorien in der Übersicht verwalten | Version 5 | `manageCategories` |
+| I33 | Sonstiges neu sortieren | Version 5 | `resortOther` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -320,3 +321,4 @@ und einen bezahlten Developer-Account braucht.
 | I30 | ✅ | **Neue Notiz aus den Listen:** Knopf unten rechts in Kategorien und Listen wie in Apple Notizen, springt zum leeren Blatt | klein | Teil des Notizen-Designs |
 | I31 | ✅ | **Import aus Apple Notizen** über eine Kurzbefehl-Aktion: Ordner mit gleichem Namen wie eine Kategorie landen direkt dort, der Rest wird still einsortiert, Doppel werden übersprungen | mittel | Apple bietet keinen direkten Zugriff auf Notizen |
 | I32 | ✅ | **Kategorien in der Übersicht verwalten:** unten in der Kategorien-Übersicht auswählen und neue anlegen | klein | Gleiche Ansichten wie in den Einstellungen |
+| I33 | ✅ | **Sonstiges neu sortieren:** Knopf in „Sonstiges“ und Hinweis nach neuen Kategorien; von Hand verschobene Notizen bleiben | klein | Dazu: Inhaltsfilter-Ablehnung wird im lockeren Modus wiederholt und im Protokoll mit Grund vermerkt |

@@ -37,6 +37,8 @@ enum DemoScene: String {
     case archiv
     /// Fortschrittsbalken beim Einsortieren vieler importierter Notizen (Feature I31)
     case fortschritt
+    /// Hinweis „Sonstiges neu sortieren?“ nach einer neuen Kategorie (Feature I33)
+    case neusortieren
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -48,7 +50,7 @@ enum DemoScene: String {
 
     var initialPath: [Route] {
         switch self {
-        case .categories: [.categories]
+        case .categories, .neusortieren: [.categories]
         case .einkauf: [.categories, .category("einkauf")]
         case .todo: [.categories, .category("todo")]
         case .business: [.categories, .category("business")]
@@ -113,6 +115,12 @@ enum DemoData {
         if let data = try? JSONEncoder().encode(configuration) {
             defaults.set(data, forKey: SettingsKey.categoryConfiguration)
         }
+        // Feature I33: in der Szene `neusortieren` ist die Weinliste seit dem letzten Mal neu.
+        let activeIDs = configuration.activeCategories.map(\.id)
+        defaults.set(
+            (scene == .neusortieren ? activeIDs.filter { $0 != wine.id } : activeIDs).sorted().joined(separator: ","),
+            forKey: SettingsKey.resortCategorySnapshot
+        )
 
         var log = ProcessingLog()
         log.add(ProcessingLogEntry(

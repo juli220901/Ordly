@@ -36,11 +36,14 @@ public struct Assignment: Equatable, Sendable {
     public let categoryID: String
     /// Feature F5: Alternative für die Rückfrage, nur bei nicht aufgeteilten Notizen.
     public let alternativeID: String?
+    /// Grund, wenn das Modell nicht antworten konnte (siehe `NoteSorter.Decision.failure`).
+    public let failure: String?
 
-    public init(text: String, categoryID: String, alternativeID: String? = nil) {
+    public init(text: String, categoryID: String, alternativeID: String? = nil, failure: String? = nil) {
         self.text = text
         self.categoryID = categoryID
         self.alternativeID = alternativeID
+        self.failure = failure
     }
 }
 
@@ -90,7 +93,9 @@ extension NoteSorter {
         guard let decision = await decision(
             for: text, among: categories, examples: examples, withAlternative: withAlternative
         ) else { return nil }
-        return [Assignment(text: text, categoryID: decision.categoryID, alternativeID: decision.alternativeID)]
+        return [Assignment(
+            text: text, categoryID: decision.categoryID, alternativeID: decision.alternativeID, failure: decision.failure
+        )]
     }
 
     /// Sehr kurze Notizen werden nicht aufgeteilt.

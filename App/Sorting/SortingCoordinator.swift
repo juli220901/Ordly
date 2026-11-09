@@ -153,6 +153,42 @@ final class SortingCoordinator {
         return .imported
     }
 
+    /// Feature I33: Notizen, die beim Neusortieren keine Rückmeldung auslösen sollen.
+    private var quietNoteIDs: Set<PersistentIdentifier> = []
+
+    /// Feature I33: Notizen in „Sonstiges“, die das Modell dorthin gelegt hat (nicht von Hand verschoben).
+    func resortableOtherNotes() -> [Note] {
+        let other: String? = CategoryCatalog.otherID
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { note in
+            note.categoryID == other && note.deletedAt == nil && note.archivedAt == nil && !note.isManuallyAssigned
+        })
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Feature I33: sortiert die Notizen aus „Sonstiges“ noch einmal, z. B. nach dem Anlegen
+    /// neuer Kategorien. Von Hand dorthin verschobene bleiben. Gibt die Anzahl zurück.
+    @discardableResult
+    func resortOther() -> Int {
+        let notes = resortableOtherNotes()
+        for note in notes {
+            // Wie neu geschrieben: ursprünglicher Text, keine Einträge.
+            if let original = note.originalText {
+                note.text = original
+                note.originalText = nil
+            }
+            for item in note.allItems {
+                context.delete(item)
+            }
+            note.categoryID = nil
+            note.sortedAt = nil
+            note.needsProcessing = true
+            quietNoteIDs.insert(note.persistentModelID)
+        }
+        try? context.save()
+        sortPending()
+        return notes.count
+    }
+
     /// Verschiebt eine Notiz von Hand. Das merkt sich die App als Beispiel fürs Sortieren.
     func move(_ note: Note, to categoryID: String) {
         guard note.categoryID != categoryID else { return }
@@ -569,8 +605,10 @@ final class SortingCoordinator {
             let alternative = assignments.count == 1
                 ? first.alternativeID.flatMap { configuration.category(withID: $0) }
                 : nil
-            // Feature I31: Importierte Notizen sortieren sich still ein, ohne Rückmeldung und Kalender.
-            if !sortedInto.isEmpty, note.importKey == nil {
+            // Feature I31/I33: Importierte und neu sortierte Notizen sortieren sich still ein,
+            // ohne Rückmeldung und Kalender.
+            let isQuiet = note.importKey != nil || quietNoteIDs.remove(note.persistentModelID) != nil
+            if !sortedInto.isEmpty, !isQuiet {
                 let ids = sortedNotes.map(\.persistentModelID)
                 lastResult = SortResult(
                     categories: sortedInto,
@@ -586,9 +624,10 @@ final class SortingCoordinator {
                     let name = configuration.category(withID: assignment.categoryID)?.name ?? assignment.categoryID
                     return assignments.count > 1 ? "\(name): \(assignment.text)" : name
                 }.joined(separator: " | "),
-                detail: assignments.count > 1
-                    ? "aufgeteilt in \(assignments.count) Teile"
-                    : alternative.map { "unsicher, Rückfrage: \($0.name)" } ?? "",
+                detail: first.failure.map { "Sonstiges, weil \($0)" }
+                    ?? (assignments.count > 1
+                        ? "aufgeteilt in \(assignments.count) Teile"
+                        : alternative.map { "unsicher, Rückfrage: \($0.name)" } ?? ""),
                 since: start
             )
         }

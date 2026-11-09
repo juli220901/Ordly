@@ -14,4 +14,7 @@ public enum ClassificationError: Error, Equatable {
     /// Ratenbegrenzung im Hintergrund). Die Notiz bleibt unsortiert und wird später
     /// erneut versucht.
     case temporarilyUnavailable
+    /// Der Inhaltsfilter von Apple Intelligence hat die Notiz abgelehnt, z. B. wegen
+    /// derber Sprache. Die Notiz landet in „Sonstiges“.
+    case contentRejected
 }

@@ -38,6 +38,36 @@ struct NoteSorterTests {
         #expect(await sloppy.categoryID(for: "Dune", among: categories) == "filme")
     }
 
+    @Test func rejectedContentGoesToOtherWithReason() async {
+        let sorter = NoteSorter(classifier: StubClassifier(.failure(ClassificationError.contentRejected)))
+        let decision = await sorter.decision(for: "derber Text", among: categories)
+        #expect(decision?.categoryID == "sonstiges")
+        #expect(decision?.failure?.contains("Inhaltsfilter") == true)
+    }
+
+    @Test func otherErrorsGoToOtherWithReason() async {
+        let sorter = NoteSorter(classifier: StubClassifier(.failure(SomeError())))
+        let assignments = await sorter.assignments(for: "Milch", among: categories, splitter: nil)
+        #expect(assignments?.first?.categoryID == "sonstiges")
+        #expect(assignments?.first?.failure != nil)
+    }
+
+    @Test func answerWithoutErrorHasNoReason() async {
+        let sorter = NoteSorter(classifier: StubClassifier(.success("filme")))
+        #expect(await sorter.decision(for: "Dune", among: categories)?.failure == nil)
+    }
+
+    @Test func findsCategoryNameInFreeAnswer() {
+        let categories = [
+            NoteCategory(id: "texte", name: "Texte", symbol: "doc", hint: ""),
+            NoteCategory(id: "rap", name: "Rap-Texte", symbol: "music.mic", hint: ""),
+            CategoryCatalog.other,
+        ]
+        #expect(ClassificationPrompt.categoryName(in: "Die passende Kategorie ist „Rap-Texte“.", among: categories) == "Rap-Texte")
+        #expect(ClassificationPrompt.categoryName(in: "texte", among: categories) == "Texte")
+        #expect(ClassificationPrompt.categoryName(in: "Keine Ahnung", among: categories) == nil)
+    }
+
     @Test func unknownAnswerFallsBackToOther() async {
         let sorter = NoteSorter(classifier: StubClassifier(.success("reisen")))
         #expect(await sorter.categoryID(for: "Nach Rom fliegen", among: categories) == "sonstiges")

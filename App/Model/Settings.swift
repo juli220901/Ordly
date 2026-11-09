@@ -15,6 +15,8 @@ enum SettingsKey {
     static let suggestionDismissedAt = "categorySuggestionDismissedAt"
     /// Feature I24: abgelehnte Paare ähnlicher Notizen.
     static let dismissedSimilarPairs = "dismissedSimilarPairs"
+    /// Feature I33: aktive Kategorien beim letzten Neusortieren (mit Komma getrennt).
+    static let resortCategorySnapshot = "resortCategorySnapshot"
 }
 
 enum PaperStyle: String, CaseIterable, Identifiable {

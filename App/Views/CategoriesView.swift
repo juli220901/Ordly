@@ -19,6 +19,9 @@ struct CategoriesView: View {
     @AppStorage(AppFeature.manageCategories.settingsKey)
     private var managesCategories = AppFeature.manageCategories.isEnabledByDefault
     @State private var showsNewCategory = false
+    /// Feature I33
+    @AppStorage(AppFeature.resortOther.settingsKey) private var allowsResort = AppFeature.resortOther.isEnabledByDefault
+    @AppStorage(SettingsKey.resortCategorySnapshot) private var resortSnapshot = ""
     @State private var query = ""
 
     var body: some View {
@@ -35,9 +38,31 @@ struct CategoriesView: View {
             CustomCategoryForm(category: nil)
         }
         .searchField(if: showsSearch, text: $query)
+        .onAppear {
+            // Feature I33: beim ersten Mal den Ausgangsstand merken, ohne Hinweis.
+            if resortSnapshot.isEmpty {
+                resortSnapshot = activeIDsKey
+            }
+        }
         .task(id: otherNotes.count) {
             await coordinator.refreshCategorySuggestion(otherNotes: otherNotes)
         }
+    }
+
+    /// Feature I33: aktive Kategorien als vergleichbarer Text.
+    private var activeIDsKey: String {
+        store.configuration.activeCategories.map(\.id).sorted().joined(separator: ",")
+    }
+
+    /// Feature I33: Hinweis, wenn seit dem letzten Mal Kategorien dazugekommen sind
+    /// und in „Sonstiges“ Notizen liegen, die das Modell dort abgelegt hat.
+    private var resortBanner: (count: Int, names: [String])? {
+        guard allowsResort, !resortSnapshot.isEmpty else { return nil }
+        let known = Set(resortSnapshot.split(separator: ",").map(String.init))
+        let added = store.configuration.activeCategories.filter { !known.contains($0.id) }
+        let count = otherNotes.filter { !$0.isManuallyAssigned }.count
+        guard !added.isEmpty, count > 0 else { return nil }
+        return (count, added.map(\.name))
     }
 
     /// Feature I21: Notizen in „Sonstiges“, neueste zuerst.
@@ -50,6 +75,18 @@ struct CategoriesView: View {
         let pending = counts[nil] ?? 0
 
         return List {
+            // Feature I33: nach neuen Kategorien „Sonstiges“ neu sortieren.
+            if let banner = resortBanner {
+                ResortBanner(count: banner.count, newNames: banner.names) {
+                    withAnimation {
+                        coordinator.resortOther()
+                        resortSnapshot = activeIDsKey
+                    }
+                } onDismiss: {
+                    withAnimation { resortSnapshot = activeIDsKey }
+                }
+            }
+
             if let suggestion = coordinator.categorySuggestion {
                 CategorySuggestionBanner(
                     suggestion: suggestion.suggestion,
@@ -213,6 +250,34 @@ private extension View {
             searchable(text: text, prompt: "Alle Notizen durchsuchen")
         } else {
             self
+        }
+    }
+}
+
+/// Feature I33: Angebot, „Sonstiges“ nach neuen Kategorien neu zu sortieren.
+private struct ResortBanner: View {
+    let count: Int
+    let newNames: [String]
+    let onResort: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Sonstiges neu sortieren?", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.subheadline.weight(.semibold))
+                Text("Neu: \(newNames.joined(separator: ", ")). \(count == 1 ? "1 Notiz" : "\(count) Notizen") aus „Sonstiges“ könnten jetzt besser passen.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Neu sortieren", action: onResort)
+                        .buttonStyle(.borderedProminent)
+                    Button("Nein danke", action: onDismiss)
+                        .buttonStyle(.bordered)
+                }
+                .controlSize(.small)
+            }
+            .padding(.vertical, 4)
         }
     }
 }

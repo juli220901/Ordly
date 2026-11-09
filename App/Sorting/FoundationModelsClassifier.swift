@@ -37,6 +37,24 @@ struct FoundationModelsClassifier: NoteClassifier {
                 options: GenerationOptions(sampling: .greedy)
             )
             return try response.content.value(String.self, forProperty: "kategorie")
+        } catch LanguageModelSession.GenerationError.guardrailViolation {
+            // Z. B. Songtexte mit derber Sprache: noch einmal mit den lockeren Regeln,
+            // die Apple für das Verarbeiten von Nutzertexten vorsieht.
+            return try await classifyPermissively(prompt: prompt, categories: categories)
+        } catch {
+            throw FoundationModelsSupport.mapped(error)
+        }
+    }
+
+    /// Mit `permissiveContentTransformations` gibt es nur freie Textantworten, keine
+    /// geführte Ausgabe. Der Kategoriename wird deshalb aus der Antwort herausgesucht.
+    private func classifyPermissively(prompt: ClassificationPrompt, categories: [NoteCategory]) async throws -> String {
+        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
+        guard case .available = model.availability else { throw ClassificationError.temporarilyUnavailable }
+        let session = LanguageModelSession(model: model, instructions: Instructions(prompt.instructions))
+        do {
+            let response = try await session.respond(to: prompt.text, options: GenerationOptions(sampling: .greedy))
+            return ClassificationPrompt.categoryName(in: response.content, among: categories) ?? response.content
         } catch {
             throw FoundationModelsSupport.mapped(error)
         }
@@ -247,6 +265,8 @@ enum FoundationModelsSupport {
         switch generationError {
         case .rateLimited, .concurrentRequests, .assetsUnavailable:
             return ClassificationError.temporarilyUnavailable
+        case .guardrailViolation, .refusal:
+            return ClassificationError.contentRejected
         default:
             return error
         }
