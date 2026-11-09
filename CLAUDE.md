@@ -1,3 +1,8 @@
+immer wenn etwas fertig ist (ein feature oder so automatisch branch in main mergen und den feature branch löschen)
+
+
+
+
 # Ordly
 
 iOS-Notiz-App (iOS 26, SwiftUI, SwiftData), die Notizen mit Apples
