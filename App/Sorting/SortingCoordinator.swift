@@ -31,6 +31,25 @@ final class SortingCoordinator {
     static let trashRetention: TimeInterval = 30 * 24 * 60 * 60
 
     private(set) var isSorting = false
+
+    /// Fortschritt, solange mehrere Notizen einsortiert oder aufbereitet werden (z. B. nach einem Import).
+    struct Progress: Equatable {
+        enum Phase {
+            /// Kategorie wählen
+            case sorting
+            /// Kürzen, Ankreuzliste usw.
+            case processing
+        }
+
+        let phase: Phase
+        var done: Int
+        let total: Int
+
+        var fraction: Double { total > 0 ? Double(done) / Double(total) : 0 }
+    }
+
+    /// `nil` bei nur einer Notiz, dann reicht die kurze Rückmeldung.
+    private(set) var progress: Progress?
     /// Zuletzt einsortierte Notiz, für die kurze Rückmeldung im Editor.
     private(set) var lastResult: SortResult?
     private(set) var categorySuggestion: PendingSuggestion?
@@ -451,7 +470,10 @@ final class SortingCoordinator {
         guard !pending.isEmpty || !unprocessedNotes().isEmpty || !images.isEmpty else { return }
 
         isSorting = !pending.isEmpty
-        defer { isSorting = false }
+        defer {
+            isSorting = false
+            progress = nil
+        }
 
         await analyze(images)
         guard await classify(pendingNotes()) else { return }
@@ -500,6 +522,8 @@ final class SortingCoordinator {
 
     /// Gibt `false` zurück, wenn das Modell gerade nicht verfügbar ist.
     private func classify(_ notes: [Note]) async -> Bool {
+        progress = notes.count > 1 ? Progress(phase: .sorting, done: 0, total: notes.count) : nil
+        defer { progress = nil }
         let configuration = categories.configuration
         let candidates = configuration.activeCategories
         // Alle gespeicherten Korrekturen; `NoteSorter` wählt pro Notiz die ähnlichen aus.
@@ -508,6 +532,7 @@ final class SortingCoordinator {
 
         for note in notes {
             guard !Task.isCancelled else { return false }
+            defer { progress?.done += 1 }
             // Feature F8: Text auf Fotos und Bildinhalte zählen beim Sortieren mit.
             // Notizen mit Fotos werden nicht aufgeteilt, die Fotos gehören zur ganzen Notiz.
             let images = note.sortedImages
@@ -571,8 +596,12 @@ final class SortingCoordinator {
     }
 
     private func process(_ notes: [Note]) async {
+        // Nur bei vielen Notizen, einzelne sind schnell aufbereitet.
+        progress = notes.count > 3 ? Progress(phase: .processing, done: 0, total: notes.count) : nil
+        defer { progress = nil }
         for note in notes {
             guard !Task.isCancelled else { return }
+            defer { progress?.done += 1 }
             guard let categoryID = note.categoryID,
                   let category = categories.configuration.category(withID: categoryID) else {
                 note.needsProcessing = false

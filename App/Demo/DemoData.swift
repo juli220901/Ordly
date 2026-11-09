@@ -35,6 +35,8 @@ enum DemoScene: String {
     case foto
     /// Feature I11
     case archiv
+    /// Fortschrittsbalken beim Einsortieren vieler importierter Notizen (Feature I31)
+    case fortschritt
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -201,6 +203,15 @@ enum DemoData {
         )
         trashed.deletedAt = now - 86_400
         context.insert(trashed)
+
+        // Feature I31: viele frisch importierte, noch unsortierte Notizen.
+        if scene == .fortschritt {
+            for index in 1...40 {
+                let note = Note(text: "Importierte Notiz \(index)", createdAt: now - Double(index) * 86_400)
+                note.importKey = NoteImport.key(text: note.text, createdAt: note.createdAt)
+                context.insert(note)
+            }
+        }
         try? context.save()
     }
 }
@@ -239,7 +250,11 @@ extension DemoData {
 /// Sortiert im Demo-Modus alles nach „Sonstiges“, ohne Sprachmodell.
 struct DemoClassifier: NoteClassifier {
     func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
-        CategoryCatalog.otherID
+        // Langsam, damit der Fortschritt auf den Screenshots zu sehen ist.
+        if DemoScene.current == .fortschritt {
+            try await Task.sleep(for: .milliseconds(400))
+        }
+        return CategoryCatalog.otherID
     }
 }
 

@@ -122,9 +122,11 @@ struct MainView: View {
         }
         .overlay(alignment: .top) {
             // Nur auf dem leeren Blatt, damit der Hinweis keine Listen verdeckt.
-            if showsSortingFeedback, path.isEmpty, !showsSettings {
+            // Den Fortschritt vieler Notizen gibt es auch ohne Rückmeldung.
+            if showsSortingFeedback || coordinator.progress != nil, path.isEmpty, !showsSettings {
                 SortingToast(
                     isSorting: coordinator.isSorting,
+                    progress: coordinator.progress,
                     result: toast,
                     onChange: allowsQuickChange ? { result, categoryID in
                         coordinator.changeCategory(of: result, to: categoryID)
@@ -289,11 +291,48 @@ private struct FavoritesBar: View {
     }
 }
 
+/// Fortschritt beim Einsortieren oder Aufbereiten vieler Notizen, schwebend über dem Blatt.
+private struct ProgressToast: View {
+    let progress: SortingCoordinator.Progress
+
+    var body: some View {
+        SortProgressView(progress: progress)
+            .font(.subheadline.weight(.medium))
+            .frame(width: 280)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .allowsHitTesting(false)
+    }
+}
+
+/// Text „37 von 204“ und Balken.
+struct SortProgressView: View {
+    let progress: SortingCoordinator.Progress
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(progress.phase == .sorting ? "Notizen werden einsortiert" : "Notizen werden aufbereitet")
+                Spacer(minLength: 16)
+                Text("\(progress.done) von \(progress.total)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            ProgressView(value: progress.fraction)
+                .animation(.default, value: progress.done)
+        }
+    }
+}
+
 /// Kurze Rückmeldung, während und nachdem eine Notiz einsortiert wurde. Mit
 /// `onChange` gibt es „Ändern“, um direkt eine andere Kategorie zu wählen (Feature I17),
 /// mit `appointment` den Vorschlag, den Termin in den Kalender einzutragen (Feature F7).
 private struct SortingToast: View {
     let isSorting: Bool
+    /// Bei mehreren Notizen, z. B. nach einem Import: Balken statt einzelner Rückmeldungen.
+    let progress: SortingCoordinator.Progress?
     let result: SortingCoordinator.SortResult?
     let onChange: ((SortingCoordinator.SortResult, String) -> Void)?
     /// Feature F5: Rückfrage „Oder …?“, wenn sich das Modell nicht sicher war.
@@ -309,6 +348,15 @@ private struct SortingToast: View {
     }
 
     var body: some View {
+        if let progress {
+            ProgressToast(progress: progress)
+                .transition(.move(edge: .top).combined(with: .opacity))
+        } else {
+            resultToast
+        }
+    }
+
+    private var resultToast: some View {
         VStack(alignment: .leading, spacing: 8) {
             status
             if let result, let alternative = result.alternative {

@@ -51,6 +51,15 @@ struct CategoriesView: View {
                 )
             }
 
+            // Nach einem Import (Feature I31) dauert das Einsortieren eine Weile.
+            if let progress = coordinator.progress {
+                Section {
+                    SortProgressView(progress: progress)
+                        .font(.subheadline)
+                        .padding(.vertical, 4)
+                }
+            }
+
             if pending > 0 {
                 Section {
                     NavigationLink(value: Route.category(nil)) {
