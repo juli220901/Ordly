@@ -59,6 +59,11 @@ final class CategoryStore {
         }
     }
 
+    /// Feature I34: zurück zur Auswahl ab Werk (mit iCloud-Sync auch dort).
+    func reset() {
+        configuration = .default
+    }
+
     private func remoteConfiguration() -> (configuration: CategoryConfiguration, date: Date)? {
         guard let cloud,
               let data = cloud.data(forKey: Self.cloudKey),

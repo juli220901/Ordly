@@ -3,6 +3,7 @@ import Observation
 import SortedNotesCore
 import SwiftData
 import UIKit
+import UserNotifications
 
 /// Speichert neue Notizen, sortiert unsortierte ein (und teilt sie bei mehreren
 /// Themen auf) und bereitet sie danach je nach Kategorie auf. Verwaltet außerdem
@@ -379,6 +380,31 @@ final class SortingCoordinator {
             item.isDone = true
         }
         try? context.save()
+    }
+
+    // MARK: Zurücksetzen (Feature I34)
+
+    /// Bricht das Sortieren ab und löscht alle Notizen, Einträge, Fotos und
+    /// Mitteilungen. Einstellungen setzt `DataReset` zurück.
+    func deleteEverything() {
+        currentTask?.cancel()
+        currentTask = nil
+        isSorting = false
+        progress = nil
+        lastResult = nil
+        categorySuggestion = nil
+        unlockedCategoryIDs = []
+        quietNoteIDs = []
+        reminderToOpen = nil
+
+        try? context.delete(model: ListItem.self)
+        try? context.delete(model: NoteImage.self)
+        try? context.delete(model: Note.self)
+        try? context.save()
+
+        let notifications = UNUserNotificationCenter.current()
+        notifications.removeAllPendingNotificationRequests()
+        notifications.removeAllDeliveredNotifications()
     }
 
     // MARK: Widgets (Feature I6)

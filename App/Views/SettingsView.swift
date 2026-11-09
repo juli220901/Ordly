@@ -14,6 +14,11 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(SortingCoordinator.self) private var coordinator
     @Environment(CategoryStore.self) private var store
+    @Environment(ProcessingLogStore.self) private var logStore
+    @Environment(DraftImages.self) private var draftImages
+    /// Feature I34
+    @AppStorage(AppFeature.resetData.settingsKey) private var allowsReset = AppFeature.resetData.isEnabledByDefault
+    @State private var confirmsReset = false
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
     @AppStorage(AppFeature.processingLog.settingsKey)
     private var showsProcessingLog = AppFeature.processingLog.isEnabledByDefault
@@ -71,6 +76,12 @@ struct SettingsView: View {
                                 Label("Protokoll ansehen", systemImage: "doc.text.magnifyingglass")
                             }
                         }
+                        // Feature I34
+                        if group == .development, allowsReset {
+                            Button("Alle Daten löschen", systemImage: "trash", role: .destructive) {
+                                confirmsReset = true
+                            }
+                        }
                     } header: {
                         Text(group == .sorting ? "Funktionen · \(group.title)" : group.title)
                     } footer: {
@@ -104,6 +115,16 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
+            }
+            .confirmationDialog("Alle Daten löschen?", isPresented: $confirmsReset, titleVisibility: .visible) {
+                Button("Alles löschen", role: .destructive) {
+                    dismiss()
+                    DataReset.run(coordinator: coordinator, categories: store, log: logStore, draftImages: draftImages)
+                }
+            } message: {
+                Text(CloudSync.isActive
+                    ? "Alle Notizen, Kategorien und Einstellungen werden gelöscht, auch in iCloud und auf deinen anderen Geräten. Ordly startet danach wie neu installiert. Deine Apple Notizen bleiben unberührt."
+                    : "Alle Notizen, Kategorien und Einstellungen werden gelöscht. Ordly startet danach wie neu installiert. Deine Apple Notizen bleiben unberührt.")
             }
         }
     }
