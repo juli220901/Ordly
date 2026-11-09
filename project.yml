@@ -10,6 +10,7 @@ settings:
   base:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 3BQ696BU8R
     SWIFT_VERSION: "5.0"
 
 packages:
@@ -24,6 +25,38 @@ targets:
       - App
     dependencies:
       - package: SortedNotesCore
+      # Feature I6
+      - target: OrdlyWidgets
+    # Feature I12 (iCloud) und I6 (App Group für die Widgets)
+    entitlements:
+      path: App/SortedNotes.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.juli220901.sortednotes
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        com.apple.security.application-groups:
+          - group.com.juli220901.sortednotes
+    # Schlüssel, die Xcode nicht aus INFOPLIST_KEY_… erzeugt. Die übrigen kommen
+    # weiter aus den Build-Einstellungen unten.
+    info:
+      path: App/Info.plist
+      properties:
+        # Feature I6: Links aus den Widgets, z. B. ordly://neu
+        CFBundleURLTypes:
+          - CFBundleURLName: com.juli220901.sortednotes
+            CFBundleURLSchemes:
+              - ordly
+        # Feature I12: CloudKit meldet Änderungen anderer Geräte per stiller Mitteilung.
+        UIBackgroundModes:
+          - remote-notification
+        # Feature F8
+        NSCameraUsageDescription: Damit du Fotos direkt an eine Notiz hängen kannst.
+        NSPhotoLibraryAddUsageDescription: Damit du Fotos aus Notizen in deiner Mediathek sichern kannst.
+        # Feature I3
+        NSRemindersFullAccessUsageDescription: Damit Ordly To-dos und Einkaufslisten in deine Erinnerungen übernehmen kann. Ordly liest deine Erinnerungen nicht.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.juli220901.sortednotes
@@ -33,13 +66,41 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: sortedNotes
+        INFOPLIST_KEY_CFBundleDisplayName: Ordly
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Damit gesperrte Kategorien nur du öffnen kannst."
+
+  # Feature I6: Widgets für Home- und Sperrbildschirm
+  OrdlyWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+    dependencies:
+      - package: SortedNotesCore
+    entitlements:
+      path: Widgets/OrdlyWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.juli220901.sortednotes
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ordly
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.juli220901.sortednotes.widgets
+        PRODUCT_NAME: OrdlyWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
 
 schemes:
   SortedNotes:

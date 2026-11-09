@@ -1,4 +1,4 @@
-# sortedNotes
+# Ordly
 
 Einfach losschreiben, die App sortiert. Notizen werden beim Schließen der App
 von Apples On-Device-Sprachmodell automatisch in Kategorien einsortiert.

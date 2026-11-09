@@ -1,6 +1,7 @@
 import Foundation
 import SortedNotesCore
 import SwiftData
+import UIKit
 
 /// Startet die App mit Beispieldaten, z. B. `-demo categories`. Für Screenshots in der CI.
 enum DemoScene: String {
@@ -28,6 +29,10 @@ enum DemoScene: String {
     case protokoll
     /// Feature F7: Notiz mit Terminvorschlag
     case termin
+    /// Feature F8: Entwurf mit Fotos
+    case foto
+    /// Feature I11
+    case archiv
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -44,6 +49,7 @@ enum DemoScene: String {
         case .todo: [.categories, .category("todo")]
         case .business: [.categories, .category("business")]
         case .papierkorb: [.categories, .trash]
+        case .archiv: [.categories, .archive]
         // Die Notiz wird über ihre Kennung geöffnet, wie bei einer Wiedervorlage.
         case .termin: [.categories, .category("todo"), .reminder(DemoData.appointmentNoteID)]
         default: []
@@ -137,6 +143,7 @@ enum DemoData {
             ("App, die Notizen automatisch in Kategorien sortiert, mit Listen", "business", 100_000),
             ("Notizen automatisch sortieren in Kategorien, als App mit Listen", "business", 50_000),
             ("Fahrradladen mit Café im Viertel", "business", 600_000),
+            ("Vorbild: https://www.example.com/fahrradcafe", "business", 700_000),
             ("Der Gesang der Flusskrebse", "buecher", 500_000),
             ("Ofengemüse mit Feta und Honig", "rezepte", 300_000),
             ("Grüner Veltliner vom Weingut Bründlmayer", "weinliste", 250_000),
@@ -167,7 +174,22 @@ enum DemoData {
             if text.hasPrefix("Fahrradladen") {
                 note.remindAt = now.addingTimeInterval(86_400)
                 note.reminderID = "demo"
+                // Feature F8
+                let image = NoteImage(data: sampleImage(title: "Café", hue: 0.08), position: 0)
+                image.analyzedAt = now
+                context.insert(image)
+                image.note = note
             }
+        }
+
+        // Feature I11
+        for (text, categoryID, age) in [
+            ("Geschenk für Papa: Werkzeugkasten", "geschenke", 2_000_000.0),
+            ("Kinoabend: Oppenheimer", "filme", 3_000_000.0),
+        ] {
+            let note = Note(text: text, createdAt: now - age, categoryID: categoryID, needsProcessing: false)
+            note.archivedAt = now - age / 2
+            context.insert(note)
         }
 
         let trashed = Note(
@@ -177,6 +199,37 @@ enum DemoData {
         trashed.deletedAt = now - 86_400
         context.insert(trashed)
         try? context.save()
+    }
+}
+
+extension DemoData {
+    /// Feature F8: Fotos am Entwurf für die Szene `foto`, sonst keine.
+    @MainActor
+    static func prepareDraftImages(_ images: DraftImages, for scene: DemoScene) {
+        images.removeAll()
+        guard scene == .foto else { return }
+        images.add(sampleImage(title: "Rezept", hue: 0.33))
+        images.add(sampleImage(title: "Etikett", hue: 0.95))
+    }
+
+    /// Ein einfarbiges Beispielfoto mit Schrift, ohne Bilddateien im Projekt.
+    static func sampleImage(title: String, hue: CGFloat) -> Data {
+        let size = CGSize(width: 600, height: 600)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            UIColor(hue: hue, saturation: 0.45, brightness: 0.85, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 90, weight: .bold),
+                .foregroundColor: UIColor.white,
+            ]
+            let text = title as NSString
+            let textSize = text.size(withAttributes: attributes)
+            text.draw(
+                at: CGPoint(x: (size.width - textSize.width) / 2, y: (size.height - textSize.height) / 2),
+                withAttributes: attributes
+            )
+        }
+        return image.jpegData(compressionQuality: 0.8) ?? Data()
     }
 }
 

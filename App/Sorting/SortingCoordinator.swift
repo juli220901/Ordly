@@ -72,21 +72,28 @@ final class SortingCoordinator {
     }
 
     /// Speichert den Text als neue Notiz, mit `categoryID` direkt in dieser Kategorie.
-    /// Gibt `false` zurück, wenn der Text leer ist.
+    /// `images` sind JPEG-Daten (Feature F8). Gibt `false` zurück, wenn Text und Fotos leer sind.
     @discardableResult
-    func addNote(_ text: String, categoryID: String? = nil) -> Bool {
+    func addNote(_ text: String, images: [Data] = [], categoryID: String? = nil) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
+        guard !trimmed.isEmpty || !images.isEmpty else { return false }
 
         let note = Note(text: trimmed, categoryID: categoryID)
         if categoryID != nil {
             note.isManuallyAssigned = true
         }
         context.insert(note)
+        for (position, data) in images.enumerated() {
+            let image = NoteImage(data: data, position: position)
+            context.insert(image)
+            image.note = note
+        }
         try? context.save()
 
         if let categoryID {
-            categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
+            if !trimmed.isEmpty {
+                categories.configuration.recordExample(text: trimmed, categoryID: categoryID)
+            }
             if let category = categories.configuration.category(withID: categoryID) {
                 lastResult = SortResult(categories: [category], noteIDs: [note.persistentModelID])
             }
@@ -101,7 +108,10 @@ final class SortingCoordinator {
         note.sortedAt = .now
         note.isManuallyAssigned = true
         note.needsProcessing = true
-        categories.configuration.recordExample(text: note.originalText ?? note.text, categoryID: categoryID)
+        let example = note.originalText ?? note.text
+        if !example.isEmpty {
+            categories.configuration.recordExample(text: example, categoryID: categoryID)
+        }
         try? context.save()
         sortPending()
     }
@@ -177,10 +187,72 @@ final class SortingCoordinator {
     }
 
     /// Hängt den Text der zweiten Notiz an die erste und legt die zweite in den Papierkorb.
+    /// Fotos (Feature F8) wandern mit.
     func merge(_ second: Note, into first: Note) {
         first.text += "\n\n" + second.text
         first.updatedAt = .now
+        let offset = (first.images ?? []).count
+        for (index, image) in second.sortedImages.enumerated() {
+            image.position = offset + index
+            image.note = first
+        }
         delete(second)
+    }
+
+    // MARK: Archiv (Feature I11)
+
+    func archive(_ note: Note) {
+        note.archivedAt = .now
+        note.isPinned = false
+        try? context.save()
+    }
+
+    func unarchive(_ note: Note) {
+        note.archivedAt = nil
+        try? context.save()
+    }
+
+    // MARK: Fotos (Feature F8)
+
+    /// Hängt Fotos an eine bestehende Notiz. Ausgewertet werden sie beim nächsten Durchlauf.
+    func addImages(_ images: [Data], to note: Note) {
+        let offset = (note.images ?? []).map(\.position).max().map { $0 + 1 } ?? 0
+        for (index, data) in images.enumerated() {
+            let image = NoteImage(data: data, position: offset + index)
+            context.insert(image)
+            image.note = note
+        }
+        note.updatedAt = .now
+        try? context.save()
+        sortPending()
+    }
+
+    /// Entfernt ein Foto. Eine Notiz ohne Text und ohne Fotos kommt in den Papierkorb.
+    func deleteImage(_ image: NoteImage) {
+        let note = image.note
+        context.delete(image)
+        if let note, note.text.isEmpty, (note.images ?? []).allSatisfy({ $0 == image }) {
+            delete(note)
+        }
+        try? context.save()
+    }
+
+    // MARK: Erinnerungen-App (Feature I3)
+
+    func markAddedToReminders(_ notes: [Note], checkingOff items: [ListItem] = []) {
+        for note in notes {
+            note.remindersAddedAt = .now
+        }
+        for item in items {
+            item.isDone = true
+        }
+        try? context.save()
+    }
+
+    // MARK: Widgets (Feature I6)
+
+    func updateWidgets() {
+        WidgetSync.update(context: context, configuration: categories.configuration)
     }
 
     // MARK: Wiedervorlage (Feature I22)
@@ -188,7 +260,7 @@ final class SortingCoordinator {
     /// `false`, wenn Mitteilungen nicht erlaubt sind.
     func setReminder(for note: Note, at date: Date) async -> Bool {
         let id = note.reminderID ?? UUID().uuidString
-        let title = note.categoryID.flatMap(categories.configuration.category(withID:))?.name ?? "sortedNotes"
+        let title = note.categoryID.flatMap(categories.configuration.category(withID:))?.name ?? "Ordly"
         guard await ReminderScheduler.schedule(id: id, title: title, body: note.text, at: date) else { return false }
         note.reminderID = id
         note.remindAt = date
@@ -325,14 +397,40 @@ final class SortingCoordinator {
     // MARK: Ablauf
 
     private func runPipeline() async {
+        defer { updateWidgets() }
         let pending = pendingNotes()
-        guard !pending.isEmpty || !unprocessedNotes().isEmpty else { return }
+        let images = unanalyzedImages()
+        guard !pending.isEmpty || !unprocessedNotes().isEmpty || !images.isEmpty else { return }
 
-        isSorting = true
+        isSorting = !pending.isEmpty
         defer { isSorting = false }
 
-        guard await classify(pending) else { return }
+        await analyze(images)
+        guard await classify(pendingNotes()) else { return }
         await process(unprocessedNotes())
+    }
+
+    /// Feature F8: Fotos, die Vision noch nicht ausgewertet hat.
+    private func unanalyzedImages() -> [NoteImage] {
+        let descriptor = FetchDescriptor<NoteImage>(predicate: #Predicate { $0.analyzedAt == nil })
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Feature F8: Text und Bildinhalte der Fotos auslesen, vor dem Sortieren.
+    private func analyze(_ images: [NoteImage]) async {
+        for image in images {
+            guard !Task.isCancelled else { break }
+            guard let data = image.data else {
+                image.analyzedAt = .now
+                continue
+            }
+            let analysis = await ImageAnalyzer.analyze(data)
+            guard image.modelContext != nil, !image.isDeleted else { continue }
+            image.recognizedText = analysis.recognizedText
+            image.labels = analysis.labels.joined(separator: ",")
+            image.analyzedAt = .now
+        }
+        try? context.save()
     }
 
     private func pendingNotes() -> [Note] {
@@ -362,10 +460,15 @@ final class SortingCoordinator {
 
         for note in notes {
             guard !Task.isCancelled else { return false }
-            let input = note.text
+            // Feature F8: Text auf Fotos und Bildinhalte zählen beim Sortieren mit.
+            // Notizen mit Fotos werden nicht aufgeteilt, die Fotos gehören zur ganzen Notiz.
+            let images = note.sortedImages
+            let input = images.isEmpty
+                ? note.text
+                : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
             let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
-                for: input, among: candidates, examples: examples, splitter: splitter
+                for: input, among: candidates, examples: examples, splitter: images.isEmpty ? splitter : nil
             ), let first = assignments.first else {
                 return false
             }
@@ -414,6 +517,13 @@ final class SortingCoordinator {
                 continue
             }
 
+            // Feature F8: Notizen nur aus Fotos haben keinen Text zum Aufbereiten.
+            if (note.originalText ?? note.text).isEmpty {
+                note.needsProcessing = false
+                try? context.save()
+                continue
+            }
+
             var options = categories.configuration.options(for: categoryID)
             if !AppFeature.aisleGrouping.isEnabled {
                 options.groupsByAisle = false
@@ -437,7 +547,7 @@ final class SortingCoordinator {
     }
 
     private func apply(_ result: ProcessedNote, to note: Note, source: String) {
-        for item in note.items {
+        for item in note.allItems {
             context.delete(item)
         }
         for (position, text) in result.items.enumerated() {

@@ -9,6 +9,8 @@ struct SortedNotesApp: App {
     @State private var categoryStore: CategoryStore
     @State private var logStore: ProcessingLogStore
     @State private var coordinator: SortingCoordinator
+    /// Feature F8
+    @State private var draftImages: DraftImages
 
     init() {
         let demo = DemoScene.current
@@ -17,15 +19,17 @@ struct SortedNotesApp: App {
         }
 
         do {
-            container = try ModelContainer(
-                for: Note.self, ListItem.self,
-                configurations: ModelConfiguration(isStoredInMemoryOnly: demo != nil)
-            )
+            // Feature I12: mit iCloud-Sync, wenn eingeschaltet.
+            container = try CloudSync.makeContainer(inMemory: demo != nil)
         } catch {
             fatalError("Datenbank konnte nicht geöffnet werden: \(error)")
         }
 
-        let store = CategoryStore()
+        let store = CategoryStore(syncsWithICloud: CloudSync.isActive)
+        let images = DraftImages()
+        if let demo {
+            DemoData.prepareDraftImages(images, for: demo)
+        }
         let log = ProcessingLogStore()
         let classifier: any NoteClassifier
         let shortener: any NoteShortener
@@ -73,6 +77,7 @@ struct SortedNotesApp: App {
         _categoryStore = State(initialValue: store)
         _logStore = State(initialValue: log)
         _coordinator = State(initialValue: coordinator)
+        _draftImages = State(initialValue: images)
     }
 
     var body: some Scene {
@@ -81,6 +86,7 @@ struct SortedNotesApp: App {
                 .environment(coordinator)
                 .environment(categoryStore)
                 .environment(logStore)
+                .environment(draftImages)
         }
         .modelContainer(container)
     }

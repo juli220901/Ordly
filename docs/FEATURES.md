@@ -1,10 +1,10 @@
-# sortedNotes – Feature-Liste
+# Ordly – Feature-Liste
 
 Alle Funktionen und Ideen mit Status, Aufwand und Einschätzung. Die Reihenfolge
 der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 [FEATURE-SCHALTER.md](FEATURE-SCHALTER.md).
 
-**Stand:** 6. November 2026 · ✅ = in der App · ⬜ = noch nicht umgesetzt
+**Stand:** 9. November 2026 · ✅ = in der App · ⬜ = noch nicht umgesetzt
 
 ## Auf einen Blick
 
@@ -34,26 +34,26 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I26 | Notizen anheften | Version 4 | `pinning` |
 | I28 | Einführung beim ersten Start | Version 4 | `introduction` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
+| F8 | Fotos in Notizen | Version 5 | `images` |
+| I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
+| I6 | Widgets für Home- und Sperrbildschirm | Version 5 | `widgets` |
+| I10 | Link-Vorschau | Version 5 | `linkPreviews` |
+| I11 | Archiv statt Löschen | Version 5 | `archive` |
+| I12 | iCloud-Sync | Version 5 | `iCloudSync` |
 
 ### ⬜ Noch nicht umgesetzt
 
 | ID | Funktion | Geplant | Aufwand |
 | --- | --- | --- | --- |
 | F5 | Live-Klassifikation mit Rückfrage | Version 3 | mittel bis groß |
-| F8 | Bilder in Notizen | Version 3 | mittel bis groß |
-| I3 | Erinnerungen-App anbinden | Version 5 | mittel |
-| I6 | Widget und Sperrbildschirm | Version 5 | mittel |
 | I7 | Siri, Kurzbefehle, Action-Button | Version 5 | mittel |
 | I8 | Teilen-Menü | Version 5 | mittel |
-| I12 | iCloud-Sync | Version 5 | mittel |
 | I9 | Eigener Diktier-Knopf | offen | klein |
-| I10 | Links aufbereiten | offen | klein |
-| I11 | Archiv statt Löschen | offen | klein |
 | I13 | Export und Teilen einer Kategorie | offen | klein |
 | I14 | Englisch und weitere Sprachen | offen | mittel |
 | I15 | Plan B für ältere iPhones | offen | mittel |
 | I16 | Apple Watch | offen | groß |
-| I27 | Gemeinsame Liste | offen, braucht I12 | groß |
+| I27 | Gemeinsame Liste | offen, I12 ist jetzt da | groß |
 
 ## Leitprinzip
 
@@ -183,16 +183,33 @@ So funktioniert es:
   vorgeschlagen, eingetragene als „Im Kalender“ markiert.
 - Eingetragen wird mit Apples Dialog „Neues Ereignis“, in dem man alles noch
   ändern kann. Der Dialog braucht seit iOS 17 **keine Kalender-Berechtigung**:
-  sortedNotes kann den Kalender weder lesen noch selbst etwas eintragen.
+  Ordly kann den Kalender weder lesen noch selbst etwas eintragen.
 
 - **Umsetzbarkeit:** gut
 - **Aufwand:** mittel
 - **Offen:** Der Titel wird per Regeln gebildet. Bei langen Sätzen könnte ihn
   später das Sprachmodell kürzen. Das gleiche Prinzip für die
-  **Erinnerungen-App** ist I3 (noch nicht umgesetzt).
+  **Erinnerungen-App** ist I3.
 
 ### F8 – Bilder in Notizen
-**Status: ⬜ noch nicht umgesetzt (geplant für Version 3).**
+**Status: ✅ umgesetzt (Version 5).** Schalter `images` („Fotos in Notizen“).
+
+So funktioniert es:
+- Foto-Knopf oben im Editor: aus der Mediathek, mit der Kamera oder aus der
+  Zwischenablage. Die Fotos stehen als Leiste über der Tastatur und gehören
+  zum Entwurf, bis die Notiz gespeichert wird. Eine Notiz darf auch nur aus
+  Fotos bestehen.
+- Gespeichert werden die Fotos verkleinert (längste Kante 2048 Pixel, JPEG)
+  außerhalb der Datenbank (`NoteImage`, `.externalStorage`).
+- Vor dem Sortieren liest Vision Text und grobe Bildinhalte aus
+  (`ImageAnalyzer`), daraus baut `ImageContext` den Text fürs Modell.
+  Notizen mit Fotos werden nicht aufgeteilt.
+- In der Liste zeigt jede Notiz ihr erstes Foto, in der geöffneten Notiz
+  steht die Bilderleiste unter dem Text (Antippen = groß, teilen, entfernen).
+  In Ankreuzlisten stehen Notizen mit Fotos in einem eigenen Abschnitt.
+- Die Suche findet auch Text auf Fotos.
+
+Ursprüngliche Einschätzung:
 
 Fotos aus der Mediathek, Kamera oder Zwischenablage an eine Notiz hängen,
 z. B. ein Foto vom Buchcover, einem Rezept oder einem Weinetikett.
@@ -241,16 +258,16 @@ gespeichert.
 | --- | --- | --- | --- | --- |
 | I1 | ✅ | **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
 | I2 | ✅ | **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen. Nur Beispiele, die der neuen Notiz ähneln (gemeinsame Wortstämme), kommen in den Prompt, weil das Modell sonst die Kategorien der Beispiele blind übernimmt | klein | Günstig, ganz ohne Training. Gemessen mit `Tools/SortingBenchmark --lernen` |
-| I3 | ⬜ | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiches Prinzip wie F7 (Vorschlag, Bestätigen) |
+| I3 | ✅ | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiches Prinzip wie F7 (Vorschlag, Bestätigen) |
 | I4 | ✅ | **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
 | I5 | ✅ | **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |
-| I6 | ⬜ | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
+| I6 | ✅ | **Widget und Sperrbildschirm:** Schnellnotiz mit einem Tipp, Anzeige der Einkaufsliste | mittel | Passt zum „schnell aufschreiben“-Gedanken |
 | I7 | ⬜ | **Siri, Kurzbefehle und Action-Button:** „Notiere: …“ | mittel | Notizen ohne App zu öffnen |
-| I8 | ⬜ | **Teilen-Menü:** Links, Texte und Bilder aus anderen Apps an sortedNotes schicken | mittel | z. B. Rezept-Link aus Safari → Rezepte |
+| I8 | ⬜ | **Teilen-Menü:** Links, Texte und Bilder aus anderen Apps an Ordly schicken | mittel | z. B. Rezept-Link aus Safari → Rezepte |
 | I9 | ⬜ | **Diktieren:** Notiz per Sprache | klein | iOS-Diktat geht schon; eigener Mikrofon-Knopf wäre bequemer |
-| I10 | ⬜ | **Links aufbereiten:** Titel und Vorschaubild einer Webseite anzeigen | klein | Für „Links & Apps“, „Rezepte“ |
-| I11 | ⬜ | **Archiv statt Löschen** für erledigte Notizen | klein | Kategorien bleiben übersichtlich |
-| I12 | ⬜ | **iCloud-Sync** zwischen iPhone, iPad und Mac | mittel | Mit SwiftData + CloudKit gut machbar |
+| I10 | ✅ | **Links aufbereiten:** Titel und Vorschaubild einer Webseite anzeigen | klein | Für „Links & Apps“, „Rezepte“ |
+| I11 | ✅ | **Archiv statt Löschen** für erledigte Notizen | klein | Kategorien bleiben übersichtlich |
+| I12 | ✅ | **iCloud-Sync** zwischen iPhone, iPad und Mac | mittel | Mit SwiftData + CloudKit gut machbar |
 | I13 | ⬜ | **Export** (Text/Markdown, Teilen einer Kategorie) | klein | z. B. Einkaufsliste an Partner schicken |
 | I14 | ⬜ | **Englisch und weitere Sprachen** | mittel | Texte übersetzen, Prompt mehrsprachig |
 | I15 | ⬜ | **Plan B für ältere iPhones** ohne Apple Intelligence (Ähnlichkeitsvergleich mit NaturalLanguage) | mittel | Mit F6 (manuell) zum Teil schon abgedeckt |

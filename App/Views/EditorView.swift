@@ -5,9 +5,11 @@ struct EditorView: View {
     @Binding var text: String
     let paperStyle: PaperStyle
     var focusOnAppear = true
+    /// Jede Änderung öffnet die Tastatur.
+    var focusRequest = 0
 
     var body: some View {
-        PaperTextView(text: $text, showsLines: paperStyle == .lined, focusOnAppear: focusOnAppear)
+        PaperTextView(text: $text, showsLines: paperStyle == .lined, focusOnAppear: focusOnAppear, focusRequest: focusRequest)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text("Schreib einfach los …")
@@ -26,9 +28,12 @@ struct PaperTextView: UIViewRepresentable {
     @Binding var text: String
     var showsLines: Bool
     var focusOnAppear: Bool
+    var focusRequest = 0
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text)
+        let coordinator = Coordinator(text: $text)
+        coordinator.focusRequest = focusRequest
+        return coordinator
     }
 
     func makeUIView(context: Context) -> LinedTextView {
@@ -47,10 +52,15 @@ struct PaperTextView: UIViewRepresentable {
             view.text = text
         }
         view.showsLines = showsLines
+        if context.coordinator.focusRequest != focusRequest {
+            context.coordinator.focusRequest = focusRequest
+            DispatchQueue.main.async { view.becomeFirstResponder() }
+        }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var text: Binding<String>
+        var focusRequest = 0
 
         init(text: Binding<String>) {
             self.text = text

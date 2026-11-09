@@ -1,4 +1,4 @@
-# sortedNotes
+# Ordly
 
 iOS-Notiz-App (iOS 26, SwiftUI, SwiftData), die Notizen mit Apples
 Foundation Models Framework lokal in Kategorien sortiert. Konzept und
@@ -18,7 +18,12 @@ markiert, damit sie sich leicht wieder entfernen lässt.
   läuft und wird getestet auf Linux. Neue Logik möglichst hier ablegen.
 - `App/`: SwiftUI-App. `FoundationModelsClassifier` kapselt das Sprachmodell
   hinter dem Protokoll `NoteClassifier`.
+- `Widgets/`: Widget-Erweiterung `OrdlyWidgets`, liest nur die Datei, die
+  die App in die App Group schreibt (`WidgetSync`), nie die Datenbank.
 - `project.yml`: XcodeGen-Projekt; `SortedNotes.xcodeproj` wird nicht eingecheckt.
+  `App/Info.plist` und die `.entitlements` erzeugt XcodeGen aus `project.yml`.
+- SwiftData-Modelle bleiben CloudKit-tauglich (iCloud-Sync): jedes Feld mit
+  Standardwert oder optional, jede Beziehung optional, kein `.unique`.
 
 ## Testen
 

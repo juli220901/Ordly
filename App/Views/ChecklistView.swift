@@ -13,14 +13,17 @@ struct ChecklistView: View {
     private var mergesDuplicates = AppFeature.mergeDuplicates.isEnabledByDefault
     @AppStorage(AppFeature.aisleGrouping.settingsKey)
     private var allowsAisles = AppFeature.aisleGrouping.isEnabledByDefault
+    @AppStorage(AppFeature.remindersApp.settingsKey)
+    private var allowsReminders = AppFeature.remindersApp.isEnabledByDefault
     @State private var calendarDraft: CalendarDraft?
+    @State private var remindersExport: RemindersExport?
     @Query private var notes: [Note]
 
     init(categoryID: String, symbol: String) {
         self.categoryID = categoryID
         self.symbol = symbol
         _notes = Query(
-            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil },
+            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil && $0.archivedAt == nil },
             sort: \Note.createdAt
         )
     }
@@ -47,7 +50,9 @@ struct ChecklistView: View {
         let items = notes.flatMap(\.sortedItems)
         let open = entries(for: items.filter { !$0.isDone })
         let done = entries(for: items.filter(\.isDone))
-        let processing = notes.filter { $0.items.isEmpty && $0.needsProcessing }
+        let processing = notes.filter { $0.allItems.isEmpty && $0.needsProcessing && !$0.text.isEmpty }
+        // Feature F8: Notizen mit Fotos, die Fotos tauchen in der Liste selbst nicht auf.
+        let photoNotes = notes.filter { !($0.images ?? []).isEmpty }
         let groupsByAisle = allowsAisles && store.configuration.options(for: categoryID).groupsByAisle
 
         List {
@@ -79,6 +84,18 @@ struct ChecklistView: View {
                 }
             }
 
+            if !photoNotes.isEmpty {
+                Section("Fotos") {
+                    ForEach(photoNotes.reversed()) { note in
+                        NavigationLink {
+                            NoteDetailView(note: note)
+                        } label: {
+                            NoteRow(note: note)
+                        }
+                    }
+                }
+            }
+
             if !done.isEmpty {
                 Section {
                     rows(done)
@@ -104,15 +121,30 @@ struct ChecklistView: View {
                 )
             }
         }
+        .toolbar {
+            // Feature I3: offene Einträge an die Erinnerungen-App.
+            if allowsReminders, !open.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("An Erinnerungen übergeben", systemImage: "list.bullet.rectangle") {
+                        remindersExport = .items(open.flatMap(\.items))
+                    }
+                }
+            }
+        }
         .task(id: notes.count) {
             createMissingItems()
         }
         .calendarEventSheet($calendarDraft)
+        .remindersExportSheet($remindersExport)
     }
 
     private func rows(_ entries: [Entry]) -> some View {
         ForEach(entries) { entry in
-            ChecklistRow(entry: entry) { calendarDraft = $0 }
+            ChecklistRow(entry: entry) {
+                calendarDraft = $0
+            } onExport: {
+                remindersExport = $0
+            }
         }
         .onDelete { offsets in
             delete(offsets.flatMap { entries[$0].items })
@@ -123,7 +155,7 @@ struct ChecklistView: View {
     /// Sprachmodell in Einträge zerlegt.
     private func createMissingItems() {
         var changed = false
-        for note in notes where note.items.isEmpty && !note.needsProcessing {
+        for note in notes where note.allItems.isEmpty && !note.needsProcessing && !note.text.isEmpty {
             let entries = NoteItemSplitter.items(from: note.originalText ?? note.text)
             for (position, text) in (entries.isEmpty ? [note.text] : entries).enumerated() {
                 let item = ListItem(text: text, position: position)
@@ -141,9 +173,9 @@ struct ChecklistView: View {
     private func delete(_ itemsToDelete: [ListItem]) {
         let ids = Set(itemsToDelete.map(\.persistentModelID))
         for note in notes {
-            let affected = note.items.filter { ids.contains($0.persistentModelID) }
+            let affected = note.allItems.filter { ids.contains($0.persistentModelID) }
             guard !affected.isEmpty else { continue }
-            if affected.count == note.items.count {
+            if affected.count == note.allItems.count {
                 context.delete(note)
             } else {
                 for item in affected {
@@ -159,7 +191,13 @@ private struct ChecklistRow: View {
     let entry: ChecklistView.Entry
     /// Feature F7
     let onAddToCalendar: (CalendarDraft) -> Void
+    /// Feature I3
+    let onExport: (RemindersExport) -> Void
     @Environment(CategoryStore.self) private var store
+    @Environment(SortingCoordinator.self) private var coordinator
+    @AppStorage(AppFeature.remindersApp.settingsKey)
+    private var allowsReminders = AppFeature.remindersApp.isEnabledByDefault
+    @AppStorage(AppFeature.archive.settingsKey) private var allowsArchive = AppFeature.archive.isEnabledByDefault
 
     private var isDone: Bool {
         entry.items.allSatisfy(\.isDone)
@@ -200,7 +238,17 @@ private struct ChecklistRow: View {
                 }
                 ReminderMenu(note: note)
                 CalendarMenuButton(note: note, onSelect: onAddToCalendar)
+                if allowsReminders, !isDone {
+                    Button("An Erinnerungen übergeben", systemImage: "list.bullet.rectangle") {
+                        onExport(.items(entry.items))
+                    }
+                }
                 MoveMenu(note: note)
+                if allowsArchive {
+                    Button("Notiz archivieren", systemImage: "archivebox") {
+                        coordinator.archive(note)
+                    }
+                }
             }
         }
     }

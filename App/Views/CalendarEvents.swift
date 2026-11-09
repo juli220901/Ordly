@@ -7,7 +7,7 @@ import SwiftUI
 //
 // Eingetragen wird über Apples Dialog „Neues Ereignis“ (EKEventEditViewController).
 // Er läuft seit iOS 17 außerhalb der App und braucht keine Kalender-Berechtigung:
-// sortedNotes sieht den Kalender nie. Man prüft den Vorschlag und tippt „Hinzufügen“.
+// Ordly sieht den Kalender nie. Man prüft den Vorschlag und tippt „Hinzufügen“.
 
 /// Ein Termin, der gerade zum Eintragen angeboten wird.
 struct CalendarDraft: Identifiable {

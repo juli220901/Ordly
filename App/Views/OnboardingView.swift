@@ -20,7 +20,7 @@ struct OnboardingView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Du schreibst, sortedNotes sortiert. Wähle die Kategorien, in die deine Notizen einsortiert werden sollen. Das kannst du später jederzeit ändern.")
+                    Text("Du schreibst, Ordly sortiert. Wähle die Kategorien, in die deine Notizen einsortiert werden sollen. Das kannst du später jederzeit ändern.")
                         .foregroundStyle(.secondary)
                     CategoryGrid()
                 }

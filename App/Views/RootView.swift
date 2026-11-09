@@ -5,6 +5,8 @@ enum Route: Hashable {
     /// `nil` steht für „Noch nicht sortiert“.
     case category(String?)
     case trash
+    /// Feature I11
+    case archive
     /// Feature I22: Notiz einer Wiedervorlage, über die `reminderID`.
     case reminder(String)
 }

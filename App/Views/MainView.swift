@@ -5,6 +5,7 @@ import UIKit
 /// Startbildschirm: das leere Blatt. Von hier geht es zu Kategorien und Einstellungen.
 struct MainView: View {
     @Environment(SortingCoordinator.self) private var coordinator
+    @Environment(DraftImages.self) private var draftImages
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SettingsKey.draft) private var draft = ""
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
@@ -16,6 +17,11 @@ struct MainView: View {
     private var showsFavoritesBar = AppFeature.favoritesBar.isEnabledByDefault
     @AppStorage(AppFeature.quickChange.settingsKey)
     private var allowsQuickChange = AppFeature.quickChange.isEnabledByDefault
+    @AppStorage(AppFeature.images.settingsKey) private var allowsImages = AppFeature.images.isEnabledByDefault
+    /// Feature F8: Mediathek oder Kamera ist offen.
+    @State private var imageSource: ImageSource?
+    /// Feature I6: Zähler, um die Tastatur nach dem Widget „Neue Notiz“ zu öffnen.
+    @State private var focusRequest = 0
     @State private var path = DemoScene.current?.initialPath ?? []
     @State private var showsSettings = DemoScene.current?.showsSettings ?? false
     @State private var toast: SortingCoordinator.SortResult?
@@ -24,16 +30,36 @@ struct MainView: View {
     @State private var calendarDraft: CalendarDraft?
 
     private var draftIsEmpty: Bool {
-        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            EditorView(text: $draft, paperStyle: paperStyle, focusOnAppear: !(DemoScene.current?.showsSettings ?? false))
+            EditorView(
+                text: $draft,
+                paperStyle: paperStyle,
+                focusOnAppear: !(DemoScene.current?.showsSettings ?? false),
+                focusRequest: focusRequest
+            )
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if showsFavoritesBar {
-                        FavoritesBar(isEnabled: !draftIsEmpty) { category in
-                            commitDraft(to: category.id)
+                    VStack(spacing: 0) {
+                        // Feature F8: Fotos am Entwurf
+                        if !draftImages.isEmpty {
+                            ImageStrip(
+                                items: draftImages.items.map { item in
+                                    ImageStripItem(id: item.id) { try? Data(contentsOf: item.url) }
+                                },
+                                onRemove: { id in
+                                    if let item = draftImages.items.first(where: { $0.id == id }) {
+                                        draftImages.remove(item)
+                                    }
+                                }
+                            )
+                        }
+                        if showsFavoritesBar {
+                            FavoritesBar(isEnabled: !draftIsEmpty) { category in
+                                commitDraft(to: category.id)
+                            }
                         }
                     }
                 }
@@ -44,11 +70,23 @@ struct MainView: View {
                         }
                     }
                     ToolbarItem(placement: .principal) {
-                        Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        // Kurzform, wenn neben den Knöpfen wenig Platz ist („Mo., 9. Nov.“).
+                        ViewThatFits {
+                            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                            Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        if allowsImages {
+                            Menu("Foto hinzufügen", systemImage: "photo.badge.plus") {
+                                AddImageMenuItems { imageSource = $0 } onPaste: {
+                                    PastedImages.data().forEach(draftImages.add)
+                                }
+                            }
+                        }
                         if showsSortButton {
                             Button("Einsortieren", systemImage: "tray.and.arrow.down") {
                                 commitDraft()
@@ -68,6 +106,7 @@ struct MainView: View {
                     case .categories: CategoriesView()
                     case .category(let id): CategoryDetailView(categoryID: id)
                     case .trash: TrashView()
+                    case .archive: ArchiveView()
                     case .reminder(let id): ReminderNoteView(reminderID: id)
                     }
                 }
@@ -93,11 +132,29 @@ struct MainView: View {
         .sheet(isPresented: $showsSettings) {
             SettingsView()
         }
+        .imageInput($imageSource) { images in
+            images.forEach(draftImages.add)
+        }
         .calendarEventSheet($calendarDraft)
         .onChange(of: showsSettings, initial: true) { _, isShown in
             // Die Tastatur des Editors würde sonst die Einstellungen verdecken.
             if isShown {
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            } else {
+                // Feature I6: Schalter könnten sich geändert haben.
+                coordinator.updateWidgets()
+            }
+        }
+        .onOpenURL { url in
+            // Feature I6: Links aus den Widgets
+            guard let link = DeepLink(url: url) else { return }
+            showsSettings = false
+            switch link {
+            case .newNote:
+                path = []
+                focusRequest += 1
+            case .category(let id):
+                path = [.categories, .category(id)]
             }
         }
         .task {
@@ -109,6 +166,7 @@ struct MainView: View {
             case .background:
                 commitDraft()
                 coordinator.sortPendingInBackground()
+                coordinator.updateWidgets()
                 // Beim nächsten Öffnen wieder direkt auf dem leeren Blatt starten.
                 path = []
                 showsSettings = false
@@ -146,8 +204,9 @@ struct MainView: View {
 
     /// Speichert den Entwurf als Notiz, mit `categoryID` direkt in dieser Kategorie.
     private func commitDraft(to categoryID: String? = nil) {
-        if coordinator.addNote(draft, categoryID: categoryID) {
+        if coordinator.addNote(draft, images: draftImages.data(), categoryID: categoryID) {
             draft = ""
+            draftImages.removeAll()
         }
         if categoryID != nil {
             coordinator.sortPending()

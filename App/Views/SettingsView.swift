@@ -15,6 +15,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
     @AppStorage(AppFeature.processingLog.settingsKey)
     private var showsProcessingLog = AppFeature.processingLog.isEnabledByDefault
+    @AppStorage(AppFeature.iCloudSync.settingsKey)
+    private var syncsWithICloud = AppFeature.iCloudSync.isEnabledByDefault
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
@@ -56,6 +58,8 @@ struct SettingsView: View {
                     } footer: {
                         if group == .sorting {
                             Text("Schalte aus, was du nicht brauchst. Das Schreiben auf dem leeren Blatt bleibt immer gleich.")
+                        } else if group == .general, let status = iCloudStatus {
+                            Text(status)
                         }
                     }
                 }
@@ -82,6 +86,19 @@ struct SettingsView: View {
                     Button("Fertig") { dismiss() }
                 }
             }
+        }
+    }
+}
+
+extension SettingsView {
+    /// Feature I12: Hinweis, ob der Schalter schon wirkt.
+    private var iCloudStatus: String? {
+        switch (CloudSync.state, syncsWithICloud) {
+        case (.active, true): "iCloud-Sync ist aktiv."
+        case (.active, false): "iCloud-Sync endet beim nächsten Start der App."
+        case (.failed, _): "iCloud ist gerade nicht erreichbar. Bist du in den iOS-Einstellungen bei iCloud angemeldet?"
+        case (.off, true): "iCloud-Sync beginnt beim nächsten Start der App."
+        case (.off, false): nil
         }
     }
 }

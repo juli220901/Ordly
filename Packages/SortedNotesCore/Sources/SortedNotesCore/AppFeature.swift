@@ -15,6 +15,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case sortingFeedback
     case quickChange
     case favoritesBar
+    case images
     case mergeDuplicates
     case aisleGrouping
     case deadlines
@@ -22,10 +23,15 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case similarNotes
     case search
     case trash
+    case archive
+    case linkPreviews
     case reminders
     case calendarEvents
+    case remindersApp
     case categoryLock
     case introduction
+    case widgets
+    case iCloudSync
     case processingLog
 
     /// Abschnitte in den Einstellungen.
@@ -75,16 +81,22 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "I25"
         case .introduction: "I28"
         case .processingLog: "I18"
+        case .images: "F8"
+        case .archive: "I11"
+        case .linkPreviews: "I10"
+        case .remindersApp: "I3"
+        case .widgets: "I6"
+        case .iCloudSync: "I12"
         }
     }
 
     public var group: Group {
         switch self {
         case .automaticSorting, .splitNotes, .categorySuggestions: .sorting
-        case .sortButton, .sortingFeedback, .quickChange, .favoritesBar: .editor
-        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash: .notes
-        case .reminders, .calendarEvents, .categoryLock: .privacy
-        case .introduction: .general
+        case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
+        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash, .archive, .linkPreviews: .notes
+        case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
+        case .introduction, .widgets, .iCloudSync: .general
         case .processingLog: .development
         }
     }
@@ -110,6 +122,12 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "Kategorien sperren"
         case .introduction: "Einführung beim ersten Start"
         case .processingLog: "Verarbeitungsprotokoll"
+        case .images: "Fotos in Notizen"
+        case .archive: "Archiv"
+        case .linkPreviews: "Link-Vorschau"
+        case .remindersApp: "An Erinnerungen übergeben"
+        case .widgets: "Widgets"
+        case .iCloudSync: "iCloud-Sync"
         }
     }
 
@@ -153,6 +171,18 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Kurze Einführung beim ersten Start, in der sich eine Beispielnotiz einsortiert."
         case .processingLog:
             "Zeigt für die letzten Notizen Original, Kategorie und Ergebnis von Apple Intelligence, zum Kopieren und Weitergeben."
+        case .images:
+            "Fotos aus der Mediathek, der Kamera oder der Zwischenablage an eine Notiz hängen. Text auf dem Foto hilft beim Sortieren."
+        case .archive:
+            "Erledigte Notizen archivieren statt löschen. Sie verschwinden aus der Kategorie und bleiben im Archiv auffindbar."
+        case .linkPreviews:
+            "Zeigt für Links in Notizen Titel und Vorschaubild der Webseite. Dafür lädt Ordly die Seite aus dem Internet."
+        case .remindersApp:
+            "To-dos und Einkaufslisten in Apples Erinnerungen-App übernehmen. Du wählst vorher aus, was übernommen wird."
+        case .widgets:
+            "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und deine Einkaufsliste auf einen Blick."
+        case .iCloudSync:
+            "Notizen und Kategorien über iCloud mit deinen anderen Geräten abgleichen. Wirkt nach dem nächsten Start der App."
         }
     }
 
@@ -177,12 +207,18 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "lock"
         case .introduction: "play.circle"
         case .processingLog: "list.bullet.clipboard"
+        case .images: "photo"
+        case .archive: "archivebox"
+        case .linkPreviews: "link"
+        case .remindersApp: "list.bullet.rectangle"
+        case .widgets: "widget.small"
+        case .iCloudSync: "icloud"
         }
     }
 
     public var isEnabledByDefault: Bool {
         switch self {
-        case .favoritesBar, .processingLog: false
+        case .favoritesBar, .processingLog, .iCloudSync: false
         default: true
         }
     }

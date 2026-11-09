@@ -31,14 +31,28 @@ grep -rn "Feature I17" App Packages
 | F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt` |
 | I25 | `categoryLock` – Kategorien sperren | an | `SortingCoordinator` (gesperrte Kategorien), `LockedCategoryView`, Option `isLocked`, `NSFaceIDUsageDescription` in `project.yml` |
 | I28 | `introduction` – Einführung beim ersten Start | an | `OnboardingView` (`IntroductionView`) |
+| F8 | `images` – Fotos in Notizen | an | `Note.images`, `NoteImage`, `ImageContext.swift`, `ImageAnalyzer`, `NoteImages.swift` (`ImageStrip`, `AddImageMenuItems`), `DraftImages`, `MainView` (Toolbar), `NoteDetailView`, `SortingCoordinator` (Fotos auswerten, `addImages`), `NSCameraUsageDescription` und `NSPhotoLibraryAddUsageDescription` in `project.yml` |
+| I11 | `archive` – Archiv | an | `Note.archivedAt`, `ArchiveView`, `NotesListView` (Wischen, Kontextmenü), `CategoriesView` (Abschnitt Archiv, Suche), `SortingCoordinator.archive` |
+| I10 | `linkPreviews` – Link-Vorschau | an | `LinkDetection.swift`, `LinkPreviews.swift`, `NoteRow`, `NoteDetailView` |
+| I3 | `remindersApp` – An Erinnerungen übergeben | an | `ReminderDraft.swift`, `RemindersExport.swift`, `ChecklistView` (Toolbar, Kontextmenü), `NotesListView`, `NoteDetailView`, `Note.remindersAddedAt`, `NSRemindersFullAccessUsageDescription` in `project.yml` |
+| I6 | `widgets` – Widgets | an | Ziel `OrdlyWidgets` (`Widgets/`), `WidgetSnapshot.swift`, `DeepLink.swift`, `WidgetSync`, `MainView.onOpenURL`, App Group in `project.yml` |
+| I12 | `iCloudSync` – iCloud-Sync | aus | `CloudSync`, `CategoryStore` (iCloud-Schlüsselspeicher), `SettingsView` (Hinweis), iCloud-Entitlements und `UIBackgroundModes` in `project.yml` |
 | I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
 
 Ohne eigenen Schalter, weil pro Kategorie einstellbar: Ankreuzliste (F1),
 Textbearbeitung (F2), Kürzen (F9). Lernen aus Korrekturen (I2) läuft immer
 im Hintergrund.
 
-Nicht umgesetzt: I27 (gemeinsame Liste). Braucht iCloud-Sync (I12) und damit
-einen bezahlten Apple-Developer-Account.
+Nicht umgesetzt: I27 (gemeinsame Liste). Baut auf iCloud-Sync (I12) auf.
+
+Hinweise:
+- **I12** wirkt erst beim nächsten Start, weil die Datenbank nur beim Start
+  geöffnet wird. Damit CloudKit funktioniert, haben alle Felder der Modelle
+  Standardwerte und alle Beziehungen sind optional. Das muss bei neuen
+  Feldern so bleiben.
+- **I6** und **I12** brauchen den bezahlten Apple-Developer-Account (App
+  Group, iCloud). Ausgeschaltet bleiben die Widgets installiert und zeigen
+  einen Hinweis.
 
 ## Eine Funktion ganz entfernen
 

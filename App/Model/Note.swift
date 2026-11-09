@@ -1,16 +1,19 @@
 import Foundation
 import SwiftData
 
+// Alle Felder haben Standardwerte und alle Beziehungen sind optional, weil
+// iCloud-Sync (Feature I12, CloudKit) das verlangt.
+
 @Model
 final class Note {
-    var text: String
-    var createdAt: Date
-    var updatedAt: Date
+    var text: String = ""
+    var createdAt: Date = Date.now
+    var updatedAt: Date = Date.now
     /// ID aus der `CategoryConfiguration`, `nil` solange die Notiz noch nicht sortiert ist.
     var categoryID: String?
     var sortedAt: Date?
     /// Vom Nutzer zugeordnet statt vom Modell einsortiert.
-    var isManuallyAssigned: Bool
+    var isManuallyAssigned: Bool = false
     /// Ursprünglicher Text, falls er beim Kürzen ersetzt wurde.
     var originalText: String? = nil
     /// Muss nach dem Einsortieren noch gekürzt bzw. in Einträge zerlegt werden.
@@ -18,6 +21,8 @@ final class Note {
     var needsProcessing: Bool = false
     /// Zeitpunkt, zu dem die Notiz in den Papierkorb gelegt wurde.
     var deletedAt: Date? = nil
+    /// Feature I11: Zeitpunkt, zu dem die Notiz archiviert wurde.
+    var archivedAt: Date? = nil
     /// Feature I26: oben in der Kategorie angeheftet.
     var isPinned: Bool = false
     /// Feature I22: Zeitpunkt der Wiedervorlage und Kennung der Mitteilung.
@@ -25,8 +30,13 @@ final class Note {
     var reminderID: String? = nil
     /// Feature F7: Zeitpunkt, zu dem der erkannte Termin in den Kalender eingetragen wurde.
     var calendarEventAddedAt: Date? = nil
+    /// Feature I3: Zeitpunkt, zu dem die Notiz an die Erinnerungen-App übergeben wurde.
+    var remindersAddedAt: Date? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
-    var items: [ListItem] = []
+    var items: [ListItem]? = []
+    /// Feature F8
+    @Relationship(deleteRule: .cascade, inverse: \NoteImage.note)
+    var images: [NoteImage]? = []
 
     init(text: String, createdAt: Date = .now, categoryID: String? = nil, needsProcessing: Bool = true) {
         self.text = text
@@ -38,17 +48,33 @@ final class Note {
         self.needsProcessing = needsProcessing
     }
 
+    var allItems: [ListItem] {
+        items ?? []
+    }
+
     var sortedItems: [ListItem] {
-        items.sorted { $0.position < $1.position }
+        allItems.sorted { $0.position < $1.position }
+    }
+
+    /// Feature F8
+    var sortedImages: [NoteImage] {
+        (images ?? []).sorted { $0.position < $1.position }
+    }
+
+    /// Text für Listen: bei reinen Fotonotizen „Foto“.
+    var displayText: String {
+        if !text.isEmpty { return text }
+        let count = images?.count ?? 0
+        return count > 1 ? "\(count) Fotos" : count == 1 ? "Foto" : ""
     }
 }
 
 /// Ein Eintrag einer Ankreuzliste, gehört zu einer Notiz.
 @Model
 final class ListItem {
-    var text: String
-    var isDone: Bool
-    var position: Int
+    var text: String = ""
+    var isDone: Bool = false
+    var position: Int = 0
     /// Feature I20: `Aisle.rawValue` der Supermarkt-Abteilung.
     var section: String? = nil
     var note: Note?
@@ -57,5 +83,25 @@ final class ListItem {
         self.text = text
         self.position = position
         self.isDone = isDone
+    }
+}
+
+/// Feature F8: ein Foto einer Notiz.
+@Model
+final class NoteImage {
+    /// JPEG, außerhalb der Datenbank gespeichert.
+    @Attribute(.externalStorage) var data: Data?
+    var position: Int = 0
+    var createdAt: Date = Date.now
+    /// Von Vision erkannt, `nil` solange noch nicht ausgewertet.
+    var recognizedText: String? = nil
+    /// Grobe Bildinhalte, mit Komma getrennt.
+    var labels: String? = nil
+    var analyzedAt: Date? = nil
+    var note: Note?
+
+    init(data: Data, position: Int) {
+        self.data = data
+        self.position = position
     }
 }

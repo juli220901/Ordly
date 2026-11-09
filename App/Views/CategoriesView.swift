@@ -7,9 +7,13 @@ struct CategoriesView: View {
     @Environment(CategoryStore.self) private var store
     @AppStorage(AppFeature.search.settingsKey) private var showsSearch = AppFeature.search.isEnabledByDefault
     @AppStorage(AppFeature.trash.settingsKey) private var showsTrash = AppFeature.trash.isEnabledByDefault
-    @Query(filter: #Predicate<Note> { $0.deletedAt == nil }, sort: \Note.createdAt, order: .reverse)
+    @AppStorage(AppFeature.archive.settingsKey) private var showsArchive = AppFeature.archive.isEnabledByDefault
+    @Query(filter: #Predicate<Note> { $0.deletedAt == nil && $0.archivedAt == nil }, sort: \Note.createdAt, order: .reverse)
     private var notes: [Note]
     @Query(filter: #Predicate<Note> { $0.deletedAt != nil }) private var trashedNotes: [Note]
+    /// Feature I11
+    @Query(filter: #Predicate<Note> { $0.deletedAt == nil && $0.archivedAt != nil }, sort: \Note.createdAt, order: .reverse)
+    private var archivedNotes: [Note]
     @State private var query = ""
 
     var body: some View {
@@ -83,6 +87,18 @@ struct CategoriesView: View {
                 }
             }
 
+            if showsArchive, !archivedNotes.isEmpty {
+                Section {
+                    NavigationLink(value: Route.archive) {
+                        HStack {
+                            Label("Archiv", systemImage: "archivebox")
+                            Spacer()
+                            CountText(count: archivedNotes.count)
+                        }
+                    }
+                }
+            }
+
             if showsTrash, !trashedNotes.isEmpty {
                 Section {
                     NavigationLink(value: Route.trash) {
@@ -99,11 +115,13 @@ struct CategoriesView: View {
 
     private var searchResults: some View {
         // Notizen gesperrter Kategorien (Feature I25) tauchen in der Suche nicht auf.
-        let matches = notes.filter { note in
+        // Archivierte (I11) schon, und auch Text auf Fotos (F8) wird durchsucht.
+        let matches = (notes + archivedNotes).filter { note in
             !coordinator.isLocked(note.categoryID) && (
                 note.text.localizedStandardContains(query)
                     || (note.originalText?.localizedStandardContains(query) ?? false)
-                    || note.items.contains { $0.text.localizedStandardContains(query) }
+                    || note.allItems.contains { $0.text.localizedStandardContains(query) }
+                    || (note.images ?? []).contains { $0.recognizedText?.localizedStandardContains(query) ?? false }
             )
         }
         return List(matches) { note in

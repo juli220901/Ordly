@@ -1,4 +1,4 @@
-# sortedNotes – Konzept
+# Ordly – Konzept
 
 ## Idee
 

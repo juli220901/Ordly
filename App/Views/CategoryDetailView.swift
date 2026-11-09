@@ -44,14 +44,16 @@ private struct NotesListView: View {
     @AppStorage(AppFeature.pinning.settingsKey) private var allowsPinning = AppFeature.pinning.isEnabledByDefault
     @AppStorage(AppFeature.similarNotes.settingsKey) private var findsSimilar = AppFeature.similarNotes.isEnabledByDefault
     @AppStorage(SettingsKey.dismissedSimilarPairs) private var dismissedPairs = ""
+    @AppStorage(AppFeature.archive.settingsKey) private var allowsArchive = AppFeature.archive.isEnabledByDefault
     @State private var calendarDraft: CalendarDraft?
+    @State private var remindersExport: RemindersExport?
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
         self.categoryID = categoryID
         self.symbol = symbol
         _notes = Query(
-            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil },
+            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil && $0.archivedAt == nil },
             sort: \Note.createdAt,
             order: .reverse
         )
@@ -100,6 +102,18 @@ private struct NotesListView: View {
                         .tint(.orange)
                     }
                 }
+                .swipeActions(edge: .trailing) {
+                    Button("Löschen", systemImage: "trash", role: .destructive) {
+                        withAnimation { coordinator.delete(note) }
+                    }
+                    // Feature I11
+                    if allowsArchive {
+                        Button("Archivieren", systemImage: "archivebox") {
+                            withAnimation { coordinator.archive(note) }
+                        }
+                        .tint(.indigo)
+                    }
+                }
                 .contextMenu {
                     if allowsPinning {
                         Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
@@ -108,7 +122,13 @@ private struct NotesListView: View {
                     }
                     ReminderMenu(note: note)
                     CalendarMenuButton(note: note) { calendarDraft = $0 }
+                    RemindersMenuButton(note: note) { remindersExport = $0 }
                     MoveMenu(note: note)
+                    if allowsArchive {
+                        Button("Archivieren", systemImage: "archivebox") {
+                            coordinator.archive(note)
+                        }
+                    }
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         coordinator.delete(note)
                     }
@@ -130,6 +150,7 @@ private struct NotesListView: View {
             }
         }
         .calendarEventSheet($calendarDraft)
+        .remindersExportSheet($remindersExport)
     }
 
     // MARK: Feature I24
@@ -139,7 +160,8 @@ private struct NotesListView: View {
     }
 
     private func similarPair(in notes: [Note]) -> (Note, Note)? {
-        let candidates = Array(notes.prefix(100))
+        // Reine Fotonotizen (Feature F8) haben keinen Text zum Vergleichen.
+        let candidates = Array(notes.filter { !$0.text.isEmpty }.prefix(100))
         let dismissed = Set(dismissedPairs.split(separator: ",").map(String.init))
         for pair in SimilarNotes.pairs(in: candidates.map(\.text)) {
             let first = candidates[pair.first]
@@ -196,8 +218,21 @@ struct NoteRow: View {
     @Environment(CategoryStore.self) private var store
     @AppStorage(AppFeature.pinning.settingsKey) private var allowsPinning = AppFeature.pinning.isEnabledByDefault
     @AppStorage(AppFeature.reminders.settingsKey) private var allowsReminders = AppFeature.reminders.isEnabledByDefault
+    @AppStorage(AppFeature.linkPreviews.settingsKey) private var showsLinks = AppFeature.linkPreviews.isEnabledByDefault
 
     var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            details
+            // Feature F8: erstes Foto als Vorschaubild.
+            if let image = note.sortedImages.first {
+                Spacer(minLength: 0)
+                Thumbnail(key: String(describing: image.persistentModelID), side: 44) { image.data }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if allowsPinning, note.isPinned {
@@ -205,7 +240,7 @@ struct NoteRow: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
-                Text(note.text)
+                Text(note.displayText)
                     .lineLimit(3)
             }
             HStack(spacing: 6) {
@@ -221,11 +256,19 @@ struct NoteRow: View {
                 if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
                     CompactLabel(remindAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()), systemImage: "bell")
                 }
+                // Feature I10: nur die Adresse, ohne etwas zu laden.
+                if showsLinks, let url = LinkDetection.links(in: note.text).first {
+                    CompactLabel(LinkDetection.displayHost(of: url), systemImage: "link")
+                        .lineLimit(1)
+                }
+                // Feature I11: in der Suche erkennbar.
+                if note.archivedAt != nil {
+                    CompactLabel("Archiv", systemImage: "archivebox")
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 2)
     }
 }
 
@@ -257,37 +300,45 @@ struct NoteDetailView: View {
     @State private var reminderDate = Date.now.addingTimeInterval(3_600)
     @State private var reminderFailed = false
     @State private var calendarDraft: CalendarDraft?
+    @State private var remindersExport: RemindersExport?
+    @State private var imageSource: ImageSource?
     @AppStorage(AppFeature.calendarEvents.settingsKey)
     private var allowsCalendar = AppFeature.calendarEvents.isEnabledByDefault
+    @AppStorage(AppFeature.images.settingsKey) private var allowsImages = AppFeature.images.isEnabledByDefault
+    @AppStorage(AppFeature.archive.settingsKey) private var allowsArchive = AppFeature.archive.isEnabledByDefault
+    @AppStorage(AppFeature.linkPreviews.settingsKey) private var showsLinks = AppFeature.linkPreviews.isEnabledByDefault
 
     /// Feature F7: Unter der Notiz steht ein Terminvorschlag.
     private var showsCalendarSuggestion: Bool {
         allowsCalendar && note.appointment() != nil
     }
 
+    /// Unter dem Text steht etwas (Termin, Erinnerung, Original oder Link).
+    private var hasExtras: Bool {
+        note.originalText != nil || note.remindAt != nil || showsCalendarSuggestion
+            || (showsLinks && !LinkDetection.links(in: note.text).isEmpty)
+    }
+
     var body: some View {
         EditorView(text: $note.text, paperStyle: paperStyle, focusOnAppear: false)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    CalendarSuggestionBar(note: note) { calendarDraft = $0 }
-                        .font(.footnote)
-                    if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
-                        Label("Erinnerung \(remindAt.formatted(date: .abbreviated, time: .shortened))", systemImage: "bell")
-                            .font(.footnote)
+                VStack(alignment: .leading, spacing: 0) {
+                    // Feature F8
+                    let images = note.sortedImages
+                    if !images.isEmpty {
+                        ImageStrip(
+                            items: images.map { image in
+                                ImageStripItem(id: String(describing: image.persistentModelID)) { image.data }
+                            },
+                            onRemove: { id in
+                                if let image = images.first(where: { String(describing: $0.persistentModelID) == id }) {
+                                    coordinator.deleteImage(image)
+                                }
+                            }
+                        )
                     }
-                    if let original = note.originalText {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Original")
-                                .font(.caption.weight(.semibold))
-                            Text(original)
-                                .font(.footnote)
-                        }
-                    }
+                    extras
                 }
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.vertical, note.originalText == nil && note.remindAt == nil && !showsCalendarSuggestion ? 0 : 10)
                 .background(.bar)
             }
             .navigationTitle(note.createdAt.formatted(date: .abbreviated, time: .shortened))
@@ -295,9 +346,17 @@ struct NoteDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Mehr", systemImage: "ellipsis.circle") {
-                        if allowsPinning {
+                        if allowsPinning, note.archivedAt == nil {
                             Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
                                 coordinator.togglePin(note)
+                            }
+                        }
+                        // Feature F8
+                        if allowsImages {
+                            Menu("Foto hinzufügen", systemImage: "photo.badge.plus") {
+                                AddImageMenuItems { imageSource = $0 } onPaste: {
+                                    coordinator.addImages(PastedImages.data(), to: note)
+                                }
                             }
                         }
                         ReminderMenu(note: note) {
@@ -306,6 +365,7 @@ struct NoteDetailView: View {
                             reminderFailed = true
                         }
                         CalendarMenuButton(note: note) { calendarDraft = $0 }
+                        RemindersMenuButton(note: note) { remindersExport = $0 }
                         MoveMenu(note: note)
                         if let original = note.originalText {
                             Button("Original wiederherstellen", systemImage: "arrow.uturn.backward") {
@@ -313,9 +373,23 @@ struct NoteDetailView: View {
                                 note.originalText = nil
                             }
                         }
+                        // Feature I11
+                        if note.archivedAt != nil {
+                            Button("Zurückholen", systemImage: "arrow.uturn.backward") {
+                                coordinator.unarchive(note)
+                            }
+                        } else if allowsArchive {
+                            Button("Archivieren", systemImage: "archivebox") {
+                                coordinator.archive(note)
+                            }
+                        }
                     }
                 }
             }
+            .imageInput($imageSource) { images in
+                coordinator.addImages(images, to: note)
+            }
+            .remindersExportSheet($remindersExport)
             .sheet(isPresented: $picksReminderDate) {
                 NavigationStack {
                     DatePicker("Erinnern am", selection: $reminderDate, in: Date.now...)
@@ -346,10 +420,35 @@ struct NoteDetailView: View {
             .alert("Mitteilungen nicht erlaubt", isPresented: $reminderFailed) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Erlaube Mitteilungen für sortedNotes in den iOS-Einstellungen, um Erinnerungen zu bekommen.")
+                Text("Erlaube Mitteilungen für Ordly in den iOS-Einstellungen, um Erinnerungen zu bekommen.")
             }
             .onChange(of: note.text) {
                 note.updatedAt = .now
             }
+    }
+
+    /// Termin, Erinnerung, Link-Vorschau und Original unter dem Text.
+    private var extras: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CalendarSuggestionBar(note: note) { calendarDraft = $0 }
+                .font(.footnote)
+            LinkPreviews(text: note.text)
+            if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
+                Label("Erinnerung \(remindAt.formatted(date: .abbreviated, time: .shortened))", systemImage: "bell")
+                    .font(.footnote)
+            }
+            if let original = note.originalText {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Original")
+                        .font(.caption.weight(.semibold))
+                    Text(original)
+                        .font(.footnote)
+                }
+            }
+        }
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, hasExtras ? 10 : 0)
     }
 }
