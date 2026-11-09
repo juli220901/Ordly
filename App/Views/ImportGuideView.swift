@@ -7,7 +7,12 @@ struct ImportGuideView: View {
     @State private var copied = false
 
     /// Beschreibung für den Assistenten in der Kurzbefehle-App.
-    static let prompt = "Suche alle meine Notizen in der Notizen-App, ohne Limit. Gehe jede Notiz einzeln durch und führe für jede die Aktion „Notiz in Ordly importieren“ aus. Übergib dabei als „Text“ den Inhalt der Notiz, als „Erstellt am“ ihr Erstellungsdatum und als „Ordner“ den Namen ihres Ordners."
+    static let prompt = """
+        Baue genau diese drei Schritte, ohne weitere Aktionen und ohne etwas anzuzeigen:
+        1. „Notizen suchen“ ohne Filter, „Beschränken“ aus.
+        2. „Mit jedem Objekt aus Notizen wiederholen“.
+        3. Innerhalb der Wiederholung, also vor „Wiederholung beenden“: die Ordly-Aktion „Notiz in Ordly importieren“ mit Text = Wiederholungsobjekt, Erstellt am = Erstellungsdatum des Wiederholungsobjekts, Ordner = Ordner des Wiederholungsobjekts.
+        """
 
     var body: some View {
         List {
@@ -44,12 +49,16 @@ struct ImportGuideView: View {
                     Text("Tippe unten auf „Kurzbefehle öffnen“. Fragt die App, was der Kurzbefehl tun soll, füge den kopierten Text ein und schicke ihn ab.")
                 }
                 Step(number: 3, title: "Ergebnis prüfen") {
-                    Text("Der fertige Kurzbefehl sollte ungefähr so aussehen:")
-                    ActionBlock(symbol: "note.text", color: .yellow, text: "Notizen suchen")
-                    ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholen mit jedem Objekt in Notizen")
+                    Text("Der Assistent macht oft kleine Fehler. Der fertige Kurzbefehl muss so aussehen, genau in dieser Reihenfolge:")
+                    ActionBlock(symbol: "note.text", color: .yellow, text: "Notiz suchen")
+                    ActionBlock(symbol: "repeat", color: .gray, text: "Mit jedem Objekt aus Notiz wiederholen")
                     ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Wiederholungsobjekt in Ordly importieren", indented: true)
-                    Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil: Bei „Erstellt am“ sollte das Erstellungsdatum stehen, bei „Ordner“ der Ordner der Notiz. Fehlt etwas, sag es dem Assistenten oder ergänze es von Hand (siehe unten).")
-                        .foregroundStyle(.secondary)
+                    ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholung beenden")
+                    Text("So behebst du die häufigsten Fehler:")
+                    Fix(text: "Steht da „Notiz anzeigen“ oder eine andere Aktion? Mit ✕ löschen.")
+                    Fix(text: "Steht die Ordly-Aktion unter „Wiederholung beenden“? Gedrückt halten und zwischen „wiederholen“ und „Wiederholung beenden“ ziehen.")
+                    Fix(text: "Steht in der Ordly-Aktion nur grau „Text“? Antippen und „Wiederholungsobjekt“ wählen.")
+                    Fix(text: "Tippe in der Ordly-Aktion auf ›. Bei „Erstellt am“ das Wiederholungsobjekt einsetzen, nochmal antippen und „Erstellungsdatum“ wählen. Bei „Ordner“ genauso „Ordner“ wählen.")
                 }
                 Step(number: 4, title: "Ausführen") {
                     Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
@@ -70,16 +79,16 @@ struct ImportGuideView: View {
             Section {
                 DisclosureGroup("Kurzbefehl von Hand bauen") {
                     Step(number: 1, title: "Notizen suchen") {
-                        Text("Füge die Aktion „Notizen suchen“ der Notizen-App hinzu. Lass die Filter leer, dann findet sie alle Notizen. Schalte „Limit“ aus.")
+                        Text("Tippe auf „Bearbeiten“ und füge die Aktion „Notizen suchen“ der Notizen-App hinzu. Lass die Filter leer, dann findet sie alle Notizen. „Beschränken“ bleibt aus.")
                     }
                     Step(number: 2, title: "Jede Notiz durchgehen") {
-                        Text("Füge „Wiederholen mit jedem Objekt“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen.")
+                        Text("Füge „Mit jedem Objekt wiederholen“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen, darunter erscheint „Wiederholung beenden“.")
                     }
                     Step(number: 3, title: "An Ordly übergeben") {
-                        Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Wiederholen“ und „Wiederholen beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
+                        Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Mit jedem Objekt aus Notiz wiederholen“ und „Wiederholung beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
                     }
                     Step(number: 4, title: "Datum und Ordner mitgeben") {
-                        Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
+                        Text("Tippe in der Ordly-Aktion auf den Pfeil ›. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
                     }
                 }
             } footer: {
@@ -150,6 +159,21 @@ private struct ActionBlock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
         .padding(.leading, indented ? 16 : 0)
+    }
+}
+
+/// Ein Hinweis zum Beheben eines Fehlers im Kurzbefehl.
+private struct Fix: View {
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "wrench.adjustable")
+                .foregroundStyle(.tint)
+        }
+        .font(.subheadline)
     }
 }
 
