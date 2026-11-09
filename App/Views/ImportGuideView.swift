@@ -11,7 +11,7 @@ struct ImportGuideView: View {
         Baue genau diese drei Schritte, ohne weitere Aktionen und ohne etwas anzuzeigen:
         1. „Notizen suchen“ ohne Filter, „Beschränken“ aus.
         2. „Mit jedem Objekt aus Notizen wiederholen“.
-        3. Innerhalb der Wiederholung, also vor „Wiederholung beenden“: die Ordly-Aktion „Notiz in Ordly importieren“ mit Text = Wiederholungsobjekt, Erstellt am = Erstellungsdatum des Wiederholungsobjekts, Ordner = Ordner des Wiederholungsobjekts.
+        3. Innerhalb der Wiederholung, also vor „Wiederholung beenden“: die Ordly-Aktion „Notiz in Ordly importieren“ mit Text = Eigenschaft „Text“ von „Objekt wiederholen“, Erstellt am = Eigenschaft „Erstellungsdatum“ von „Objekt wiederholen“, Ordner = Eigenschaft „Ordner“ von „Objekt wiederholen“.
         """
 
     var body: some View {
@@ -52,13 +52,14 @@ struct ImportGuideView: View {
                     Text("Der Assistent macht oft kleine Fehler. Der fertige Kurzbefehl muss so aussehen, genau in dieser Reihenfolge:")
                     ActionBlock(symbol: "note.text", color: .yellow, text: "Notiz suchen")
                     ActionBlock(symbol: "repeat", color: .gray, text: "Mit jedem Objekt aus Notiz wiederholen")
-                    ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Wiederholungsobjekt in Ordly importieren", indented: true)
+                    ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Text in Ordly importieren", indented: true)
                     ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholung beenden")
                     Text("So behebst du die häufigsten Fehler:")
                     Fix(text: "Steht da „Notiz anzeigen“ oder eine andere Aktion? Mit ✕ löschen.")
                     Fix(text: "Steht die Ordly-Aktion unter „Wiederholung beenden“? Gedrückt halten und zwischen „wiederholen“ und „Wiederholung beenden“ ziehen.")
-                    Fix(text: "Steht in der Ordly-Aktion nur grau „Text“? Antippen und „Wiederholungsobjekt“ wählen.")
-                    Fix(text: "Tippe in der Ordly-Aktion auf ›. Bei „Erstellt am“ das Wiederholungsobjekt einsetzen, nochmal antippen und „Erstellungsdatum“ wählen. Bei „Ordner“ genauso „Ordner“ wählen.")
+                    Fix(text: "Steht in der Ordly-Aktion nur grau „Text“? Antippen und „Objekt wiederholen“ einsetzen.")
+                    Fix(text: "Wichtig: Tippe danach das blaue „Objekt wiederholen“ an und wähle die Eigenschaft „Text“. Sonst meldet Kurzbefehle „Keine Konvertierung von Notiz in Text“. Richtig ist es, wenn dort „Text in Ordly importieren“ mit blauem „Text“ steht.")
+                    Fix(text: "Tippe in der Ordly-Aktion auf ›. Bei „Erstellt am“ „Objekt wiederholen“ einsetzen, antippen und „Erstellungsdatum“ wählen. Bei „Ordner“ genauso „Ordner“ wählen.")
                 }
                 Step(number: 4, title: "Ausführen") {
                     Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
@@ -86,10 +87,10 @@ struct ImportGuideView: View {
                         Text("Füge „Mit jedem Objekt wiederholen“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen, darunter erscheint „Wiederholung beenden“.")
                     }
                     Step(number: 3, title: "An Ordly übergeben") {
-                        Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Mit jedem Objekt aus Notiz wiederholen“ und „Wiederholung beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
+                        Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Mit jedem Objekt aus Notiz wiederholen“ und „Wiederholung beenden“. Tippe auf „Text“, setze „Objekt wiederholen“ ein, tippe es nochmal an und wähle die Eigenschaft „Text“.")
                     }
                     Step(number: 4, title: "Datum und Ordner mitgeben") {
-                        Text("Tippe in der Ordly-Aktion auf den Pfeil ›. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
+                        Text("Tippe in der Ordly-Aktion auf den Pfeil ›. Setze bei „Erstellt am“ „Objekt wiederholen“ ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
                     }
                 }
             } footer: {
