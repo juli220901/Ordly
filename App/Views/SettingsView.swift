@@ -46,6 +46,17 @@ struct SettingsView: View {
                     Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und die Favoriten für die Leiste über der Tastatur.")
                 }
 
+                // Feature I31
+                if allowsImport {
+                    Section {
+                        NavigationLink(value: SettingsRoute.importGuide) {
+                            Label("Apple Notizen importieren", systemImage: "square.and.arrow.down.on.square")
+                        }
+                    } footer: {
+                        Text("Schritt für Schritt erklärt: deine bisherigen Notizen mit einem Kurzbefehl nach Ordly holen.")
+                    }
+                }
+
                 // Alle Schalter aus `AppFeature`, nach Gruppen. Übersicht: docs/FEATURE-SCHALTER.md
                 ForEach(AppFeature.Group.allCases, id: \.self) { group in
                     Section {
@@ -53,12 +64,6 @@ struct SettingsView: View {
                             FeatureToggle(feature: feature)
                             if feature == .calendarEvents {
                                 CalendarModePicker()
-                            }
-                            // Feature I31
-                            if feature == .importNotes, allowsImport {
-                                NavigationLink(value: SettingsRoute.importGuide) {
-                                    Label("Anleitung: Apple Notizen importieren", systemImage: "list.number")
-                                }
                             }
                         }
                         if group == .development, showsProcessingLog {

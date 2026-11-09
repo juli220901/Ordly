@@ -27,6 +27,8 @@ enum DemoScene: String {
     case stil
     /// Einstellungen → Verarbeitungsprotokoll
     case protokoll
+    /// Einstellungen → Apple Notizen importieren (Feature I31)
+    case import_ = "import"
     /// Feature F7: Notiz mit Terminvorschlag
     case termin
     /// Feature F8: Entwurf mit Fotos
@@ -66,6 +68,7 @@ enum DemoScene: String {
         case .favoriten: [.favorites]
         case .stil: [.categories, .categoryOptions("business")]
         case .protokoll: [.processingLog]
+        case .import_: [.importGuide]
         default: []
         }
     }

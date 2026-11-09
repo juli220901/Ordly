@@ -1,38 +1,49 @@
 import SwiftUI
 
-/// Feature I31: Anleitung für den Kurzbefehl, der Apple Notizen nach Ordly holt.
+/// Feature I31: erklärt, wie man Apple Notizen über einen Kurzbefehl nach Ordly holt.
 struct ImportGuideView: View {
     @Environment(\.openURL) private var openURL
-
-    private let steps: [(title: String, detail: String)] = [
-        ("Neuen Kurzbefehl anlegen", "Öffne die Kurzbefehle-App und tippe auf „+“."),
-        ("„Notizen suchen“ hinzufügen", "Suche die Aktion der Notizen-App. Ohne Filter findet sie alle Notizen. Schalte „Limit“ aus."),
-        ("„Wiederholen mit jedem Objekt“ hinzufügen", "Die Aktion geht die gefundenen Notizen der Reihe nach durch."),
-        ("„Notiz in Ordly importieren“ hineinziehen", "Setze bei „Text“ das „Wiederholungsobjekt“ ein. Tippe auf den Pfeil der Aktion und setze bei „Erstellt am“ und „Ordner“ ebenfalls das Wiederholungsobjekt ein und wähle dessen Erstellungsdatum bzw. Ordner."),
-        ("Kurzbefehl ausführen", "Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf."),
-    ]
 
     var body: some View {
         List {
             Section {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(index + 1)")
-                            .font(.headline)
-                            .foregroundStyle(.tint)
-                            .monospacedDigit()
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(step.title)
-                                .font(.headline)
-                            Text(step.detail)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 2)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "square.and.arrow.down.on.square")
+                        .font(.system(size: 40))
+                        .foregroundStyle(.tint)
+                    Text("Deine Apple Notizen in Ordly")
+                        .font(.title2.bold())
+                    Text("Apple erlaubt anderen Apps nicht, direkt auf deine Notizen zuzugreifen. Mit einem kleinen Kurzbefehl geht es trotzdem: Er liest alle Notizen aus und gibt sie einzeln an Ordly weiter. Das dauert etwa zwei Minuten zum Einrichten.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-            } footer: {
-                Text("Heißt ein Ordner wie eine deiner Kategorien, landen seine Notizen direkt dort. Alle anderen sortiert Ordly ein, sobald du die App öffnest. Gesperrte Notizen gibt Apple nicht heraus.")
+                .padding(.vertical, 6)
+            }
+
+            Section("Kurzbefehl einrichten") {
+                Step(number: 1, title: "Kurzbefehle-App öffnen") {
+                    Text("Tippe unten auf „Kurzbefehle öffnen“ oder öffne die App selbst und tippe oben rechts auf „+“.")
+                }
+                Step(number: 2, title: "Notizen suchen") {
+                    Text("Tippe auf „Aktion hinzufügen“, suche nach „Notizen suchen“ und wähle die Aktion der Notizen-App. Lass die Filter leer, dann findet sie alle Notizen. Schalte „Limit“ aus.")
+                    ActionBlock(symbol: "note.text", color: .yellow, text: "Notizen suchen")
+                }
+                Step(number: 3, title: "Jede Notiz durchgehen") {
+                    Text("Füge „Wiederholen mit jedem Objekt“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen.")
+                    ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholen mit jedem Objekt in Notizen")
+                }
+                Step(number: 4, title: "An Ordly übergeben") {
+                    Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Wiederholen“ und „Wiederholen beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
+                    ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Wiederholungsobjekt in Ordly importieren", indented: true)
+                }
+                Step(number: 5, title: "Datum und Ordner mitgeben (empfohlen)") {
+                    Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
+                    Text("So behalten deine Notizen ihr altes Datum, und Ordner landen direkt in der passenden Kategorie.")
+                        .foregroundStyle(.secondary)
+                }
+                Step(number: 6, title: "Ausführen") {
+                    Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
+                }
             }
 
             Section {
@@ -41,10 +52,87 @@ struct ImportGuideView: View {
                         openURL(url)
                     }
                 }
-            } footer: {
-                Text("Du kannst den Kurzbefehl gefahrlos mehrmals ausführen: Bereits importierte Notizen überspringt Ordly. Deine Apple Notizen bleiben unverändert.")
+                .fontWeight(.semibold)
+            }
+
+            Section("Was danach passiert") {
+                Info(symbol: "folder", text: "Heißt ein Ordner in Apple Notizen genau wie eine deiner Kategorien, z. B. „Einkaufsliste“, landen seine Notizen direkt dort.")
+                Info(symbol: "sparkles", text: "Alle anderen Notizen sortiert Ordly ein, sobald du die App öffnest. Du siehst sie solange unter „Noch nicht sortiert“.")
+                Info(symbol: "calendar", text: "Importierte Notizen sortieren sich still ein: keine Rückmeldung pro Notiz und keine automatischen Kalendereinträge.")
+            }
+
+            Section("Gut zu wissen") {
+                Info(symbol: "arrow.clockwise", text: "Du kannst den Kurzbefehl gefahrlos mehrmals ausführen. Bereits importierte Notizen überspringt Ordly, so kommen auch neue Notizen später dazu.")
+                Info(symbol: "checkmark.shield", text: "Deine Apple Notizen bleiben unverändert. Ordly legt nur Kopien an.")
+                Info(symbol: "lock", text: "Gesperrte Notizen gibt Apple nicht heraus. Entsperre sie vorher, wenn sie mit sollen.")
+                Info(symbol: "photo", text: "Übernommen wird nur der Text. Fotos, Zeichnungen und der Haken-Status von Checklisten kommen nicht mit.")
             }
         }
-        .navigationTitle("Aus Apple Notizen")
+        .navigationTitle("Apple Notizen importieren")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct Step<Content: View>: View {
+    let number: Int
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text("\(number)")
+                .font(.subheadline.bold())
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(.tint))
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 6 }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .font(.headline)
+                content
+                    .font(.subheadline)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Nachgebauter Aktionsblock wie in der Kurzbefehle-App, damit man ihn wiedererkennt.
+private struct ActionBlock: View {
+    let symbol: String
+    let color: Color
+    let text: String
+    var indented = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.caption.bold())
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color))
+            Text(text)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.primary)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
+        .padding(.leading, indented ? 16 : 0)
+    }
+}
+
+private struct Info: View {
+    let symbol: String
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text)
+                .font(.subheadline)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(.tint)
+        }
     }
 }
