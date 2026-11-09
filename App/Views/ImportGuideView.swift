@@ -62,6 +62,7 @@ struct ImportGuideView: View {
                 }
                 Step(number: 4, title: "Ausführen") {
                     Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
+                    Fix(text: "Meldet iOS „Diese Aktion versucht, … Notizen-Objekte zu teilen. Dies ist nicht erlaubt“? Öffne Einstellungen → Apps → Kurzbefehle → Erweitert, schalte „Teilen großer Datenmengen erlauben“ ein und starte den Kurzbefehl erneut.")
                 }
             } header: {
                 Text("Kurzbefehl einrichten")
