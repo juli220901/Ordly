@@ -240,7 +240,7 @@ gespeichert.
 | ID | Status | Idee | Aufwand | Kurz-Einschätzung |
 | --- | --- | --- | --- | --- |
 | I1 | ✅ | **Notizen mit mehreren Themen aufteilen** („Milch und Dune 3 schauen“ → Einkaufsliste + Filme) | mittel | War schon für Version 2 geplant, gute Ergänzung zu F1 |
-| I2 | ✅ | **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen | klein | Günstig und verbessert die Sortierung spürbar, ganz ohne Training |
+| I2 | ✅ | **Lernen aus Korrekturen:** Verschiebt man eine Notiz manuell, wird sie als Beispiel in künftige Prompts aufgenommen. Nur Beispiele, die der neuen Notiz ähneln (gemeinsame Wortstämme), kommen in den Prompt, weil das Modell sonst die Kategorien der Beispiele blind übernimmt | klein | Günstig, ganz ohne Training. Gemessen mit `Tools/SortingBenchmark --lernen` |
 | I3 | ⬜ | **Erinnerungen-App:** To-dos und Einkaufsliste nach Erinnerungen übernehmen | mittel | Gleiches Prinzip wie F7 (Vorschlag, Bestätigen) |
 | I4 | ✅ | **Suche** über alle Notizen | klein | Einfach, wird mit vielen Notizen wichtig |
 | I5 | ✅ | **Rückgängig / Papierkorb** für gelöschte und verschobene Notizen | klein | Gibt Sicherheit, falls etwas falsch sortiert wurde |

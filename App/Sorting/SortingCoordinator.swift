@@ -356,7 +356,8 @@ final class SortingCoordinator {
     private func classify(_ notes: [Note]) async -> Bool {
         let configuration = categories.configuration
         let candidates = configuration.activeCategories
-        let examples = configuration.examples(for: candidates)
+        // Alle gespeicherten Korrekturen; `NoteSorter` wählt pro Notiz die ähnlichen aus.
+        let examples = configuration.examples(for: candidates, limit: CategoryConfiguration.maxExamples)
         let splitter = AppFeature.splitNotes.isEnabled ? splitter : nil
 
         for note in notes {

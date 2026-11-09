@@ -42,14 +42,17 @@ public struct SortingEvaluation: Sendable {
         _ classifier: some NoteClassifier,
         categories: [NoteCategory] = CategoryCatalog.all,
         cases: [SortingTestCase] = SortingTestSet.cases,
+        examples: [SortingExample] = [],
+        scorer: (any CategoryScorer)? = nil,
+        prefilter: NoteSorter.Prefilter = .reorder,
         progress: @Sendable (Result, Int) -> Void = { _, _ in }
     ) async -> SortingEvaluation {
         let active = Set(categories.map(\.id))
-        let sorter = NoteSorter(classifier: classifier)
+        let sorter = NoteSorter(classifier: classifier, scorer: scorer, prefilter: prefilter)
         var results: [Result] = []
         for (index, testCase) in cases.enumerated() {
             // Wie in der App: Fehler des Modells ergeben „Sonstiges“, `nil` heißt „nicht verfügbar“.
-            let resolved = await sorter.categoryID(for: testCase.text, among: categories)
+            let resolved = await sorter.categoryID(for: testCase.text, among: categories, examples: examples)
             let result = Result(
                 testCase: testCase,
                 answer: resolved,

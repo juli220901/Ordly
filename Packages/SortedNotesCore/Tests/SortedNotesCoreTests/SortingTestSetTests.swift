@@ -63,3 +63,38 @@ struct SortingHoldoutTests {
         #expect(covered == ids)
     }
 }
+
+struct ExampleSelectionTests {
+    let examples = [
+        SortingExample(text: "Pfandflaschen wegbringen", categoryID: "todo"),
+        SortingExample(text: "Abo-Box für Snacks", categoryID: "business"),
+        SortingExample(text: "Bananen und Milch", categoryID: "einkauf"),
+    ]
+
+    @Test func keepsOnlySimilarExamples() {
+        let selected = ExampleSelection.relevant(examples, to: "Pfandflasche zum Supermarkt")
+        #expect(selected.map(\.categoryID) == ["todo"])
+    }
+
+    @Test func noSimilarityMeansNoExamples() {
+        #expect(ExampleSelection.relevant(examples, to: "Dune schauen").isEmpty)
+    }
+
+    @Test func stemsIgnoreShortAndFillerWords() {
+        #expect(ExampleSelection.stems(of: "Noch eine Banane und Bananen") == ["banan"])
+    }
+
+    @Test func sorterPassesOnlyRelevantExamples() async {
+        final class Recorder: NoteClassifier, @unchecked Sendable {
+            var received: [SortingExample] = []
+            func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+                received = examples
+                return "einkauf"
+            }
+        }
+        let recorder = Recorder()
+        let sorter = NoteSorter(classifier: recorder)
+        _ = await sorter.categoryID(for: "Bananen kaufen", among: CategoryCatalog.all, examples: examples)
+        #expect(recorder.received.map(\.categoryID) == ["einkauf"])
+    }
+}

@@ -54,7 +54,7 @@ public struct ClassificationPrompt: Sendable, Equatable {
     }
 
     /// Sammelkategorien, die nach der Form statt nach dem Thema sortieren.
-    static let catchAllIDs = ["todo", "termine", CategoryCatalog.otherID]
+    public static let catchAllIDs = ["todo", "termine", CategoryCatalog.otherID]
 
     /// Das kleine Modell bevorzugt Kategorien am Anfang der Liste. Deshalb stehen
     /// die Themenkategorien vorne und die Sammelkategorien am Ende.
