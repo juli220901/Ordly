@@ -25,6 +25,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case search
     case allNotes
     case newNoteButton
+    case manageCategories
     case trash
     case archive
     case linkPreviews
@@ -82,6 +83,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "I4"
         case .allNotes: "I29"
         case .newNoteButton: "I30"
+        case .manageCategories: "I32"
         case .trash: "I5"
         case .reminders: "I22"
         case .calendarEvents: "F7"
@@ -102,7 +104,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .automaticSorting, .splitNotes, .categorySuggestions, .askWhenUnsure: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
-        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .trash, .archive, .linkPreviews: .notes
+        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .manageCategories, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
         case .introduction, .widgets, .importNotes, .iCloudSync: .general
         case .processingLog: .development
@@ -127,6 +129,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "Suche"
         case .allNotes: "Alle Notizen"
         case .newNoteButton: "Neue Notiz aus den Listen"
+        case .manageCategories: "Kategorien in der Übersicht verwalten"
         case .trash: "Papierkorb"
         case .reminders: "Wiedervorlage"
         case .calendarEvents: "Termine in den Kalender"
@@ -173,6 +176,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Ähnliche Notizen in einer Kategorie werden erkannt und zum Zusammenführen angeboten."
         case .allNotes:
             "Eintrag „Alle Notizen“ in der Kategorien-Übersicht: alle Notizen aus allen Kategorien, die neuesten zuerst."
+        case .manageCategories:
+            "Unten in der Kategorien-Übersicht: Kategorien auswählen und neue anlegen, ohne Umweg über die Einstellungen."
         case .newNoteButton:
             "Knopf unten rechts in Kategorien und Listen, der direkt zum leeren Blatt springt."
         case .search:
@@ -224,6 +229,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .search: "magnifyingglass"
         case .allNotes: "tray.full"
         case .newNoteButton: "square.and.pencil"
+        case .manageCategories: "folder.badge.plus"
         case .trash: "trash"
         case .reminders: "bell"
         case .calendarEvents: "calendar.badge.plus"

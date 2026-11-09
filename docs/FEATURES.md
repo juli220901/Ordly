@@ -36,6 +36,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I29 | Alle Notizen | Version 5 | `allNotes` |
 | I30 | Neue Notiz aus den Listen | Version 5 | `newNoteButton` |
 | I31 | Import aus Apple Notizen | Version 5 | `importNotes` |
+| I32 | Kategorien in der Übersicht verwalten | Version 5 | `manageCategories` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -318,3 +319,4 @@ und einen bezahlten Developer-Account braucht.
 | I29 | ✅ | **Alle Notizen:** Eintrag oben in der Kategorien-Übersicht mit allen Notizen, neueste zuerst, jeweils mit Kategorie | klein | Ohne gesperrte und archivierte Notizen |
 | I30 | ✅ | **Neue Notiz aus den Listen:** Knopf unten rechts in Kategorien und Listen wie in Apple Notizen, springt zum leeren Blatt | klein | Teil des Notizen-Designs |
 | I31 | ✅ | **Import aus Apple Notizen** über eine Kurzbefehl-Aktion: Ordner mit gleichem Namen wie eine Kategorie landen direkt dort, der Rest wird still einsortiert, Doppel werden übersprungen | mittel | Apple bietet keinen direkten Zugriff auf Notizen |
+| I32 | ✅ | **Kategorien in der Übersicht verwalten:** unten in der Kategorien-Übersicht auswählen und neue anlegen | klein | Gleiche Ansichten wie in den Einstellungen |

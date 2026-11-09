@@ -15,6 +15,10 @@ struct CategoriesView: View {
     /// Feature I11
     @Query(filter: #Predicate<Note> { $0.deletedAt == nil && $0.archivedAt != nil }, sort: \Note.createdAt, order: .reverse)
     private var archivedNotes: [Note]
+    /// Feature I32
+    @AppStorage(AppFeature.manageCategories.settingsKey)
+    private var managesCategories = AppFeature.manageCategories.isEnabledByDefault
+    @State private var showsNewCategory = false
     @State private var query = ""
 
     var body: some View {
@@ -27,6 +31,9 @@ struct CategoriesView: View {
         }
         .navigationTitle("Kategorien")
         .noteListToolbar(count: nil)
+        .sheet(isPresented: $showsNewCategory) {
+            CustomCategoryForm(category: nil)
+        }
         .searchField(if: showsSearch, text: $query)
         .task(id: otherNotes.count) {
             await coordinator.refreshCategorySuggestion(otherNotes: otherNotes)
@@ -131,6 +138,22 @@ struct CategoriesView: View {
                             Spacer()
                             CountText(count: trashedNotes.count)
                         }
+                    }
+                }
+            }
+
+            // Feature I32
+            if managesCategories {
+                Section {
+                    NavigationLink {
+                        CategorySelectionView()
+                    } label: {
+                        Label("Kategorien auswählen", systemImage: "checklist")
+                    }
+                    Button {
+                        showsNewCategory = true
+                    } label: {
+                        Label("Neue Kategorie", systemImage: "folder.badge.plus")
                     }
                 }
             }

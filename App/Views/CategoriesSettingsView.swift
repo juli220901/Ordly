@@ -37,12 +37,7 @@ struct CategoriesSettingsView: View {
 
             Section {
                 NavigationLink {
-                    ScrollView {
-                        CategoryGrid()
-                            .padding()
-                    }
-                    .navigationTitle("Kategorien auswählen")
-                    .navigationBarTitleDisplayMode(.inline)
+                    CategorySelectionView()
                 } label: {
                     Label("Kategorien auswählen", systemImage: "checklist")
                 }
@@ -76,6 +71,18 @@ struct CategoriesSettingsView: View {
         if store.configuration.isFavorite(id) { parts.append("Favorit") }
         if store.configuration.isCustom(id) { parts.append("eigene") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Raster zum An- und Abwählen der Kategorien.
+struct CategorySelectionView: View {
+    var body: some View {
+        ScrollView {
+            CategoryGrid()
+                .padding()
+        }
+        .navigationTitle("Kategorien auswählen")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
