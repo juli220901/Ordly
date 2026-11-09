@@ -14,6 +14,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case sortButton
     case sortingFeedback
     case quickChange
+    case askWhenUnsure
     case favoritesBar
     case images
     case mergeDuplicates
@@ -69,6 +70,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .sortButton: "F3"
         case .sortingFeedback: "–"
         case .quickChange: "I17"
+        case .askWhenUnsure: "F5"
         case .mergeDuplicates: "I19"
         case .aisleGrouping: "I20"
         case .deadlines: "I23"
@@ -92,7 +94,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
 
     public var group: Group {
         switch self {
-        case .automaticSorting, .splitNotes, .categorySuggestions: .sorting
+        case .automaticSorting, .splitNotes, .categorySuggestions, .askWhenUnsure: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
@@ -109,6 +111,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .sortButton: "Einsortieren-Knopf"
         case .sortingFeedback: "Rückmeldung nach dem Sortieren"
         case .quickChange: "„Ändern“ in der Rückmeldung"
+        case .askWhenUnsure: "Rückfrage bei Unsicherheit"
         case .favoritesBar: "Favoritenleiste"
         case .mergeDuplicates: "Gleiche Einträge zusammenfassen"
         case .aisleGrouping: "Nach Abteilungen gruppieren"
@@ -145,6 +148,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Kurzer Hinweis oben im Bild, in welche Kategorie eine Notiz einsortiert wurde."
         case .quickChange:
             "Im Hinweis nach dem Sortieren wählst du mit „Ändern“ direkt eine andere Kategorie."
+        case .askWhenUnsure:
+            "Ist sich Apple Intelligence nicht sicher, fragt der Hinweis nach dem Sortieren nach, z. B. „Oder Bücher?“. Das Sortieren dauert dann etwa doppelt so lange."
         case .favoritesBar:
             "Leiste über der Tastatur, mit der du eine Notiz mit einem Tipp in eine Kategorie legst."
         case .mergeDuplicates:
@@ -194,6 +199,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .sortButton: "tray.and.arrow.down"
         case .sortingFeedback: "text.bubble"
         case .quickChange: "arrow.triangle.swap"
+        case .askWhenUnsure: "questionmark.bubble"
         case .favoritesBar: "star"
         case .mergeDuplicates: "square.stack.3d.up"
         case .aisleGrouping: "basket"
@@ -218,7 +224,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
 
     public var isEnabledByDefault: Bool {
         switch self {
-        case .favoritesBar, .processingLog, .iCloudSync: false
+        case .favoritesBar, .processingLog, .iCloudSync, .askWhenUnsure: false
         default: true
         }
     }

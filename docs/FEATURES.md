@@ -40,12 +40,13 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I10 | Link-Vorschau | Version 5 | `linkPreviews` |
 | I11 | Archiv statt Löschen | Version 5 | `archive` |
 | I12 | iCloud-Sync | Version 5 | `iCloudSync` |
+| F5 | Rückfrage bei Unsicherheit (ohne Live-Teil) | Version 6 | `askWhenUnsure` |
 
 ### ⬜ Noch nicht umgesetzt
 
 | ID | Funktion | Geplant | Aufwand |
 | --- | --- | --- | --- |
-| F5 | Live-Klassifikation mit Rückfrage | Version 3 | mittel bis groß |
+| F5 | Live-Klassifikation während des Schreibens (Rückfrage ist da) | offen | mittel |
 | I7 | Siri, Kurzbefehle, Action-Button | Version 5 | mittel |
 | I8 | Teilen-Menü | Version 5 | mittel |
 | I9 | Eigener Diktier-Knopf | offen | klein |
@@ -127,7 +128,17 @@ Eigene Kategorien mit Name und Symbol anlegen.
   oder vom Modell vorschlagen lassen.
 
 ### F5 – Live-Klassifikation mit Rückfrage bei Unsicherheit
-**Status: ⬜ noch nicht umgesetzt (geplant für Version 3).**
+**Status: Rückfrage ✅ umgesetzt (Version 6), Schalter `askWhenUnsure`, standardmäßig aus.
+Live-Klassifikation während des Schreibens ⬜ noch offen.**
+
+**Umsetzung der Rückfrage:** Das Modell wird ein zweites Mal mit umgekehrter
+Reihenfolge der Kategorien gefragt. Weicht die Antwort ab, zeigt der Hinweis
+nach dem Sortieren „Oder …?“. Gemessen mit `Tools/SortingBenchmark --rueckfrage`
+(alle Kategorien, Entwicklungsset): Die Hauptwahl bleibt bei 77 %, mit Rückfrage
+wären 86 % richtig. Nachgefragt wird bei 39 % der Notizen, gut die Hälfte davon
+unnötig. Das Modell selbst eine Alternative nennen zu lassen, war unbrauchbar
+(3 von 55 Fehlern abgefangen, Hauptwahl sank auf 73 %). Nachteil: Sortieren
+dauert doppelt so lange.
 
 Schon während des Schreibens wird klassifiziert. Ist sich das Modell unsicher,
 werden die zwei wahrscheinlichsten Kategorien angezeigt und man tippt die

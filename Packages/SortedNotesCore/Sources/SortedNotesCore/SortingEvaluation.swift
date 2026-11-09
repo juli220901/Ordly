@@ -9,6 +9,10 @@ public struct SortingEvaluation: Sendable {
         /// Antwort des Klassifizierers, `nil` bei einem Fehler.
         public let answer: String?
         public let isCorrect: Bool
+        /// Feature F5: Alternative für die Rückfrage.
+        public let alternative: String?
+        /// Die Alternative ist richtig: Die Rückfrage hätte den Fehler behoben.
+        public let alternativeIsCorrect: Bool
     }
 
     public let results: [Result]
@@ -21,6 +25,17 @@ public struct SortingEvaluation: Sendable {
     }
 
     public var failures: [Result] { results.filter { !$0.isCorrect } }
+
+    /// Feature F5: Wie gut trifft die Rückfrage? `asked`: mit Alternative,
+    /// `rescued`: falsch, aber Alternative richtig, `needless`: richtig und trotzdem gefragt.
+    public var askSummary: (asked: Int, rescued: Int, needless: Int) {
+        let asked = results.filter { $0.alternative != nil }
+        return (
+            asked.count,
+            asked.filter { !$0.isCorrect && $0.alternativeIsCorrect }.count,
+            asked.filter(\.isCorrect).count
+        )
+    }
 
     /// Trefferquote pro erwarteter Kategorie (bei den aktiven Kategorien).
     public var perCategory: [(categoryID: String, correct: Int, total: Int)] {
@@ -45,6 +60,7 @@ public struct SortingEvaluation: Sendable {
         examples: [SortingExample] = [],
         scorer: (any CategoryScorer)? = nil,
         prefilter: NoteSorter.Prefilter = .reorder,
+        withAlternative: Bool = false,
         progress: @Sendable (Result, Int) -> Void = { _, _ in }
     ) async -> SortingEvaluation {
         let active = Set(categories.map(\.id))
@@ -52,11 +68,16 @@ public struct SortingEvaluation: Sendable {
         var results: [Result] = []
         for (index, testCase) in cases.enumerated() {
             // Wie in der App: Fehler des Modells ergeben „Sonstiges“, `nil` heißt „nicht verfügbar“.
-            let resolved = await sorter.categoryID(for: testCase.text, among: categories, examples: examples)
+            let decision = await sorter.decision(
+                for: testCase.text, among: categories, examples: examples, withAlternative: withAlternative
+            )
+            let accepted = testCase.acceptedIDs(activeIDs: active)
             let result = Result(
                 testCase: testCase,
-                answer: resolved,
-                isCorrect: resolved.map(testCase.acceptedIDs(activeIDs: active).contains) ?? false
+                answer: decision?.categoryID,
+                isCorrect: decision.map { accepted.contains($0.categoryID) } ?? false,
+                alternative: decision?.alternativeID,
+                alternativeIsCorrect: decision?.alternativeID.map(accepted.contains) ?? false
             )
             results.append(result)
             progress(result, index + 1)
@@ -78,6 +99,14 @@ public struct SortingEvaluation: Sendable {
             "",
             "Pro Kategorie:",
         ]
+        let ask = askSummary
+        if ask.asked > 0 {
+            let failures = results.count - correctCount
+            lines.insert(contentsOf: [
+                "Rückfrage bei \(ask.asked) Notizen: \(ask.rescued) von \(failures) Fehlern abgefangen, \(ask.needless) unnötig",
+                "Richtig nach Rückfrage: \(correctCount + ask.rescued) von \(results.count) (\(percent(Double(correctCount + ask.rescued) / Double(results.count))))",
+            ], at: 2)
+        }
         for entry in perCategory.sorted(by: { Double($0.correct) / Double($0.total) < Double($1.correct) / Double($1.total) }) {
             let mark = entry.correct == entry.total ? "  " : "! "
             lines.append("\(mark)\(name(entry.categoryID)): \(entry.correct)/\(entry.total)")

@@ -120,6 +120,9 @@ struct MainView: View {
                     onChange: allowsQuickChange ? { result, categoryID in
                         coordinator.changeCategory(of: result, to: categoryID)
                     } : nil,
+                    onChooseAlternative: { result, category in
+                        coordinator.changeCategory(of: result, to: category.id)
+                    },
                     appointment: toastAppointment,
                     onAddToCalendar: { draft in
                         withAnimation { toast = nil }
@@ -185,8 +188,8 @@ struct MainView: View {
                 toastAppointment = appointment
             }
             Task {
-                // Mit „Ändern“ oder einem Terminvorschlag länger sichtbar, damit man es antippen kann.
-                let seconds: Double = appointment != nil ? 8 : allowsQuickChange ? 5 : 2.5
+                // Mit „Ändern“, Rückfrage oder Terminvorschlag länger sichtbar, damit man es antippen kann.
+                let seconds: Double = appointment != nil ? 8 : result.alternative != nil ? 6 : allowsQuickChange ? 5 : 2.5
                 try? await Task.sleep(for: .seconds(seconds))
                 if toast == result {
                     withAnimation { toast = nil }
@@ -258,6 +261,8 @@ private struct SortingToast: View {
     let isSorting: Bool
     let result: SortingCoordinator.SortResult?
     let onChange: ((SortingCoordinator.SortResult, String) -> Void)?
+    /// Feature F5: Rückfrage „Oder …?“, wenn sich das Modell nicht sicher war.
+    let onChooseAlternative: (SortingCoordinator.SortResult, NoteCategory) -> Void
     let appointment: CalendarDraft?
     let onAddToCalendar: (CalendarDraft) -> Void
     @Environment(CategoryStore.self) private var store
@@ -270,6 +275,14 @@ private struct SortingToast: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             status
+            if let result, let alternative = result.alternative {
+                Button {
+                    onChooseAlternative(result, alternative)
+                } label: {
+                    Label("Oder \(alternative.name)?", systemImage: alternative.symbol)
+                }
+                .fontWeight(.semibold)
+            }
             if let visibleAppointment {
                 Button {
                     onAddToCalendar(visibleAppointment)
@@ -288,7 +301,7 @@ private struct SortingToast: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .opacity(result == nil && !isSorting ? 0 : 1)
         .transition(.move(edge: .top).combined(with: .opacity))
-        .allowsHitTesting(result != nil && (onChange != nil || visibleAppointment != nil))
+        .allowsHitTesting(result != nil && (onChange != nil || visibleAppointment != nil || result?.alternative != nil))
     }
 
     private var status: some View {

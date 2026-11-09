@@ -98,3 +98,49 @@ struct ExampleSelectionTests {
         #expect(recorder.received.map(\.categoryID) == ["einkauf"])
     }
 }
+
+struct AskWhenUnsureTests {
+    /// Antwortet mit der ersten Kategorie der Liste, wie ein stark positionsabhängiges Modell.
+    struct FirstInList: NoteClassifier {
+        func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+            categories.first { $0.id != CategoryCatalog.otherID }?.id ?? CategoryCatalog.otherID
+        }
+    }
+
+    struct Always: NoteClassifier {
+        let id: String
+        func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String { id }
+    }
+
+    let categories = CategoryConfiguration(selectedIDs: ["filme", "buecher"]).activeCategories
+
+    @Test func unstableAnswerOffersAlternative() async {
+        let decision = await NoteSorter(classifier: FirstInList())
+            .decision(for: "Der Schwarm", among: categories, withAlternative: true)
+        #expect(decision?.categoryID == "filme")
+        #expect(decision?.alternativeID == "buecher")
+    }
+
+    @Test func stableAnswerHasNoAlternative() async {
+        let decision = await NoteSorter(classifier: Always(id: "buecher"))
+            .decision(for: "Der Schwarm", among: categories, withAlternative: true)
+        #expect(decision == NoteSorter.Decision(categoryID: "buecher"))
+    }
+
+    @Test func noAlternativeWhenNotAsked() async {
+        let decision = await NoteSorter(classifier: FirstInList())
+            .decision(for: "Der Schwarm", among: categories)
+        #expect(decision?.alternativeID == nil)
+    }
+
+    @Test func otherIsNeverOfferedAsAlternative() async {
+        struct OtherWhenReversed: NoteClassifier {
+            func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+                categories.first?.id == CategoryCatalog.otherID ? CategoryCatalog.otherID : "filme"
+            }
+        }
+        let decision = await NoteSorter(classifier: OtherWhenReversed())
+            .decision(for: "Der Schwarm", among: categories, withAlternative: true)
+        #expect(decision == NoteSorter.Decision(categoryID: "filme"))
+    }
+}

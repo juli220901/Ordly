@@ -16,6 +16,8 @@ final class SortingCoordinator {
         let categories: [NoteCategory]
         /// Feature I17: die betroffenen Notizen, um sie schnell umzusortieren.
         let noteIDs: [PersistentIdentifier]
+        /// Feature F5: zweite mögliche Kategorie, wenn sich das Modell nicht sicher war.
+        var alternative: NoteCategory? = nil
     }
 
     /// Feature I21: Vorschlag für eine neue Kategorie samt passender Notizen.
@@ -468,7 +470,8 @@ final class SortingCoordinator {
                 : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
             let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
-                for: input, among: candidates, examples: examples, splitter: images.isEmpty ? splitter : nil
+                for: input, among: candidates, examples: examples, splitter: images.isEmpty ? splitter : nil,
+                withAlternative: AppFeature.askWhenUnsure.isEnabled  // Feature F5
             ), let first = assignments.first else {
                 return false
             }
@@ -491,8 +494,16 @@ final class SortingCoordinator {
             try? context.save()
 
             let sortedInto = assignments.compactMap { configuration.category(withID: $0.categoryID) }
+            // Feature F5: Rückfrage nur bei nicht aufgeteilten Notizen.
+            let alternative = assignments.count == 1
+                ? first.alternativeID.flatMap { configuration.category(withID: $0) }
+                : nil
             if !sortedInto.isEmpty {
-                lastResult = SortResult(categories: sortedInto, noteIDs: sortedNotes.map(\.persistentModelID))
+                lastResult = SortResult(
+                    categories: sortedInto,
+                    noteIDs: sortedNotes.map(\.persistentModelID),
+                    alternative: alternative
+                )
             }
             record(
                 .sorted,
@@ -501,7 +512,9 @@ final class SortingCoordinator {
                     let name = configuration.category(withID: assignment.categoryID)?.name ?? assignment.categoryID
                     return assignments.count > 1 ? "\(name): \(assignment.text)" : name
                 }.joined(separator: " | "),
-                detail: assignments.count > 1 ? "aufgeteilt in \(assignments.count) Teile" : "",
+                detail: assignments.count > 1
+                    ? "aufgeteilt in \(assignments.count) Teile"
+                    : alternative.map { "unsicher, Rückfrage: \($0.name)" } ?? "",
                 since: start
             )
         }

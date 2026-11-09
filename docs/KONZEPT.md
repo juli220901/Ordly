@@ -78,7 +78,8 @@ Die IDs verweisen auf [FEATURES.md](FEATURES.md).
 ### Version 3 – Mehr KI
 
 - [x] F2 Textbearbeitung pro Kategorie (korrigieren, ausformulieren)
-- [ ] F5 Live-Klassifikation mit Rückfrage bei Unsicherheit
+- [x] F5 Rückfrage bei Unsicherheit (Schalter `askWhenUnsure`)
+- [ ] F5 Live-Klassifikation während des Schreibens
 - [ ] F8 Bilder in Notizen (mit Texterkennung fürs Sortieren)
 
 ### Version 4 – Alltag

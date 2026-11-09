@@ -34,10 +34,13 @@ public struct SplitPrompt: Sendable, Equatable {
 public struct Assignment: Equatable, Sendable {
     public let text: String
     public let categoryID: String
+    /// Feature F5: Alternative für die Rückfrage, nur bei nicht aufgeteilten Notizen.
+    public let alternativeID: String?
 
-    public init(text: String, categoryID: String) {
+    public init(text: String, categoryID: String, alternativeID: String? = nil) {
         self.text = text
         self.categoryID = categoryID
+        self.alternativeID = alternativeID
     }
 }
 
@@ -50,7 +53,8 @@ extension NoteSorter {
         for note: String,
         among categories: [NoteCategory],
         examples: [SortingExample] = [],
-        splitter: (any NoteSplitter)?
+        splitter: (any NoteSplitter)?,
+        withAlternative: Bool = false
     ) async -> [Assignment]? {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -83,8 +87,10 @@ extension NoteSorter {
             }
         }
 
-        guard let id = await categoryID(for: text, among: categories, examples: examples) else { return nil }
-        return [Assignment(text: text, categoryID: id)]
+        guard let decision = await decision(
+            for: text, among: categories, examples: examples, withAlternative: withAlternative
+        ) else { return nil }
+        return [Assignment(text: text, categoryID: decision.categoryID, alternativeID: decision.alternativeID)]
     }
 
     /// Sehr kurze Notizen werden nicht aufgeteilt.

@@ -19,6 +19,7 @@ grep -rn "Feature I17" App Packages
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |
+| F5 | `askWhenUnsure` – Rückfrage bei Unsicherheit | aus | `NoteSorter.decision` (`withAlternative`), `Assignment.alternativeID`, `SortingCoordinator.classify` (`SortResult.alternative`), `MainView` (`SortingToast`, „Oder …?“) |
 | F6 | `favoritesBar` – Favoritenleiste | aus | `MainView` (`FavoritesBar`), `FavoritesSettingsView` |
 | I19 | `mergeDuplicates` – Gleiche Einträge zusammenfassen | an | `ChecklistGrouping.swift`, `ChecklistView.entries(for:)` |
 | I20 | `aisleGrouping` – Nach Abteilungen gruppieren | an | `Aisle.swift`, `NoteProcessor.aisles`, `ChecklistView`, `FoundationModelsAisleAssigner`, `ListItem.section`, Option `groupsByAisle` |
