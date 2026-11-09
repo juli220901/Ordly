@@ -18,7 +18,8 @@ struct AllNotesView: View {
         let visible = notes.filter { !coordinator.isLocked($0.categoryID) }
 
         List {
-            ForEach(visible) { note in
+            ForEach(NoteSection.byDate(visible)) { section in
+                NoteSectionView(section: section) { note in
                 NavigationLink {
                     NoteDetailView(note: note)
                 } label: {
@@ -46,8 +47,10 @@ struct AllNotesView: View {
                         coordinator.delete(note)
                     }
                 }
+                }
             }
         }
+        .noteListToolbar(count: visible.count)
         .overlay {
             if visible.isEmpty {
                 ContentUnavailableView("Noch keine Notizen", systemImage: "tray.full")

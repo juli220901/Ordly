@@ -24,10 +24,11 @@ grep -rn "Feature I17" App Packages
 | I19 | `mergeDuplicates` – Gleiche Einträge zusammenfassen | an | `ChecklistGrouping.swift`, `ChecklistView.entries(for:)` |
 | I20 | `aisleGrouping` – Nach Abteilungen gruppieren | an | `Aisle.swift`, `NoteProcessor.aisles`, `ChecklistView`, `FoundationModelsAisleAssigner`, `ListItem.section`, Option `groupsByAisle` |
 | I23 | `deadlines` – Fristen erkennen | an | `DeadlineParser.swift`, `Note.deadline(using:)`, `DeadlineBadge`, Option `detectsDeadlines` |
-| I26 | `pinning` – Notizen anheften | an | `Note.isPinned`, `NotesListView`, `NoteRow`, `NoteDetailView` |
+| I26 | `pinning` – Notizen anheften | an | `Note.isPinned`, `NotesListView` (Abschnitt „Angeheftet“), `NoteDetailView` |
 | I24 | `similarNotes` – Ähnliche Notizen erkennen | an | `SimilarNotes.swift`, `NotesListView` (`SimilarNotesBanner`) |
 | I4 | `search` – Suche | an | `CategoriesView` |
 | I29 | `allNotes` – Alle Notizen | an | `AllNotesView`, `CategoriesView` (Eintrag oben), `Route.allNotes` |
+| I30 | `newNoteButton` – Neue Notiz aus den Listen | an | `NoteListStyle.swift` (`NoteListToolbar`, `startNewNote`), `MainView` (`.environment(\.startNewNote)`) |
 | I5 | `trash` – Papierkorb | an | `Note.deletedAt`, `TrashView`, `SortingCoordinator` (Papierkorb) |
 | I22 | `reminders` – Wiedervorlage | an | `ReminderPreset.swift`, `Reminders.swift`, `ReminderMenu`, `ReminderNoteView`, `Note.remindAt` |
 | F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt`, Einstellung `CalendarEntryMode` (`CalendarModePicker`, `CalendarWriter`, `SortingCoordinator.addAppointmentAutomatically`), `NSCalendarsWriteOnlyAccessUsageDescription` in `project.yml` |

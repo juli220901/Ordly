@@ -59,25 +59,31 @@ private struct NotesListView: View {
         )
     }
 
-    /// Angeheftete zuerst (I26), dann Notizen mit Frist nach Datum (I23), dann die neuesten.
-    private var orderedNotes: [Note] {
+    /// Abschnitte wie in Apple Notizen: „Angeheftet“ (I26), „Mit Frist“ nach Datum (I23),
+    /// dann die übrigen nach Datum, die neuesten zuerst.
+    private var sections: [NoteSection] {
         let configuration = store.configuration
-        let deadlines = Dictionary(uniqueKeysWithValues: notes.map { ($0.persistentModelID, $0.deadline(using: configuration)) })
-        return notes.sorted { a, b in
-            let pinnedA = allowsPinning && a.isPinned
-            let pinnedB = allowsPinning && b.isPinned
-            if pinnedA != pinnedB { return pinnedA }
-            switch (deadlines[a.persistentModelID] ?? nil, deadlines[b.persistentModelID] ?? nil) {
-            case let (dateA?, dateB?) where dateA != dateB: return dateA < dateB
-            case (.some, nil): return true
-            case (nil, .some): return false
-            default: return a.createdAt > b.createdAt
-            }
+        let pinned = allowsPinning ? notes.filter(\.isPinned) : []
+        let rest = allowsPinning ? notes.filter { !$0.isPinned } : notes
+        let withDeadline = rest.compactMap { note in note.deadline(using: configuration).map { (note, $0) } }
+            .sorted { $0.1 < $1.1 }
+            .map(\.0)
+        let deadlineIDs = Set(withDeadline.map(\.persistentModelID))
+        let others = rest.filter { !deadlineIDs.contains($0.persistentModelID) }
+
+        var sections: [NoteSection] = []
+        if !pinned.isEmpty {
+            sections.append(NoteSection(id: "pinned", title: "Angeheftet", notes: pinned))
         }
+        if !withDeadline.isEmpty {
+            sections.append(NoteSection(id: "deadlines", title: "Mit Frist", notes: withDeadline))
+        }
+        return sections + NoteSection.byDate(others)
     }
 
     var body: some View {
-        let ordered = orderedNotes
+        let sections = sections
+        let ordered = sections.flatMap(\.notes)
 
         List {
             if findsSimilar, let pair = similarPair(in: ordered) {
@@ -88,58 +94,11 @@ private struct NotesListView: View {
                 }
             }
 
-            ForEach(ordered) { note in
-                NavigationLink {
-                    NoteDetailView(note: note)
-                } label: {
-                    NoteRow(note: note)
-                }
-                .swipeActions(edge: .leading) {
-                    if allowsPinning {
-                        Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
-                            withAnimation { coordinator.togglePin(note) }
-                        }
-                        .tint(.orange)
-                    }
-                }
-                .swipeActions(edge: .trailing) {
-                    Button("Löschen", systemImage: "trash", role: .destructive) {
-                        withAnimation { coordinator.delete(note) }
-                    }
-                    // Feature I11
-                    if allowsArchive {
-                        Button("Archivieren", systemImage: "archivebox") {
-                            withAnimation { coordinator.archive(note) }
-                        }
-                        .tint(.indigo)
-                    }
-                }
-                .contextMenu {
-                    if allowsPinning {
-                        Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
-                            coordinator.togglePin(note)
-                        }
-                    }
-                    ReminderMenu(note: note)
-                    CalendarMenuButton(note: note) { calendarDraft = $0 }
-                    RemindersMenuButton(note: note) { remindersExport = $0 }
-                    MoveMenu(note: note)
-                    if allowsArchive {
-                        Button("Archivieren", systemImage: "archivebox") {
-                            coordinator.archive(note)
-                        }
-                    }
-                    Button("Löschen", systemImage: "trash", role: .destructive) {
-                        coordinator.delete(note)
-                    }
-                }
-            }
-            .onDelete { offsets in
-                for note in offsets.map({ ordered[$0] }) {
-                    coordinator.delete(note)
-                }
+            ForEach(sections) { section in
+                NoteSectionView(section: section, row: row)
             }
         }
+        .noteListToolbar(count: notes.count)
         .overlay {
             if notes.isEmpty {
                 ContentUnavailableView(
@@ -151,6 +110,53 @@ private struct NotesListView: View {
         }
         .calendarEventSheet($calendarDraft)
         .remindersExportSheet($remindersExport)
+    }
+
+    private func row(_ note: Note) -> some View {
+        NavigationLink {
+            NoteDetailView(note: note)
+        } label: {
+            NoteRow(note: note)
+        }
+        .swipeActions(edge: .leading) {
+            if allowsPinning {
+                Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
+                    withAnimation { coordinator.togglePin(note) }
+                }
+                .tint(.orange)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Löschen", systemImage: "trash", role: .destructive) {
+                withAnimation { coordinator.delete(note) }
+            }
+            // Feature I11
+            if allowsArchive {
+                Button("Archivieren", systemImage: "archivebox") {
+                    withAnimation { coordinator.archive(note) }
+                }
+                .tint(.indigo)
+            }
+        }
+        .contextMenu {
+            if allowsPinning {
+                Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
+                    coordinator.togglePin(note)
+                }
+            }
+            ReminderMenu(note: note)
+            CalendarMenuButton(note: note) { calendarDraft = $0 }
+            RemindersMenuButton(note: note) { remindersExport = $0 }
+            MoveMenu(note: note)
+            if allowsArchive {
+                Button("Archivieren", systemImage: "archivebox") {
+                    coordinator.archive(note)
+                }
+            }
+            Button("Löschen", systemImage: "trash", role: .destructive) {
+                coordinator.delete(note)
+            }
+        }
     }
 
     // MARK: Feature I24
@@ -212,62 +218,75 @@ private struct SimilarNotesBanner: View {
     }
 }
 
+/// Zeile wie in Apple Notizen: fetter Titel, darunter Datum und Vorschau,
+/// darunter Kategorie und kleine Angaben, rechts das erste Foto.
 struct NoteRow: View {
     let note: Note
     var showsCategory = false
     @Environment(CategoryStore.self) private var store
-    @AppStorage(AppFeature.pinning.settingsKey) private var allowsPinning = AppFeature.pinning.isEnabledByDefault
     @AppStorage(AppFeature.reminders.settingsKey) private var allowsReminders = AppFeature.reminders.isEnabledByDefault
     @AppStorage(AppFeature.linkPreviews.settingsKey) private var showsLinks = AppFeature.linkPreviews.isEnabledByDefault
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             details
             // Feature F8: erstes Foto als Vorschaubild.
             if let image = note.sortedImages.first {
                 Spacer(minLength: 0)
-                Thumbnail(key: String(describing: image.persistentModelID), side: 44) { image.data }
+                Thumbnail(key: String(describing: image.persistentModelID), side: 52) { image.data }
             }
         }
         .padding(.vertical, 2)
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if allowsPinning, note.isPinned {
-                    Image(systemName: "pin.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-                Text(note.displayText)
-                    .lineLimit(3)
-            }
+        let parts = NoteListLayout.titleAndPreview(of: note.displayText)
+        let deadline = note.deadline(using: store.configuration)
+        let remindAt = allowsReminders ? note.remindAt.flatMap { $0 > .now ? $0 : nil } : nil
+        let link = showsLinks ? LinkDetection.links(in: note.text).first : nil
+        let hasInfoLine = showsCategory || deadline != nil || remindAt != nil || link != nil || note.archivedAt != nil
+
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(parts.title.isEmpty ? "Neue Notiz" : parts.title)
+                .font(.headline)
+                .lineLimit(1)
             HStack(spacing: 6) {
-                if showsCategory {
-                    let category = note.categoryID.flatMap(store.configuration.category(withID:))
-                    Label(category?.name ?? "Noch nicht sortiert", systemImage: category?.symbol ?? "hourglass")
-                    Text("·")
-                }
-                Text(note.createdAt, format: .relative(presentation: .named))
-                if let deadline = note.deadline(using: store.configuration) {
-                    DeadlineBadge(deadline: deadline)
-                }
-                if allowsReminders, let remindAt = note.remindAt, remindAt > .now {
-                    CompactLabel(remindAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()), systemImage: "bell")
-                }
-                // Feature I10: nur die Adresse, ohne etwas zu laden.
-                if showsLinks, let url = LinkDetection.links(in: note.text).first {
-                    CompactLabel(LinkDetection.displayHost(of: url), systemImage: "link")
-                        .lineLimit(1)
-                }
-                // Feature I11: in der Suche erkennbar.
-                if note.archivedAt != nil {
-                    CompactLabel("Archiv", systemImage: "archivebox")
-                }
+                NoteRowDate(date: note.createdAt)
+                    .foregroundStyle(.primary)
+                Text(parts.preview.isEmpty ? "Kein weiterer Text" : parts.preview)
+                    .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.subheadline)
+            .lineLimit(1)
+
+            if hasInfoLine {
+                HStack(spacing: 8) {
+                    if showsCategory {
+                        let category = note.categoryID.flatMap(store.configuration.category(withID:))
+                        CompactLabel(category?.name ?? "Noch nicht sortiert", systemImage: category?.symbol ?? "hourglass")
+                    }
+                    // Feature I23
+                    if let deadline {
+                        DeadlineBadge(deadline: deadline)
+                    }
+                    // Feature I22
+                    if let remindAt {
+                        CompactLabel(remindAt.formatted(.dateTime.weekday(.abbreviated).hour().minute()), systemImage: "bell")
+                    }
+                    // Feature I10: nur die Adresse, ohne etwas zu laden.
+                    if let link {
+                        CompactLabel(LinkDetection.displayHost(of: link), systemImage: "link")
+                    }
+                    // Feature I11: in der Suche erkennbar.
+                    if note.archivedAt != nil {
+                        CompactLabel("Archiv", systemImage: "archivebox")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.top, 1)
+            }
         }
     }
 }
@@ -345,7 +364,7 @@ struct NoteDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Mehr", systemImage: "ellipsis.circle") {
+                    Menu("Mehr", systemImage: "ellipsis") {
                         if allowsPinning, note.archivedAt == nil {
                             Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
                                 coordinator.togglePin(note)

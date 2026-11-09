@@ -34,6 +34,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I26 | Notizen anheften | Version 4 | `pinning` |
 | I28 | Einführung beim ersten Start | Version 4 | `introduction` |
 | I29 | Alle Notizen | Version 5 | `allNotes` |
+| I30 | Neue Notiz aus den Listen | Version 5 | `newNoteButton` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -314,3 +315,4 @@ und einen bezahlten Developer-Account braucht.
 | I27 | ⬜ | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |
 | I28 | ✅ | **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |
 | I29 | ✅ | **Alle Notizen:** Eintrag oben in der Kategorien-Übersicht mit allen Notizen, neueste zuerst, jeweils mit Kategorie | klein | Ohne gesperrte und archivierte Notizen |
+| I30 | ✅ | **Neue Notiz aus den Listen:** Knopf unten rechts in Kategorien und Listen wie in Apple Notizen, springt zum leeren Blatt | klein | Teil des Notizen-Designs |

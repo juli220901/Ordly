@@ -4,14 +4,14 @@ import SwiftUI
 /// Gelöschte Notizen der letzten 30 Tage, zum Wiederherstellen oder endgültigen Löschen.
 struct TrashView: View {
     @Environment(SortingCoordinator.self) private var coordinator
-    @Query(filter: #Predicate<Note> { $0.deletedAt != nil }, sort: \Note.createdAt, order: .reverse)
+    @Query(filter: #Predicate<Note> { $0.deletedAt != nil }, sort: \Note.deletedAt, order: .reverse)
     private var notes: [Note]
     @State private var confirmsEmptying = false
 
     var body: some View {
         List {
-            Section {
-                ForEach(notes) { note in
+            ForEach(NoteSection.byDate(notes) { $0.deletedAt ?? $0.createdAt }) { section in
+                NoteSectionView(section: section) { note in
                     NoteRow(note: note, showsCategory: true)
                         .swipeActions(edge: .leading) {
                             Button("Wiederherstellen", systemImage: "arrow.uturn.backward") {
@@ -33,10 +33,14 @@ struct TrashView: View {
                             }
                         }
                 }
-            } footer: {
-                Text("Nach rechts wischen stellt eine Notiz wieder her. Notizen werden nach 30 Tagen endgültig gelöscht.")
+            }
+            if !notes.isEmpty {
+                Section {} footer: {
+                    Text("Nach rechts wischen stellt eine Notiz wieder her. Notizen werden nach 30 Tagen endgültig gelöscht.")
+                }
             }
         }
+        .noteListToolbar(count: notes.count)
         .overlay {
             if notes.isEmpty {
                 ContentUnavailableView("Papierkorb ist leer", systemImage: "trash")

@@ -83,6 +83,8 @@ struct SortedNotesApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // Ausdrücklich gesetzt, weil iOS die Akzentfarbe aus dem Asset-Katalog nicht überall übernimmt.
+                .tint(Color("AccentColor"))
                 .environment(coordinator)
                 .environment(categoryStore)
                 .environment(logStore)

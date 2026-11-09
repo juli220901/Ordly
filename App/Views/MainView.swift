@@ -115,6 +115,11 @@ struct MainView: View {
                     }
                 }
         }
+        // Feature I30: Knopf „Neue Notiz“ unten in den Listen.
+        .environment(\.startNewNote) {
+            path = []
+            focusRequest += 1
+        }
         .overlay(alignment: .top) {
             // Nur auf dem leeren Blatt, damit der Hinweis keine Listen verdeckt.
             if showsSortingFeedback, path.isEmpty, !showsSettings {

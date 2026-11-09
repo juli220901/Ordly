@@ -131,6 +131,7 @@ struct ChecklistView: View {
                 }
             }
         }
+        .noteListToolbar(count: nil)
         .task(id: notes.count) {
             createMissingItems()
         }
