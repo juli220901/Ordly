@@ -48,7 +48,7 @@ enum WidgetSync {
         }
 
         let descriptor = FetchDescriptor<Note>(
-            predicate: #Predicate { $0.categoryID == categoryID && $0.deletedAt == nil && $0.archivedAt == nil },
+            predicate: Note.visible(inCategory: categoryID),
             sortBy: [SortDescriptor(\.createdAt)]
         )
         let notes = (try? context.fetch(descriptor)) ?? []

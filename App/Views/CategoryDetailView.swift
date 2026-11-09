@@ -53,7 +53,7 @@ private struct NotesListView: View {
         self.categoryID = categoryID
         self.symbol = symbol
         _notes = Query(
-            filter: #Predicate<Note> { $0.categoryID == categoryID && $0.deletedAt == nil && $0.archivedAt == nil },
+            filter: Note.visible(inCategory: categoryID),
             sort: \Note.createdAt,
             order: .reverse
         )

@@ -67,6 +67,15 @@ final class Note {
         let count = images?.count ?? 0
         return count > 1 ? "\(count) Fotos" : count == 1 ? "Foto" : ""
     }
+
+    /// Notizen einer Kategorie, die weder im Papierkorb noch im Archiv liegen.
+    /// Die Kategorie ist bewusst `String?` wie im Modell: Mit `String` braucht der
+    /// Compiler für das Predicate zu lange und bricht den Build ab.
+    static func visible(inCategory categoryID: String?) -> Predicate<Note> {
+        #Predicate<Note> { note in
+            note.categoryID == categoryID && note.deletedAt == nil && note.archivedAt == nil
+        }
+    }
 }
 
 /// Ein Eintrag einer Ankreuzliste, gehört zu einer Notiz.
