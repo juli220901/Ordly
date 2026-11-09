@@ -59,12 +59,18 @@ struct MainView: View {
                                 }
                             )
                         }
+                        // Fortschritt vieler Notizen, z. B. nach einem Import (Feature I31).
+                        if let progress = coordinator.progress {
+                            SortProgressBar(progress: progress)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
                         if showsFavoritesBar {
                             FavoritesBar(isEnabled: !draftIsEmpty) { category in
                                 commitDraft(to: category.id)
                             }
                         }
                     }
+                    .animation(.default, value: coordinator.progress == nil)
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -74,9 +80,11 @@ struct MainView: View {
                     }
                     ToolbarItem(placement: .principal) {
                         // Kurzform, wenn neben den Knöpfen wenig Platz ist („Mo., 9. Nov.“).
+                        // `fixedSize`, sonst kürzt die Toolbar die lange Form, statt die kurze zu nehmen.
                         ViewThatFits {
-                            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                            Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide)).fixedSize()
+                            Text(Date.now, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated)).fixedSize()
+                            Text(Date.now, format: .dateTime.day().month(.abbreviated))
                         }
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -122,8 +130,7 @@ struct MainView: View {
         }
         .overlay(alignment: .top) {
             // Nur auf dem leeren Blatt, damit der Hinweis keine Listen verdeckt.
-            // Den Fortschritt vieler Notizen gibt es auch ohne Rückmeldung.
-            if showsSortingFeedback || coordinator.progress != nil, path.isEmpty, !showsSettings {
+            if showsSortingFeedback, path.isEmpty, !showsSettings {
                 SortingToast(
                     isSorting: coordinator.isSorting,
                     progress: coordinator.progress,
@@ -291,18 +298,28 @@ private struct FavoritesBar: View {
     }
 }
 
-/// Fortschritt beim Einsortieren oder Aufbereiten vieler Notizen, schwebend über dem Blatt.
-private struct ProgressToast: View {
+/// Schmale Leiste über der Tastatur: „Einsortieren“, Balken, „37 von 204“.
+private struct SortProgressBar: View {
     let progress: SortingCoordinator.Progress
 
     var body: some View {
-        SortProgressView(progress: progress)
-            .font(.subheadline.weight(.medium))
-            .frame(width: 280)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .allowsHitTesting(false)
+        HStack(spacing: 12) {
+            Text(progress.phase == .sorting ? "Einsortieren" : "Aufbereiten")
+                .fontWeight(.medium)
+                .layoutPriority(1)
+            ProgressView(value: progress.fraction)
+                .animation(.default, value: progress.done)
+            Text("\(progress.done) von \(progress.total)")
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .layoutPriority(1)
+        }
+        .font(.footnote)
+        .lineLimit(1)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
     }
 }
 
@@ -348,10 +365,8 @@ private struct SortingToast: View {
     }
 
     var body: some View {
-        if let progress {
-            ProgressToast(progress: progress)
-                .transition(.move(edge: .top).combined(with: .opacity))
-        } else {
+        // Bei vielen Notizen zeigt die Leiste unten den Fortschritt.
+        if progress == nil {
             resultToast
         }
     }
