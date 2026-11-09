@@ -1,12 +1,14 @@
 name: CI
 
+# Vorerst nur manuell starten (Actions → CI → Run workflow), um
+# macOS-Minuten zu sparen. Zum Wiedereinschalten den push-Block zurückholen:
+#   push:
+#     branches-ignore:
+#       - ci-ergebnisse
+#     paths-ignore:
+#       - "**.md"
+#       - "docs/**"
 on:
-  push:
-    branches-ignore:
-      - ci-ergebnisse
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
   workflow_dispatch:
 
 permissions:
