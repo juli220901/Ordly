@@ -253,8 +253,10 @@ struct NoteRow: View {
             HStack(spacing: 6) {
                 NoteRowDate(date: note.createdAt)
                     .foregroundStyle(.primary)
-                Text(parts.preview.isEmpty ? "Kein weiterer Text" : parts.preview)
-                    .foregroundStyle(.secondary)
+                if !parts.preview.isEmpty {
+                    Text(parts.preview)
+                        .foregroundStyle(.secondary)
+                }
             }
             .font(.subheadline)
             .lineLimit(1)
