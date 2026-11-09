@@ -23,6 +23,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case pinning
     case similarNotes
     case search
+    case allNotes
     case trash
     case archive
     case linkPreviews
@@ -77,6 +78,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .pinning: "I26"
         case .similarNotes: "I24"
         case .search: "I4"
+        case .allNotes: "I29"
         case .trash: "I5"
         case .reminders: "I22"
         case .calendarEvents: "F7"
@@ -96,7 +98,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .automaticSorting, .splitNotes, .categorySuggestions, .askWhenUnsure: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
-        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .trash, .archive, .linkPreviews: .notes
+        case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
         case .introduction, .widgets, .iCloudSync: .general
         case .processingLog: .development
@@ -119,6 +121,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .pinning: "Notizen anheften"
         case .similarNotes: "Ähnliche Notizen erkennen"
         case .search: "Suche"
+        case .allNotes: "Alle Notizen"
         case .trash: "Papierkorb"
         case .reminders: "Wiedervorlage"
         case .calendarEvents: "Termine in den Kalender"
@@ -162,6 +165,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Wichtige Notizen lassen sich in ihrer Kategorie oben anheften."
         case .similarNotes:
             "Ähnliche Notizen in einer Kategorie werden erkannt und zum Zusammenführen angeboten."
+        case .allNotes:
+            "Eintrag „Alle Notizen“ in der Kategorien-Übersicht: alle Notizen aus allen Kategorien, die neuesten zuerst."
         case .search:
             "Suchfeld in der Kategorien-Übersicht, um alle Notizen zu durchsuchen."
         case .trash:
@@ -207,6 +212,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .pinning: "pin"
         case .similarNotes: "rectangle.on.rectangle"
         case .search: "magnifyingglass"
+        case .allNotes: "tray.full"
         case .trash: "trash"
         case .reminders: "bell"
         case .calendarEvents: "calendar.badge.plus"

@@ -110,6 +110,7 @@ struct MainView: View {
                     case .category(let id): CategoryDetailView(categoryID: id)
                     case .trash: TrashView()
                     case .archive: ArchiveView()
+                    case .allNotes: AllNotesView()
                     case .reminder(let id): ReminderNoteView(reminderID: id)
                     }
                 }

@@ -8,6 +8,7 @@ struct CategoriesView: View {
     @AppStorage(AppFeature.search.settingsKey) private var showsSearch = AppFeature.search.isEnabledByDefault
     @AppStorage(AppFeature.trash.settingsKey) private var showsTrash = AppFeature.trash.isEnabledByDefault
     @AppStorage(AppFeature.archive.settingsKey) private var showsArchive = AppFeature.archive.isEnabledByDefault
+    @AppStorage(AppFeature.allNotes.settingsKey) private var showsAllNotes = AppFeature.allNotes.isEnabledByDefault
     @Query(filter: #Predicate<Note> { $0.deletedAt == nil && $0.archivedAt == nil }, sort: \Note.createdAt, order: .reverse)
     private var notes: [Note]
     @Query(filter: #Predicate<Note> { $0.deletedAt != nil }) private var trashedNotes: [Note]
@@ -67,6 +68,19 @@ struct CategoriesView: View {
                         Text(message)
                     } else if !AppFeature.automaticSorting.isEnabled {
                         Text("Automatisches Sortieren ist ausgeschaltet. Verschiebe die Notizen selbst.")
+                    }
+                }
+            }
+
+            // Feature I29: ohne die gesperrten Kategorien gezählt.
+            if showsAllNotes, !notes.isEmpty {
+                Section {
+                    NavigationLink(value: Route.allNotes) {
+                        HStack {
+                            Label("Alle Notizen", systemImage: "tray.full")
+                            Spacer()
+                            CountText(count: notes.filter { !coordinator.isLocked($0.categoryID) }.count)
+                        }
                     }
                 }
             }

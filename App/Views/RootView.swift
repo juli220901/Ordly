@@ -7,6 +7,8 @@ enum Route: Hashable {
     case trash
     /// Feature I11
     case archive
+    /// Feature I29
+    case allNotes
     /// Feature I22: Notiz einer Wiedervorlage, über die `reminderID`.
     case reminder(String)
 }

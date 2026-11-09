@@ -27,6 +27,7 @@ grep -rn "Feature I17" App Packages
 | I26 | `pinning` – Notizen anheften | an | `Note.isPinned`, `NotesListView`, `NoteRow`, `NoteDetailView` |
 | I24 | `similarNotes` – Ähnliche Notizen erkennen | an | `SimilarNotes.swift`, `NotesListView` (`SimilarNotesBanner`) |
 | I4 | `search` – Suche | an | `CategoriesView` |
+| I29 | `allNotes` – Alle Notizen | an | `AllNotesView`, `CategoriesView` (Eintrag oben), `Route.allNotes` |
 | I5 | `trash` – Papierkorb | an | `Note.deletedAt`, `TrashView`, `SortingCoordinator` (Papierkorb) |
 | I22 | `reminders` – Wiedervorlage | an | `ReminderPreset.swift`, `Reminders.swift`, `ReminderMenu`, `ReminderNoteView`, `Note.remindAt` |
 | F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt`, Einstellung `CalendarEntryMode` (`CalendarModePicker`, `CalendarWriter`, `SortingCoordinator.addAppointmentAutomatically`), `NSCalendarsWriteOnlyAccessUsageDescription` in `project.yml` |

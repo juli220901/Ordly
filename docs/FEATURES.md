@@ -33,6 +33,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I25 | Kategorien mit Face ID sperren | Version 4 | `categoryLock` |
 | I26 | Notizen anheften | Version 4 | `pinning` |
 | I28 | Einführung beim ersten Start | Version 4 | `introduction` |
+| I29 | Alle Notizen | Version 5 | `allNotes` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -92,8 +93,8 @@ Liste mit Checkboxen (Einkaufsliste, To-dos).
 Umsetzung nach dem ersten Test:
 - „Rechtschreibung korrigieren“ ist ein eigener Schalter pro Kategorie und
   lässt sich mit Original, Kürzen und Ankreuzliste kombinieren.
-- „Ausformuliert“ hat Stile: *Strukturiert* (Titel, Kernsatz, Stichpunkte),
-  *Fließtext*, *Stichpunkte*, *Kurz & knapp*.
+- „Ausformuliert“ hat Stile: *Fließtext*, *Stichpunkte*, *Kurz & knapp*.
+  Den Stil „Strukturiert“ gibt es nicht mehr, er lieferte schlechte Ergebnisse.
 - Einleitungen wie „Ich habe eine Business-Idee, und zwar …“ fallen weg.
 - Das Modell liefert Titel, Text und Stichpunkte als feste Felder; das Format
   setzt die App zusammen.
@@ -312,3 +313,4 @@ und einen bezahlten Developer-Account braucht.
 | I26 | ✅ | **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
 | I27 | ⬜ | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |
 | I28 | ✅ | **Kurze Einführung beim ersten Start:** eine Beispielnotiz, die sich vor den Augen einsortiert | klein | Erklärt das Konzept ohne Text |
+| I29 | ✅ | **Alle Notizen:** Eintrag oben in der Kategorien-Übersicht mit allen Notizen, neueste zuerst, jeweils mit Kategorie | klein | Ohne gesperrte und archivierte Notizen |
