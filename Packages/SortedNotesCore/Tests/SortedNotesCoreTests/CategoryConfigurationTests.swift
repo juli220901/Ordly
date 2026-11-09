@@ -133,3 +133,12 @@ struct CategoryConfigurationTests {
         #expect(partial.favoriteIDs == CategoryCatalog.defaultFavoriteIDs)
     }
 }
+
+struct RemovedPolishStyleTests {
+    @Test func structuredBecomesSentences() throws {
+        let json = Data(#"{"textProcessing":"polished","polishStyle":"structured"}"#.utf8)
+        let options = try JSONDecoder().decode(CategoryOptions.self, from: json)
+        #expect(options.polishStyle == .sentences)
+        #expect(options.textProcessing == .polished)
+    }
+}

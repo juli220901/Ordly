@@ -100,7 +100,7 @@ enum DemoData {
         )
         configuration.setFavorite(true, for: wine.id)
         configuration.setOptions(
-            CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .structured),
+            CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
             for: "business"
         )
         configuration.setOptions(CategoryOptions(isLocked: true), for: "gedanken")

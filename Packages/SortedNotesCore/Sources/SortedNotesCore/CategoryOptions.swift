@@ -63,7 +63,7 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
         display: Display = .text,
         textProcessing: TextProcessing = .original,
         corrects: Bool = false,
-        polishStyle: PolishStyle = .structured,
+        polishStyle: PolishStyle = .sentences,
         groupsByAisle: Bool = false,
         detectsDeadlines: Bool = false,
         isLocked: Bool = false
@@ -89,15 +89,16 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
         case display, textProcessing, corrects, polishStyle, groupsByAisle, detectsDeadlines, isLocked
     }
 
-    /// Liest auch ältere Stände: Fehlende Felder bekommen Standardwerte, und das
-    /// frühere „korrigiert“ wird zu „Original“ mit eingeschaltetem Korrigieren.
+    /// Liest auch ältere Stände: Fehlende Felder bekommen Standardwerte, das
+    /// frühere „korrigiert“ wird zu „Original“ mit eingeschaltetem Korrigieren und
+    /// der entfernte Stil „Strukturiert“ zu „Fließtext“.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         display = (try? container.decodeIfPresent(Display.self, forKey: .display)) ?? .text
         let processing = try? container.decodeIfPresent(String.self, forKey: .textProcessing)
         textProcessing = processing.flatMap(TextProcessing.init(rawValue:)) ?? .original
         corrects = (try? container.decodeIfPresent(Bool.self, forKey: .corrects)) ?? (processing == "corrected")
-        polishStyle = (try? container.decodeIfPresent(PolishStyle.self, forKey: .polishStyle)) ?? .structured
+        polishStyle = (try? container.decodeIfPresent(PolishStyle.self, forKey: .polishStyle)) ?? .sentences
         groupsByAisle = (try? container.decodeIfPresent(Bool.self, forKey: .groupsByAisle)) ?? false
         detectsDeadlines = (try? container.decodeIfPresent(Bool.self, forKey: .detectsDeadlines)) ?? false
         isLocked = (try? container.decodeIfPresent(Bool.self, forKey: .isLocked)) ?? false
@@ -106,14 +107,12 @@ public struct CategoryOptions: Codable, Hashable, Sendable {
 
 /// Stil beim Ausformulieren einer Notiz.
 public enum PolishStyle: String, Codable, CaseIterable, Sendable {
-    case structured
     case sentences
     case bullets
     case concise
 
     public var title: String {
         switch self {
-        case .structured: "Strukturiert"
         case .sentences: "Fließtext"
         case .bullets: "Stichpunkte"
         case .concise: "Kurz & knapp"
@@ -122,8 +121,6 @@ public enum PolishStyle: String, Codable, CaseIterable, Sendable {
 
     public var summary: String {
         switch self {
-        case .structured:
-            "Kurzer Titel, ein Satz zum Kern, Details wie Features oder Schritte als Stichpunkte. Gut für Ideen und Projekte."
         case .sentences:
             "Kurzer Titel und der Inhalt in klaren, ganzen Sätzen."
         case .bullets:
@@ -136,12 +133,6 @@ public enum PolishStyle: String, Codable, CaseIterable, Sendable {
     /// Anweisung an das Sprachmodell, welche Felder wie gefüllt werden.
     var instructions: String {
         switch self {
-        case .structured:
-            """
-            Fülle alle drei Felder: einen kurzen, prägnanten Titel (höchstens sechs Wörter), \
-            im Text genau einen Satz, der den Kern beschreibt, und alle Details, Merkmale, \
-            Features oder Schritte als kurze Stichpunkte.
-            """
         case .sentences:
             """
             Fülle den Titel (höchstens sechs Wörter) und den Text als klaren Fließtext in \

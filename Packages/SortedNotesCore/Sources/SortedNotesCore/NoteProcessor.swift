@@ -108,12 +108,6 @@ public struct PolishPrompt: Sendable, Equatable {
         - Korrigiere Rechtschreibung und Grammatik.
         - Keine Grußformeln, keine Kommentare, keine Markdown-Zeichen.
         - \(style.instructions)
-
-        Beispiel für den Stil „Strukturiert“:
-        „ich hab ne business idee und zwar eine app die notizen sortiert mit ki, lokal aufm handy \
-        und mit checklisten“ → Titel: Notiz-App mit KI-Sortierung | Text: Eine App, die Notizen \
-        automatisch in Kategorien sortiert. | Stichpunkte: Sortierung per KI; läuft lokal auf \
-        dem Handy; Checklisten
         """
         text = noteBlock(note, category: category)
     }

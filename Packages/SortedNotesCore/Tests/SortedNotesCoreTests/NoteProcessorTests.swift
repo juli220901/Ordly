@@ -162,12 +162,12 @@ struct NoteProcessorTests {
 
     @Test func promptsMentionStyleAndDropIntroductions() {
         let business = CategoryCatalog.category(withID: "business")!
-        let structured = PolishPrompt(note: "test", style: .structured, category: business)
+        let sentences = PolishPrompt(note: "test", style: .sentences, category: business)
         let concise = PolishPrompt(note: "test", style: .concise, category: business)
-        #expect(structured.instructions != concise.instructions)
-        #expect(structured.instructions.contains("Ich habe eine Business-Idee, und zwar"))
-        #expect(structured.instructions.contains("Business-Ideen"))
-        #expect(structured.text.contains("test"))
+        #expect(sentences.instructions != concise.instructions)
+        #expect(sentences.instructions.contains("Ich habe eine Business-Idee, und zwar"))
+        #expect(sentences.instructions.contains("Business-Ideen"))
+        #expect(sentences.text.contains("test"))
         #expect(CorrectionPrompt(note: "test", category: business).instructions.contains("Rechtschreibung"))
         #expect(ShorteningPrompt(note: "x", category: shopping, correctingSpelling: true).instructions.contains("Rechtschreibfehler"))
         #expect(!ShorteningPrompt(note: "x", category: shopping).instructions.contains("Rechtschreibfehler"))
