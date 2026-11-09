@@ -39,6 +39,7 @@ grep -rn "Feature I17" App Packages
 | I10 | `linkPreviews` – Link-Vorschau | an | `LinkDetection.swift`, `LinkPreviews.swift`, `NoteRow`, `NoteDetailView` |
 | I3 | `remindersApp` – An Erinnerungen übergeben | an | `ReminderDraft.swift`, `RemindersExport.swift`, `ChecklistView` (Toolbar, Kontextmenü), `NotesListView`, `NoteDetailView`, `Note.remindersAddedAt`, `NSRemindersFullAccessUsageDescription` in `project.yml` |
 | I6 | `widgets` – Widgets | an | Ziel `OrdlyWidgets` (`Widgets/`), `WidgetSnapshot.swift`, `DeepLink.swift`, `WidgetSync`, `MainView.onOpenURL`, App Group in `project.yml` |
+| I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
 | I12 | `iCloudSync` – iCloud-Sync | aus | `CloudSync`, `CategoryStore` (iCloud-Schlüsselspeicher), `SettingsView` (Hinweis), iCloud-Entitlements und `UIBackgroundModes` in `project.yml` |
 | I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
 

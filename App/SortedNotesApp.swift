@@ -1,3 +1,4 @@
+import AppIntents
 import SortedNotesCore
 import SwiftData
 import SwiftUI
@@ -77,6 +78,8 @@ struct SortedNotesApp: App {
         _categoryStore = State(initialValue: store)
         _logStore = State(initialValue: log)
         _coordinator = State(initialValue: coordinator)
+        // Feature I31: für die Kurzbefehl-Aktion `ImportNoteIntent`.
+        AppDependencyManager.shared.add(dependency: coordinator)
         _draftImages = State(initialValue: images)
     }
 

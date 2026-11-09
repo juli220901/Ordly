@@ -6,6 +6,8 @@ enum SettingsRoute: Hashable {
     case favorites
     case categoryOptions(String)
     case processingLog
+    /// Feature I31
+    case importGuide
 }
 
 struct SettingsView: View {
@@ -17,6 +19,8 @@ struct SettingsView: View {
     private var showsProcessingLog = AppFeature.processingLog.isEnabledByDefault
     @AppStorage(AppFeature.iCloudSync.settingsKey)
     private var syncsWithICloud = AppFeature.iCloudSync.isEnabledByDefault
+    @AppStorage(AppFeature.importNotes.settingsKey)
+    private var allowsImport = AppFeature.importNotes.isEnabledByDefault
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
@@ -50,6 +54,12 @@ struct SettingsView: View {
                             if feature == .calendarEvents {
                                 CalendarModePicker()
                             }
+                            // Feature I31
+                            if feature == .importNotes, allowsImport {
+                                NavigationLink(value: SettingsRoute.importGuide) {
+                                    Label("Anleitung: Apple Notizen importieren", systemImage: "list.number")
+                                }
+                            }
                         }
                         if group == .development, showsProcessingLog {
                             NavigationLink(value: SettingsRoute.processingLog) {
@@ -82,6 +92,7 @@ struct SettingsView: View {
                 case .favorites: FavoritesSettingsView()
                 case .categoryOptions(let id): CategoryOptionsView(categoryID: id)
                 case .processingLog: ProcessingLogView()
+                case .importGuide: ImportGuideView()
                 }
             }
             .toolbar {

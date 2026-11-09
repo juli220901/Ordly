@@ -32,6 +32,8 @@ final class Note {
     var calendarEventAddedAt: Date? = nil
     /// Feature I3: Zeitpunkt, zu dem die Notiz an die Erinnerungen-App übergeben wurde.
     var remindersAddedAt: Date? = nil
+    /// Feature I31: Kennung aus `NoteImport.key`, wenn die Notiz aus Apple Notizen importiert wurde.
+    var importKey: String? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem]? = []
     /// Feature F8

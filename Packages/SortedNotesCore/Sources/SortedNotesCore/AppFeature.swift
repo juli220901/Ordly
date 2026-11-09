@@ -34,6 +34,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case categoryLock
     case introduction
     case widgets
+    case importNotes
     case iCloudSync
     case processingLog
 
@@ -92,6 +93,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "I10"
         case .remindersApp: "I3"
         case .widgets: "I6"
+        case .importNotes: "I31"
         case .iCloudSync: "I12"
         }
     }
@@ -102,7 +104,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
-        case .introduction, .widgets, .iCloudSync: .general
+        case .introduction, .widgets, .importNotes, .iCloudSync: .general
         case .processingLog: .development
         }
     }
@@ -136,6 +138,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "Link-Vorschau"
         case .remindersApp: "An Erinnerungen übergeben"
         case .widgets: "Widgets"
+        case .importNotes: "Import aus Apple Notizen"
         case .iCloudSync: "iCloud-Sync"
         }
     }
@@ -196,6 +199,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "To-dos und Einkaufslisten in Apples Erinnerungen-App übernehmen. Du wählst vorher aus, was übernommen wird."
         case .widgets:
             "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und deine Einkaufsliste auf einen Blick."
+        case .importNotes:
+            "Aktion für die Kurzbefehle-App, mit der du deine Apple Notizen nach Ordly holst. Ordly sortiert sie danach ein."
         case .iCloudSync:
             "Notizen und Kategorien über iCloud mit deinen anderen Geräten abgleichen. Wirkt nach dem nächsten Start der App."
         }
@@ -230,6 +235,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .linkPreviews: "link"
         case .remindersApp: "list.bullet.rectangle"
         case .widgets: "widget.small"
+        case .importNotes: "square.and.arrow.down"
         case .iCloudSync: "icloud"
         }
     }
