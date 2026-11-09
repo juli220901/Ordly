@@ -1,8 +1,13 @@
 import SwiftUI
+import UIKit
 
 /// Feature I31: erklärt, wie man Apple Notizen über einen Kurzbefehl nach Ordly holt.
 struct ImportGuideView: View {
     @Environment(\.openURL) private var openURL
+    @State private var copied = false
+
+    /// Beschreibung für den Assistenten in der Kurzbefehle-App.
+    static let prompt = "Suche alle meine Notizen in der Notizen-App, ohne Limit. Gehe jede Notiz einzeln durch und führe für jede die Aktion „Notiz in Ordly importieren“ aus. Übergib dabei als „Text“ den Inhalt der Notiz, als „Erstellt am“ ihr Erstellungsdatum und als „Ordner“ den Namen ihres Ordners."
 
     var body: some View {
         List {
@@ -13,37 +18,44 @@ struct ImportGuideView: View {
                         .foregroundStyle(.tint)
                     Text("Deine Apple Notizen in Ordly")
                         .font(.title2.bold())
-                    Text("Apple erlaubt anderen Apps nicht, direkt auf deine Notizen zuzugreifen. Mit einem kleinen Kurzbefehl geht es trotzdem: Er liest alle Notizen aus und gibt sie einzeln an Ordly weiter. Das dauert etwa zwei Minuten zum Einrichten.")
+                    Text("Apple erlaubt anderen Apps nicht, direkt auf deine Notizen zuzugreifen. Mit einem Kurzbefehl geht es trotzdem: Er liest alle Notizen aus und gibt sie einzeln an Ordly weiter. Den Kurzbefehl musst du nur einmal einrichten.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 6)
             }
 
-            Section("Kurzbefehl einrichten") {
-                Step(number: 1, title: "Kurzbefehle-App öffnen") {
-                    Text("Tippe unten auf „Kurzbefehle öffnen“ oder öffne die App selbst und tippe oben rechts auf „+“.")
+            Section {
+                Step(number: 1, title: "Beschreibung kopieren") {
+                    Text("Kopiere diesen Text. Er beschreibt den Kurzbefehl so, dass der Assistent in der Kurzbefehle-App ihn für dich baut.")
+                    Text(Self.prompt)
+                        .font(.footnote)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
+                        .textSelection(.enabled)
+                    Button(copied ? "Kopiert" : "Text kopieren", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                        UIPasteboard.general.string = Self.prompt
+                        withAnimation { copied = true }
+                    }
+                    .buttonStyle(.bordered)
                 }
-                Step(number: 2, title: "Notizen suchen") {
-                    Text("Tippe auf „Aktion hinzufügen“, suche nach „Notizen suchen“ und wähle die Aktion der Notizen-App. Lass die Filter leer, dann findet sie alle Notizen. Schalte „Limit“ aus.")
+                Step(number: 2, title: "Neuen Kurzbefehl anlegen") {
+                    Text("Tippe unten auf „Kurzbefehle öffnen“. Fragt die App, was der Kurzbefehl tun soll, füge den kopierten Text ein und schicke ihn ab.")
+                }
+                Step(number: 3, title: "Ergebnis prüfen") {
+                    Text("Der fertige Kurzbefehl sollte ungefähr so aussehen:")
                     ActionBlock(symbol: "note.text", color: .yellow, text: "Notizen suchen")
-                }
-                Step(number: 3, title: "Jede Notiz durchgehen") {
-                    Text("Füge „Wiederholen mit jedem Objekt“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen.")
                     ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholen mit jedem Objekt in Notizen")
-                }
-                Step(number: 4, title: "An Ordly übergeben") {
-                    Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Wiederholen“ und „Wiederholen beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
                     ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Wiederholungsobjekt in Ordly importieren", indented: true)
-                }
-                Step(number: 5, title: "Datum und Ordner mitgeben (empfohlen)") {
-                    Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
-                    Text("So behalten deine Notizen ihr altes Datum, und Ordner landen direkt in der passenden Kategorie.")
+                    Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil: Bei „Erstellt am“ sollte das Erstellungsdatum stehen, bei „Ordner“ der Ordner der Notiz. Fehlt etwas, sag es dem Assistenten oder ergänze es von Hand (siehe unten).")
                         .foregroundStyle(.secondary)
                 }
-                Step(number: 6, title: "Ausführen") {
+                Step(number: 4, title: "Ausführen") {
                     Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
                 }
+            } header: {
+                Text("Kurzbefehl einrichten")
             }
 
             Section {
@@ -53,6 +65,25 @@ struct ImportGuideView: View {
                     }
                 }
                 .fontWeight(.semibold)
+            }
+
+            Section {
+                DisclosureGroup("Kurzbefehl von Hand bauen") {
+                    Step(number: 1, title: "Notizen suchen") {
+                        Text("Füge die Aktion „Notizen suchen“ der Notizen-App hinzu. Lass die Filter leer, dann findet sie alle Notizen. Schalte „Limit“ aus.")
+                    }
+                    Step(number: 2, title: "Jede Notiz durchgehen") {
+                        Text("Füge „Wiederholen mit jedem Objekt“ hinzu. Die Aktion übernimmt automatisch die gefundenen Notizen.")
+                    }
+                    Step(number: 3, title: "An Ordly übergeben") {
+                        Text("Suche nach „Ordly“ und ziehe „Notiz in Ordly importieren“ zwischen „Wiederholen“ und „Wiederholen beenden“. Tippe auf „Text“ und wähle „Wiederholungsobjekt“.")
+                    }
+                    Step(number: 4, title: "Datum und Ordner mitgeben") {
+                        Text("Tippe in der Ordly-Aktion auf den kleinen Pfeil. Setze bei „Erstellt am“ das Wiederholungsobjekt ein, tippe es an und wähle „Erstellungsdatum“. Genauso bei „Ordner“, dort wählst du „Ordner“.")
+                    }
+                }
+            } footer: {
+                Text("Falls der Assistent nicht das Richtige baut oder du lieber selbst Aktionen zusammenstellst.")
             }
 
             Section("Was danach passiert") {
