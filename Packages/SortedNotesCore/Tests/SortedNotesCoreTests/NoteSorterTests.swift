@@ -200,8 +200,8 @@ struct NoteSplittingTests {
 /// Antwortet je nach Reihenfolge der Kategorien und merkt sich die Aufrufe (Feature I35).
 private final class OrderClassifier: NoteClassifier, @unchecked Sendable {
     /// Antwort, wenn „Sonstiges“ zur Wahl steht: erste bzw. zweite Abfrage.
+    /// Ohne „Sonstiges“ ist die Antwort die erste Kategorie der Liste.
     let answers: [String]
-    /// Antwort ohne „Sonstiges“: die erste Themenkategorie der Liste.
     private(set) var calls: [[String]] = []
 
     init(_ answers: [String]) {
