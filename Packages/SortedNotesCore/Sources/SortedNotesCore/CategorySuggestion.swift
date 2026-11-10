@@ -34,8 +34,8 @@ public enum CategorySuggestionRules {
         otherCount >= minimumNotes && otherCount >= (dismissedAtCount ?? 0) + notesAfterDismissal
     }
 
-    /// Bereinigt einen Vorschlag: sinnvoller Name, nicht schon vorhanden, mindestens
-    /// zwei gültige Notizen.
+    /// Bereinigt einen Vorschlag: sinnvoller Name, nicht schon vorhanden (auch nicht
+    /// ähnlich, siehe `overlaps`), mindestens zwei gültige Notizen.
     public static func validated(
         _ suggestion: CategorySuggestion?,
         noteCount: Int,
@@ -45,7 +45,7 @@ public enum CategorySuggestionRules {
         let name = suggestion.name.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
         guard (2...30).contains(name.count),
               name.lowercased() != CategoryCatalog.other.name.lowercased(),
-              !existing.contains(where: { $0.name.lowercased() == name.lowercased() }) else {
+              !existing.contains(where: { overlaps(name, $0.name) }) else {
             return nil
         }
         var seen = Set<Int>()
@@ -53,6 +53,18 @@ public enum CategorySuggestionRules {
         guard indices.count >= 2 else { return nil }
         let hint = suggestion.hint.trimmingCharacters(in: .whitespacesAndNewlines)
         return CategorySuggestion(name: name, hint: hint.isEmpty ? name : hint, noteIndices: indices)
+    }
+
+    /// Zwei Kategorienamen teilen ein Wort, auch in zusammengesetzten Wörtern:
+    /// „Ideen & Projekte“ überschneidet sich mit „Business-Ideen“ und „Projektideen“.
+    /// Das kleine Modell hält sich nicht an „keine vorhandene Kategorie“ und benennt
+    /// bestehende Kategorien sonst einfach um.
+    static func overlaps(_ name: String, _ existing: String) -> Bool {
+        let a = name.lowercased()
+        let b = existing.lowercased()
+        guard a != b else { return true }
+        return ExampleSelection.stems(of: a).contains(where: b.contains)
+            || ExampleSelection.stems(of: b).contains(where: a.contains)
     }
 }
 
@@ -68,7 +80,8 @@ public struct CategorySuggestionPrompt: Sendable, Equatable {
         davon und schlage eine neue Kategorie vor: einen kurzen Namen (ein bis drei Wörter), \
         eine kurze Beschreibung, was hineingehört, und die Nummern der passenden Notizen. \
         Wenn es kein gemeinsames Thema gibt, lass den Namen leer. Der Name darf keiner \
-        vorhandenen Kategorie entsprechen.
+        vorhandenen Kategorie entsprechen und keine Wörter aus ihren Namen enthalten. \
+        Passt das Thema zu einer vorhandenen Kategorie, lass den Namen ebenfalls leer.
 
         Vorhandene Kategorien: \(existing.map(\.name).joined(separator: ", "))
         """
