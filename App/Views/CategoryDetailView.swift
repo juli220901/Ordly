@@ -323,7 +323,7 @@ struct NoteRow: View {
 
 /// Menüeinträge zum Verschieben einer Notiz in eine andere Kategorie.
 /// Feature I35: Knöpfe mit den möglichen Kategorien einer unsicher einsortierten Notiz.
-private struct SuggestedCategoryButtons: View {
+struct SuggestedCategoryButtons: View {
     let note: Note
     @Environment(CategoryStore.self) private var store
     @Environment(SortingCoordinator.self) private var coordinator
@@ -386,6 +386,8 @@ struct NoteDetailView: View {
     @AppStorage(AppFeature.images.settingsKey) private var allowsImages = AppFeature.images.isEnabledByDefault
     @AppStorage(AppFeature.archive.settingsKey) private var allowsArchive = AppFeature.archive.isEnabledByDefault
     @AppStorage(AppFeature.linkPreviews.settingsKey) private var showsLinks = AppFeature.linkPreviews.isEnabledByDefault
+    /// Feature I35
+    @AppStorage(AppFeature.otherSuggestions.settingsKey) private var showsSuggestions = AppFeature.otherSuggestions.isEnabledByDefault
 
     /// Feature F7: Unter der Notiz steht ein Terminvorschlag.
     private var showsCalendarSuggestion: Bool {
@@ -417,6 +419,17 @@ struct NoteDetailView: View {
                         )
                     }
                     extras
+                    // Feature I35: unsicher in „Sonstiges“ gelandet, mögliche Kategorien anbieten.
+                    if showsSuggestions, note.categoryID == CategoryCatalog.otherID, !note.suggestedCategoryIDs.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Passt vielleicht in")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            SuggestedCategoryButtons(note: note)
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 10)
+                    }
                 }
                 .background(.bar)
             }

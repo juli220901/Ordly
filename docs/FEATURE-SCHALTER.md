@@ -17,7 +17,7 @@ grep -rn "Feature I17" App Packages
 | I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` (nur Notizen bis `maxSplitLength` Zeichen, Teile müssen wörtlich im Original stehen) |
 | I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
 | I33 | `resortOther` – Sonstiges neu sortieren | an | `SortingCoordinator.resortOther` (`quietNoteIDs`), `NotesListView` (Knopf in „Sonstiges“), `CategoriesView` (`ResortBanner`, `SettingsKey.resortCategorySnapshot`) |
-| I35 | `otherSuggestions` – Vorschläge in Sonstiges | an | `NoteSorter.strictDecision` (`strict`, `Decision.suggestionIDs`), `Assignment.suggestionIDs`, `Note.suggestedCategoryIDs`, `SortingCoordinator.classify` (streng für importierte und neu sortierte Notizen), `NotesListView` (`SuggestedCategoryButtons`). Ausgeschaltet bleibt die strenge Prüfung, nur die Knöpfe fehlen |
+| I35 | `otherSuggestions` – Vorschläge in Sonstiges | an | `NoteSorter.strictDecision` (`strict`, `Decision.suggestionIDs`), `Assignment.suggestionIDs`, `Note.suggestedCategoryIDs`, `SortingCoordinator.classify` (streng für importierte und neu sortierte Notizen), `NotesListView` und `NoteDetailView` (`SuggestedCategoryButtons`). Ausgeschaltet bleibt die strenge Prüfung, nur die Knöpfe fehlen |
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |
