@@ -26,6 +26,9 @@ struct SettingsView: View {
     private var syncsWithICloud = AppFeature.iCloudSync.isEnabledByDefault
     @AppStorage(AppFeature.importNotes.settingsKey)
     private var allowsImport = AppFeature.importNotes.isEnabledByDefault
+    /// Feature I36
+    @AppStorage(AppFeature.resortAll.settingsKey) private var allowsResortAll = AppFeature.resortAll.isEnabledByDefault
+    @State private var resortCount: Int?
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
@@ -47,8 +50,32 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsRoute.favorites) {
                         LabeledContent("Favoritenleiste", value: "\(store.configuration.favorites.count)")
                     }
+                    // Feature I36
+                    if allowsResortAll {
+                        Button("Alle Notizen neu sortieren", systemImage: "arrow.clockwise") {
+                            resortCount = coordinator.resortableNotes().count
+                        }
+                        .disabled(coordinator.isSorting)
+                    }
                 } footer: {
                     Text("Auswahl, eigene Kategorien, Ankreuzlisten, Kürzen und die Favoriten für die Leiste über der Tastatur.")
+                }
+                .confirmationDialog(
+                    "Alle Notizen neu sortieren?",
+                    isPresented: Binding(get: { resortCount != nil }, set: { if !$0 { resortCount = nil } }),
+                    titleVisibility: .visible
+                ) {
+                    if let count = resortCount, count > 0 {
+                        Button(count == 1 ? "1 Notiz neu sortieren" : "\(count) Notizen neu sortieren") {
+                            coordinator.resortAll()
+                        }
+                    }
+                } message: {
+                    if resortCount == 0 {
+                        Text("Es gibt keine Notizen, die Ordly neu sortieren kann.")
+                    } else {
+                        Text("Ordly sortiert die Notizen mit deinen aktuellen Kategorien und dem, was es aus deinen Korrekturen gelernt hat. Unsichere landen in „Sonstiges“, mit Vorschlägen. Es bleiben: Notizen, die du selbst verschoben hast, Notizen mit abgehakten Einträgen und gesperrte Kategorien.")
+                    }
                 }
 
                 // Feature I31

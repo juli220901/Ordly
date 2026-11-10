@@ -18,6 +18,7 @@ grep -rn "Feature I17" App Packages
 | I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
 | I33 | `resortOther` – Sonstiges neu sortieren | an | `SortingCoordinator.resortOther` (`quietNoteIDs`), `NotesListView` (Knopf in „Sonstiges“), `CategoriesView` (`ResortBanner`, `SettingsKey.resortCategorySnapshot`) |
 | I35 | `otherSuggestions` – Vorschläge in Sonstiges | an | `NoteSorter.strictDecision` (`strict`, `Decision.suggestionIDs`), `Assignment.suggestionIDs`, `Note.suggestedCategoryIDs`, `SortingCoordinator.classify` (streng für importierte und neu sortierte Notizen), `NotesListView` und `NoteDetailView` (`SuggestedCategoryButtons`). Ausgeschaltet bleibt die strenge Prüfung, nur die Knöpfe fehlen |
+| I36 | `resortAll` – Alle Notizen neu sortieren | an | `SortingCoordinator.resortAll` (`resortableNotes`: ohne von Hand verschobene, über den Ordner zugeordnete, abgehakte und gesperrte), `SettingsView` (Knopf unter Kategorien). Sortiert still und streng wie I33/I35 |
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |

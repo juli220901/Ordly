@@ -203,6 +203,28 @@ final class SortingCoordinator {
         resort(resortableOtherNotes())
     }
 
+    /// Feature I36: Notizen, die „Alle neu sortieren“ anfassen darf. Es bleiben: von Hand
+    /// verschobene, über den Ordner zugeordnete Importe (nie vom Modell sortiert), Notizen
+    /// mit abgehakten Einträgen (die Häkchen gingen verloren) und gesperrte Kategorien.
+    func resortableNotes() -> [Note] {
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt == nil && $0.archivedAt == nil })
+        let notes = (try? context.fetch(descriptor)) ?? []
+        let configuration = categories.configuration
+        let locksCategories = AppFeature.categoryLock.isEnabled
+        return notes.filter { note in
+            guard let categoryID = note.categoryID, note.sortedAt != nil, !note.isManuallyAssigned else { return false }
+            if locksCategories, configuration.options(for: categoryID).isLocked { return false }
+            return !note.allItems.contains(where: \.isDone)
+        }
+    }
+
+    /// Feature I36: sortiert alle Notizen noch einmal, still und streng (I35).
+    /// Gibt die Anzahl zurück.
+    @discardableResult
+    func resortAll() -> Int {
+        resort(resortableNotes())
+    }
+
     /// Setzt die Notizen zurück, als wären sie neu geschrieben, und sortiert sie still und streng neu.
     private func resort(_ notes: [Note]) -> Int {
         for note in notes {
