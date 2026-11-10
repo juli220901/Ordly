@@ -93,14 +93,52 @@ public enum CategoryCatalog {
     public static let defaultFavoriteIDs = ["einkauf", "todo", "filme", "business"]
 
     /// Voreinstellungen pro Kategorie, alle anderen nutzen `CategoryOptions()`.
+    /// Leitlinien:
+    /// - Listen zum Abarbeiten (Einkauf, Aufgaben, Watchlists) werden Ankreuzlisten.
+    /// - Ideen und Vorhaben werden ausformuliert, damit man sie später versteht.
+    /// - Persönliches und Wörtliches (Tagebuch, Zitate, Kreatives, Träume) bleibt unangetastet.
+    /// - Nie korrigiert wird, wo jedes Zeichen zählt: Passwörter, Links, Namen und Nummern.
     public static let defaultOptions: [String: CategoryOptions] = [
-        "einkauf": CategoryOptions(display: .checklist, textProcessing: .shortened, groupsByAisle: true),
-        "todo": CategoryOptions(display: .checklist, textProcessing: .original, detectsDeadlines: true),
-        "termine": CategoryOptions(detectsDeadlines: true),
-        "filme": CategoryOptions(display: .text, textProcessing: .shortened),
-        "buecher": CategoryOptions(display: .text, textProcessing: .shortened),
+        // Listen zum Abhaken
+        "einkauf": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true, groupsByAisle: true),
+        "todo": CategoryOptions(display: .checklist, corrects: true, detectsDeadlines: true),
+        "haushalt": CategoryOptions(display: .checklist, corrects: true, detectsDeadlines: true),
+        "filme": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+        "buecher": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+        "podcasts": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+        "spiele": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+        "restaurants": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+        "wuensche": CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true),
+
+        // Ideen und Vorhaben: ausformuliert
+        "business": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .sentences),
+        "projekte": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
+        "ziele": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
+        "rezepte": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
+        "wissen": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .concise),
+
+        // Eigener Text, nur korrigiert, mit Fristen
+        "termine": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "arbeit": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "uni": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "finanzen": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "gesundheit": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "auto": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "reisen": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "ausfluege": CategoryOptions(corrects: true, detectsDeadlines: true),
+        "geschenke": CategoryOptions(corrects: true, detectsDeadlines: true),
+
+        // Eigener Text, nur korrigiert
+        "sport": CategoryOptions(corrects: true),
+        "garten": CategoryOptions(corrects: true),
+        "kleidung": CategoryOptions(corrects: true),
+        "haustiere": CategoryOptions(corrects: true),
+
         // Zugangsdaten sind sensibel: gesperrt (Feature I25), solange die Sperre eingeschaltet ist.
         "passwoerter": CategoryOptions(isLocked: true),
+
+        // Bewusst Original, ohne Eintrag: gedanken, traeume, zitate, kreativ, musik
+        // (Songtexte), personen (Namen, Nummern), links (URLs).
     ]
 
     public static func category(withID id: String) -> NoteCategory? {

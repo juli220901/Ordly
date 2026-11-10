@@ -95,11 +95,26 @@ struct CategoryConfigurationTests {
 
     @Test func defaultsMakeShoppingAChecklist() {
         let configuration = CategoryConfiguration.default
-        #expect(configuration.options(for: "einkauf") == CategoryOptions(display: .checklist, textProcessing: .shortened, groupsByAisle: true))
+        #expect(configuration.options(for: "einkauf") == CategoryOptions(display: .checklist, textProcessing: .shortened, corrects: true, groupsByAisle: true))
+        #expect(configuration.options(for: "business") == CategoryOptions(textProcessing: .polished, corrects: true))
+        #expect(configuration.options(for: "passwoerter") == CategoryOptions(isLocked: true))
         #expect(configuration.options(for: "gedanken") == CategoryOptions())
         #expect(!CategoryOptions().needsProcessing)
         #expect(CategoryOptions(display: .checklist).needsProcessing)
         #expect(CategoryOptions(textProcessing: .shortened).needsProcessing)
+    }
+
+    @Test func defaultsOnlyUseKnownCategories() {
+        let ids = Set(CategoryCatalog.all.map(\.id))
+        #expect(CategoryCatalog.defaultOptions.keys.allSatisfy(ids.contains))
+    }
+
+    @Test func storedOptionsWinButNewDefaultsFillGaps() throws {
+        // Gespeichert vor den neuen Voreinstellungen: nur Einkauf, von Hand geändert.
+        let json = #"{"options":{"einkauf":{"display":"text","textProcessing":"original"}}}"#
+        let configuration = try JSONDecoder().decode(CategoryConfiguration.self, from: Data(json.utf8))
+        #expect(configuration.options(for: "einkauf") == CategoryOptions())
+        #expect(configuration.options(for: "business") == CategoryCatalog.defaultOptions["business"])
     }
 
     @Test func optionsReadOlderVersions() throws {

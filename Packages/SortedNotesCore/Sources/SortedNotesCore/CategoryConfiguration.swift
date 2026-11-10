@@ -216,7 +216,11 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         let defaults = CategoryConfiguration()
         selectedIDs = try container.decodeIfPresent([String].self, forKey: .selectedIDs) ?? defaults.selectedIDs
         customCategories = try container.decodeIfPresent([NoteCategory].self, forKey: .customCategories) ?? []
-        options = try container.decodeIfPresent([String: CategoryOptions].self, forKey: .options) ?? defaults.options
+        // Kategorien ohne gespeicherte Einstellung bekommen die aktuellen Voreinstellungen,
+        // auch wenn diese erst nach dem Speichern dazugekommen sind. `setOptions` speichert
+        // jede Änderung ausdrücklich, deshalb gewinnt immer, was der Nutzer gewählt hat.
+        let stored = try container.decodeIfPresent([String: CategoryOptions].self, forKey: .options) ?? [:]
+        options = defaults.options.merging(stored) { _, chosen in chosen }
         favoriteIDs = try container.decodeIfPresent([String].self, forKey: .favoriteIDs) ?? defaults.favoriteIDs
         examples = try container.decodeIfPresent([SortingExample].self, forKey: .examples) ?? []
     }
