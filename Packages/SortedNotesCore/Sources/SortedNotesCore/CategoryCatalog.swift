@@ -71,6 +71,8 @@ public enum CategoryCatalog {
                      hint: "Auto, Fahrrad, Motorrad, Bahn: Werkstatt, Reifen, TÜV, Wartung, Parken, Tanken"),
         NoteCategory(id: "haustiere", name: "Haustiere", symbol: "pawprint",
                      hint: "Haustiere: Hund, Katze, Kleintiere, Aquarium, Tierarzt, Futter, Pflege"),
+        NoteCategory(id: "passwoerter", name: "Passwörter & Zugänge", symbol: "key",
+                     hint: "Zugangsdaten: Passwörter, PINs, Benutzernamen, E-Mail-Logins, WLAN-Schlüssel, Codes, Kundennummern. Nicht: Geld und Verträge"),
         NoteCategory(id: "personen", name: "Personen & Kontakte", symbol: "person.2",
                      hint: "Infos über bestimmte Personen: Namen, Telefonnummern, Adressen, Vorlieben, wer wer ist"),
         NoteCategory(id: "kreativ", name: "Kreative Ideen", symbol: "paintpalette",
@@ -97,6 +99,8 @@ public enum CategoryCatalog {
         "termine": CategoryOptions(detectsDeadlines: true),
         "filme": CategoryOptions(display: .text, textProcessing: .shortened),
         "buecher": CategoryOptions(display: .text, textProcessing: .shortened),
+        // Zugangsdaten sind sensibel: gesperrt (Feature I25), solange die Sperre eingeschaltet ist.
+        "passwoerter": CategoryOptions(isLocked: true),
     ]
 
     public static func category(withID id: String) -> NoteCategory? {

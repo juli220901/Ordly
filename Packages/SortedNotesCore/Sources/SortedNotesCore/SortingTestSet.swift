@@ -237,6 +237,14 @@ public enum SortingTestSet {
         .init("Kfz-Versicherung vergleichen", "finanzen", alsoAccepted: ["auto"]),
         .init("Budget November: Miete 750, Essen 300, Freizeit 150", "finanzen"),
 
+        // passwoerter
+        .init("WLAN-Passwort Gäste: Sonnenblume42", "passwoerter", alsoAccepted: ["haushalt"]),
+        .init("Netflix Login: lisa.m@web.de / Kino123", "passwoerter", alsoAccepted: ["filme"]),
+        .init("PIN Fahrradschloss 4711", "passwoerter", alsoAccepted: ["auto"]),
+        .init("Benutzername Uni-Portal: s4821923", "passwoerter", alsoAccepted: ["uni"]),
+        .init("Apple-ID Wiederherstellungsschlüssel: K7PQ-9XLM-22RT", "passwoerter"),
+        .init("Zugangsdaten Router: admin / x8Fk2pLq", "passwoerter", alsoAccepted: ["haushalt"]),
+
         // haushalt
         .init("Bad putzen und Fenster wischen", "haushalt"),
         .init("Wasserhahn in der Küche tropft", "haushalt"),
@@ -305,7 +313,7 @@ public enum SortingTestSet {
         .init("Test", "sonstiges"),
         .init("blau", "sonstiges"),
         .init("Der Schlüssel liegt in der zweiten Schublade", "sonstiges", alsoAccepted: ["haushalt"]),
-        .init("WLAN-Passwort Gäste: Sonnenblume42", "sonstiges", alsoAccepted: ["haushalt"]),
+        .init("Seltsames Geräusch heute Nacht gehört", "sonstiges"),
     ]
     /// Prüfset: Wird beim Optimieren nicht angeschaut, nur zum Gegenprüfen am Ende,
     /// damit der Prompt nicht auf das Entwicklungsset überangepasst wird.
@@ -416,5 +424,7 @@ public enum SortingTestSet {
         .init("xyz", "sonstiges"),
         .init("ok", "sonstiges"),
         .init("Fahrstuhl im Büro riecht komisch", "sonstiges", alsoAccepted: ["arbeit"]),
+        .init("login fürs elster portal: max.k / passwort steht im ordner nicht", "passwoerter", alsoAccepted: ["finanzen"]),
+        .init("Spotify – mail: jule99@gmx.de pw: Lalala!88", "passwoerter", alsoAccepted: ["musik"]),
     ]
 }
