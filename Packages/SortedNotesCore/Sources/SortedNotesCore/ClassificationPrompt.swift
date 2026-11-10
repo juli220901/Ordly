@@ -22,7 +22,10 @@ public struct ClassificationPrompt: Sendable, Equatable {
         if ids.contains("termine") {
             rules.append("„\(name("termine"))“ nur, wenn die Notiz ein konkretes Datum, einen Wochentag oder eine Uhrzeit nennt und es vor allem um diesen Zeitpunkt geht.")
         }
-        rules.append("„\(name(CategoryCatalog.otherID))“ nur, wenn die Notiz zu keiner anderen Kategorie auch nur ungefähr passt.")
+        // Feature I35: Für Vorschläge fragt `NoteSorter` auch ohne „Sonstiges“.
+        if ids.contains(CategoryCatalog.otherID) {
+            rules.append("„\(name(CategoryCatalog.otherID))“ nur, wenn die Notiz zu keiner anderen Kategorie auch nur ungefähr passt.")
+        }
 
         let list = Self.ordered(categories)
             .map { "- \($0.name): \($0.hint)" }

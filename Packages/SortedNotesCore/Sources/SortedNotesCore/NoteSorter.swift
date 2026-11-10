@@ -28,13 +28,20 @@ public struct NoteSorter: Sendable {
         public let alternativeID: String?
         /// Warum die Notiz in „Sonstiges“ gelandet ist, wenn das Modell nicht antworten konnte.
         public let failure: String?
+        /// Feature I35: mögliche Kategorien für eine Notiz in „Sonstiges“, die beste zuerst.
+        /// `nil` heißt: nicht ermittelt (z. B. außerhalb von „Sonstiges“ oder ohne `cautious`).
+        public let suggestionIDs: [String]?
 
-        public init(categoryID: String, alternativeID: String? = nil, failure: String? = nil) {
+        public init(categoryID: String, alternativeID: String? = nil, failure: String? = nil, suggestionIDs: [String]? = nil) {
             self.categoryID = categoryID
             self.alternativeID = alternativeID
             self.failure = failure
+            self.suggestionIDs = suggestionIDs
         }
     }
+
+    /// Feature I35: höchstens so viele Vorschläge pro Notiz.
+    public static let maxSuggestions = 3
 
     /// Liefert die ID einer der übergebenen Kategorien oder „Sonstiges“.
     /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
@@ -51,14 +58,16 @@ public struct NoteSorter: Sendable {
         for note: String,
         among categories: [NoteCategory],
         examples: [SortingExample] = [],
-        withAlternative: Bool = false
+        withAlternative: Bool = false,
+        cautious: Bool = false
     ) async -> Decision? {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         var candidates = categories.filter { $0.id != CategoryCatalog.otherID }
         guard !text.isEmpty, !candidates.isEmpty else { return Decision(categoryID: CategoryCatalog.otherID) }
         candidates.append(CategoryCatalog.other)
         let candidateIDs = Set(candidates.map(\.id))
-        let examples = ExampleSelection.relevant(examples.filter { candidateIDs.contains($0.categoryID) }, to: text)
+        let allExamples = examples.filter { candidateIDs.contains($0.categoryID) }
+        let examples = ExampleSelection.relevant(allExamples, to: text)
 
         if let scorer {
             let scores = await scorer.scores(for: text, among: candidates, examples: examples)
@@ -68,6 +77,11 @@ public struct NoteSorter: Sendable {
         do {
             let answer = try await classifier.classify(text, among: candidates, examples: examples)
             let id = Self.resolve(answer, among: candidates)
+            if cautious {
+                return try await cautiousDecision(
+                    text, first: id, among: candidates, examples: examples, allExamples: allExamples
+                )
+            }
             guard withAlternative else { return Decision(categoryID: id) }
 
             // Feature F5: Unsicherheit erkennen, indem das Modell ein zweites Mal mit
@@ -87,6 +101,88 @@ public struct NoteSorter: Sendable {
         } catch {
             return Decision(categoryID: CategoryCatalog.otherID, failure: "Fehler des Sprachmodells: \(error)")
         }
+    }
+
+    /// Feature I35: Vorsichtig sortieren, z. B. beim Import, wo niemand die Rückmeldung sieht.
+    /// Das Modell wird ein zweites Mal mit umgekehrter Reihenfolge gefragt. Nur wenn beide
+    /// Antworten dieselbe Kategorie nennen, bleibt die Notiz dort. Sonst kommt sie nach
+    /// „Sonstiges“, und beide Antworten werden zu Vorschlägen.
+    private func cautiousDecision(
+        _ text: String,
+        first: String,
+        among candidates: [NoteCategory],
+        examples: [SortingExample],
+        allExamples: [SortingExample]
+    ) async throws -> Decision {
+        let reversed = try await classifier.classify(text, among: candidates.reversed(), examples: examples)
+        let second = Self.resolve(reversed, among: candidates)
+        if first == second, first != CategoryCatalog.otherID {
+            return Decision(categoryID: first)
+        }
+        var suggestions = Self.unique([first, second])
+        if suggestions.count < 2 {
+            // Beide Male „Sonstiges“ oder nur eine Themenkategorie: ohne „Sonstiges“ nachfragen.
+            suggestions = Self.unique(suggestions + (try await topicGuesses(for: text, among: candidates, examples: examples)))
+        }
+        return Decision(
+            categoryID: CategoryCatalog.otherID,
+            suggestionIDs: Self.withExampleSuggestions(suggestions, for: text, examples: allExamples)
+        )
+    }
+
+    /// Feature I35: mögliche Kategorien für eine Notiz in „Sonstiges“, die beste zuerst.
+    /// Das Modell muss sich dafür zwischen den Kategorien ohne „Sonstiges“ entscheiden
+    /// (zweimal, in beiden Reihenfolgen), dazu kommen Kategorien ähnlicher Korrekturen.
+    /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
+    public func suggestions(
+        for note: String,
+        among categories: [NoteCategory],
+        examples: [SortingExample] = []
+    ) async -> [String]? {
+        let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidates = categories.filter { $0.id != CategoryCatalog.otherID }
+        guard !text.isEmpty, !candidates.isEmpty else { return [] }
+        let candidateIDs = Set(candidates.map(\.id))
+        let allExamples = examples.filter { candidateIDs.contains($0.categoryID) }
+        do {
+            let guesses = try await topicGuesses(
+                for: text, among: candidates, examples: ExampleSelection.relevant(allExamples, to: text)
+            )
+            return Self.withExampleSuggestions(guesses, for: text, examples: allExamples)
+        } catch ClassificationError.temporarilyUnavailable {
+            return nil
+        } catch is CancellationError {
+            return nil
+        } catch {
+            // Z. B. vom Inhaltsfilter abgelehnt: dann nur die Korrekturen.
+            return Self.withExampleSuggestions([], for: text, examples: allExamples)
+        }
+    }
+
+    /// Antworten des Modells, wenn „Sonstiges“ nicht zur Wahl steht, in beiden Reihenfolgen.
+    private func topicGuesses(
+        for text: String,
+        among categories: [NoteCategory],
+        examples: [SortingExample]
+    ) async throws -> [String] {
+        let topics = categories.filter { $0.id != CategoryCatalog.otherID }
+        guard !topics.isEmpty else { return [] }
+        let first = try await classifier.classify(text, among: topics, examples: examples)
+        guard topics.count > 1 else { return Self.unique([Self.match(first, among: topics)].compactMap { $0 }) }
+        let second = try await classifier.classify(text, among: topics.reversed(), examples: examples)
+        return Self.unique([first, second].compactMap { Self.match($0, among: topics) })
+    }
+
+    /// Ergänzt Kategorien früherer Korrekturen, die der Notiz ähneln (ohne Sprachmodell).
+    static func withExampleSuggestions(_ ids: [String], for text: String, examples: [SortingExample]) -> [String] {
+        let fromExamples = ExampleSelection.relevant(examples, to: text).map(\.categoryID)
+        return Array(unique(ids + fromExamples).prefix(maxSuggestions))
+    }
+
+    /// Ohne Doppel und ohne „Sonstiges“, Reihenfolge bleibt.
+    static func unique(_ ids: [String]) -> [String] {
+        var seen: Set<String> = []
+        return ids.filter { $0 != CategoryCatalog.otherID && seen.insert($0).inserted }
     }
 
     static func apply(_ prefilter: Prefilter, to categories: [NoteCategory], scores: [String: Double]) -> [NoteCategory] {

@@ -196,3 +196,83 @@ struct NoteSplittingTests {
         #expect(SplitPrompt(note: note).text.contains(note))
     }
 }
+
+/// Antwortet je nach Reihenfolge der Kategorien und merkt sich die Aufrufe (Feature I35).
+private final class OrderClassifier: NoteClassifier, @unchecked Sendable {
+    /// Antwort, wenn „Sonstiges“ zur Wahl steht: erste bzw. zweite Abfrage.
+    let answers: [String]
+    /// Antwort ohne „Sonstiges“: die erste Themenkategorie der Liste.
+    private(set) var calls: [[String]] = []
+
+    init(_ answers: [String]) {
+        self.answers = answers
+    }
+
+    func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+        let ids = categories.map(\.id)
+        calls.append(ids)
+        guard ids.contains(CategoryCatalog.otherID) else { return ids[0] }
+        let withOther = calls.filter { $0.contains(CategoryCatalog.otherID) }.count
+        return answers[min(withOther, answers.count) - 1]
+    }
+}
+
+struct CautiousSortingTests {
+    let categories = CategoryConfiguration(selectedIDs: ["einkauf", "filme", "auto"]).activeCategories
+
+    @Test func stableAnswerIsKept() async {
+        let classifier = OrderClassifier(["filme", "filme"])
+        let decision = await NoteSorter(classifier: classifier).decision(for: "Dune", among: categories, cautious: true)
+        #expect(decision?.categoryID == "filme")
+        #expect(decision?.suggestionIDs == nil)
+        #expect(classifier.calls.count == 2)
+    }
+
+    @Test func disagreementGoesToOtherWithBothAsSuggestions() async {
+        let classifier = OrderClassifier(["auto", "einkauf"])
+        let decision = await NoteSorter(classifier: classifier).decision(
+            for: "Lichtschalter, Honig, Mehrfachstecker", among: categories, cautious: true
+        )
+        #expect(decision?.categoryID == "sonstiges")
+        #expect(decision?.suggestionIDs == ["auto", "einkauf"])
+    }
+
+    @Test func otherInOneOrderAsksAgainWithoutOther() async {
+        let classifier = OrderClassifier(["auto", "sonstiges"])
+        let decision = await NoteSorter(classifier: classifier).decision(for: "Irgendwas", among: categories, cautious: true)
+        #expect(decision?.categoryID == "sonstiges")
+        #expect(decision?.suggestionIDs?.first == "auto")
+        #expect((decision?.suggestionIDs?.count ?? 0) >= 2)
+        #expect(classifier.calls.dropFirst(2).allSatisfy { !$0.contains("sonstiges") })
+    }
+
+    @Test func withoutCautionOnlyOneCall() async {
+        let classifier = OrderClassifier(["auto", "einkauf"])
+        let decision = await NoteSorter(classifier: classifier).decision(for: "Irgendwas", among: categories)
+        #expect(decision?.categoryID == "auto")
+        #expect(classifier.calls.count == 1)
+    }
+
+    @Test func suggestionsNeverContainOtherAndIncludeCorrections() async {
+        let classifier = OrderClassifier(["sonstiges"])
+        let examples = [SortingExample(text: "Mehrfachstecker kaufen", categoryID: "einkauf")]
+        let ids = await NoteSorter(classifier: classifier).suggestions(
+            for: "Mehrfachstecker", among: categories, examples: examples
+        )
+        #expect(ids?.contains("sonstiges") == false)
+        #expect(ids?.contains("einkauf") == true)
+        #expect((ids?.count ?? 0) <= NoteSorter.maxSuggestions)
+    }
+
+    @Test func suggestionsWaitWhileModelIsUnavailable() async {
+        let sorter = NoteSorter(classifier: StubClassifier(.failure(ClassificationError.temporarilyUnavailable)))
+        #expect(await sorter.suggestions(for: "Milch", among: categories) == nil)
+    }
+
+    @Test func promptWithoutOtherHasNoOtherRule() {
+        let topics = categories.filter { $0.id != CategoryCatalog.otherID }
+        let prompt = ClassificationPrompt(note: "Milch", categories: topics)
+        #expect(!prompt.instructions.contains("Sonstiges"))
+        #expect(ClassificationPrompt(note: "Milch", categories: categories).instructions.contains("Sonstiges"))
+    }
+}

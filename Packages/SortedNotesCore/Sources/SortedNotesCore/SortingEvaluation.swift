@@ -13,6 +13,10 @@ public struct SortingEvaluation: Sendable {
         public let alternative: String?
         /// Die Alternative ist richtig: Die Rückfrage hätte den Fehler behoben.
         public let alternativeIsCorrect: Bool
+        /// Feature I35: Vorschläge, wenn die Notiz vorsichtig nach „Sonstiges“ kam.
+        public var suggestions: [String]? = nil
+        /// Einer der Vorschläge ist richtig: Ein Tipp hätte die Notiz richtig einsortiert.
+        public var suggestionIsCorrect = false
     }
 
     public let results: [Result]
@@ -35,6 +39,13 @@ public struct SortingEvaluation: Sendable {
             asked.filter { !$0.isCorrect && $0.alternativeIsCorrect }.count,
             asked.filter(\.isCorrect).count
         )
+    }
+
+    /// Feature I35: `parked`: vorsichtig nach „Sonstiges“ gelegt, obwohl eine andere Kategorie
+    /// richtig wäre, `rescued`: davon mit richtigem Vorschlag.
+    public var cautionSummary: (parked: Int, rescued: Int) {
+        let parked = results.filter { $0.suggestions != nil && !$0.isCorrect }
+        return (parked.count, parked.filter(\.suggestionIsCorrect).count)
     }
 
     /// Trefferquote pro erwarteter Kategorie (bei den aktiven Kategorien).
@@ -61,6 +72,7 @@ public struct SortingEvaluation: Sendable {
         scorer: (any CategoryScorer)? = nil,
         prefilter: NoteSorter.Prefilter = .reorder,
         withAlternative: Bool = false,
+        cautious: Bool = false,
         progress: @Sendable (Result, Int) -> Void = { _, _ in }
     ) async -> SortingEvaluation {
         let active = Set(categories.map(\.id))
@@ -69,7 +81,8 @@ public struct SortingEvaluation: Sendable {
         for (index, testCase) in cases.enumerated() {
             // Wie in der App: Fehler des Modells ergeben „Sonstiges“, `nil` heißt „nicht verfügbar“.
             let decision = await sorter.decision(
-                for: testCase.text, among: categories, examples: examples, withAlternative: withAlternative
+                for: testCase.text, among: categories, examples: examples, withAlternative: withAlternative,
+                cautious: cautious
             )
             let accepted = testCase.acceptedIDs(activeIDs: active)
             let result = Result(
@@ -77,7 +90,9 @@ public struct SortingEvaluation: Sendable {
                 answer: decision?.categoryID,
                 isCorrect: decision.map { accepted.contains($0.categoryID) } ?? false,
                 alternative: decision?.alternativeID,
-                alternativeIsCorrect: decision?.alternativeID.map(accepted.contains) ?? false
+                alternativeIsCorrect: decision?.alternativeID.map(accepted.contains) ?? false,
+                suggestions: decision?.suggestionIDs,
+                suggestionIsCorrect: decision?.suggestionIDs?.contains(where: accepted.contains) ?? false
             )
             results.append(result)
             progress(result, index + 1)
@@ -106,6 +121,13 @@ public struct SortingEvaluation: Sendable {
                 "Rückfrage bei \(ask.asked) Notizen: \(ask.rescued) von \(failures) Fehlern abgefangen, \(ask.needless) unnötig",
                 "Richtig nach Rückfrage: \(correctCount + ask.rescued) von \(results.count) (\(percent(Double(correctCount + ask.rescued) / Double(results.count))))",
             ], at: 2)
+        }
+        let caution = cautionSummary
+        if results.contains(where: { $0.suggestions != nil }) {
+            lines.insert(
+                "Vorsichtig nach Sonstiges: \(caution.parked) Notizen, davon \(caution.rescued) mit richtigem Vorschlag",
+                at: 2
+            )
         }
         for entry in perCategory.sorted(by: { Double($0.correct) / Double($0.total) < Double($1.correct) / Double($1.total) }) {
             let mark = entry.correct == entry.total ? "  " : "! "

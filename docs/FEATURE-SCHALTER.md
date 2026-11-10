@@ -17,6 +17,7 @@ grep -rn "Feature I17" App Packages
 | I1 | `splitNotes` – Notizen aufteilen | an | `NoteSplitting.swift`, `SortingCoordinator.classify` (nur Notizen bis `maxSplitLength` Zeichen, Teile müssen wörtlich im Original stehen) |
 | I21 | `categorySuggestions` – Neue Kategorien vorschlagen | an | `CategorySuggestion.swift`, `SortingCoordinator` (Kategorie-Vorschläge), `CategoriesView` (`CategorySuggestionBanner`), `FoundationModelsCategorySuggester` |
 | I33 | `resortOther` – Sonstiges neu sortieren | an | `SortingCoordinator.resortOther` (`quietNoteIDs`), `NotesListView` (Knopf in „Sonstiges“), `CategoriesView` (`ResortBanner`, `SettingsKey.resortCategorySnapshot`) |
+| I35 | `otherSuggestions` – Vorschläge in Sonstiges | an | `NoteSorter.suggestions`, `NoteSorter.decision(cautious:)` (vorsichtig bei Import und Neusortieren, immer aktiv), `Note.suggestedCategoryIDs`, `SortingCoordinator.suggest`, `NotesListView` (`SuggestionButtons`), `ClassificationPrompt` (Regel nur mit „Sonstiges“) |
 | F3 | `sortButton` – Einsortieren-Knopf | an | `MainView` (Toolbar) |
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |
@@ -41,7 +42,7 @@ grep -rn "Feature I17" App Packages
 | I10 | `linkPreviews` – Link-Vorschau | an | `LinkDetection.swift`, `LinkPreviews.swift`, `NoteRow`, `NoteDetailView` |
 | I3 | `remindersApp` – An Erinnerungen übergeben | an | `ReminderDraft.swift`, `RemindersExport.swift`, `ChecklistView` (Toolbar, Kontextmenü), `NotesListView`, `NoteDetailView`, `Note.remindersAddedAt`, `NSRemindersFullAccessUsageDescription` in `project.yml` |
 | I6 | `widgets` – Widgets | an | Ziel `OrdlyWidgets` (`Widgets/`), `WidgetSnapshot.swift`, `DeepLink.swift`, `WidgetSync`, `MainView.onOpenURL`, App Group in `project.yml` |
-| I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, Wiederherstellen zerlegter Notizen (`NoteImport.isFragment`, `SortingCoordinator.repair`), kein Aufteilen importierter Notizen, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
+| I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, Wiederherstellen zerlegter Notizen (`NoteImport.isFragment`, `SortingCoordinator.repair`), Neusortieren importierter Notizen (`SortingCoordinator.resortImported`, `ImportGuideView`), kein Aufteilen importierter Notizen, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
 | I12 | `iCloudSync` – iCloud-Sync | aus | `CloudSync`, `CategoryStore` (iCloud-Schlüsselspeicher), `SettingsView` (Hinweis), iCloud-Entitlements und `UIBackgroundModes` in `project.yml` |
 | I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
 | I34 | `resetData` – Alle Daten löschen | aus | `DataReset`, `SortingCoordinator.deleteEverything`, `CategoryStore.reset`, `SettingsView` (Knopf unter Entwicklung) |

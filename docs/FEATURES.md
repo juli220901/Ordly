@@ -39,6 +39,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I32 | Kategorien in der Übersicht verwalten | Version 5 | `manageCategories` |
 | I33 | Sonstiges neu sortieren | Version 5 | `resortOther` |
 | I34 | Alle Daten löschen | Version 5 | `resetData` |
+| I35 | Vorschläge in Sonstiges | Version 5 | `otherSuggestions` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -324,3 +325,4 @@ und einen bezahlten Developer-Account braucht.
 | I32 | ✅ | **Kategorien in der Übersicht verwalten:** unten in der Kategorien-Übersicht auswählen und neue anlegen | klein | Gleiche Ansichten wie in den Einstellungen |
 | I33 | ✅ | **Sonstiges neu sortieren:** Knopf in „Sonstiges“ und Hinweis nach neuen Kategorien; von Hand verschobene Notizen bleiben | klein | Dazu: Inhaltsfilter-Ablehnung wird im lockeren Modus wiederholt und im Protokoll mit Grund vermerkt |
 | I34 | ✅ | **Alle Daten löschen:** Knopf unter Einstellungen → Entwicklung, setzt die App wie frisch installiert zurück | klein | Zum Testen, standardmäßig aus |
+| I35 | ✅ | **Vorschläge in Sonstiges:** unter Notizen in „Sonstiges“ stehen bis zu drei passende Kategorien als Knöpfe; importierte und neu sortierte Notizen sortieren sich vorsichtig ein (zwei Abfragen in umgekehrter Reihenfolge, bei Uneinigkeit „Sonstiges“) | mittel | Vorschläge: Modell ohne „Sonstiges“ in beiden Reihenfolgen plus Kategorien ähnlicher Korrekturen. Importierte Notizen lassen sich in der Import-Anleitung neu sortieren |

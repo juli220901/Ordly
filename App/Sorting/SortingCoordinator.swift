@@ -156,6 +156,8 @@ final class SortingCoordinator {
         let categoryID = NoteImport.categoryID(forFolder: folder, in: categories.configuration.activeCategories)
         let note = Note(text: trimmed, createdAt: createdAt ?? .now, categoryID: categoryID)
         note.importKey = key
+        // Den Ordner hat der Nutzer selbst gewählt: Neu sortieren lässt die Notiz dort.
+        note.isManuallyAssigned = categoryID != nil
         context.insert(note)
         try? context.save()
         return .imported
@@ -180,6 +182,7 @@ final class SortingCoordinator {
         note.sortedAt = nil
         note.isManuallyAssigned = false
         note.needsProcessing = true
+        note.suggestedCategoryIDs = nil
         try? context.save()
     }
 
@@ -199,7 +202,27 @@ final class SortingCoordinator {
     /// neuer Kategorien. Von Hand dorthin verschobene bleiben. Gibt die Anzahl zurück.
     @discardableResult
     func resortOther() -> Int {
-        let notes = resortableOtherNotes()
+        resort(resortableOtherNotes())
+    }
+
+    /// Feature I31: importierte Notizen, die das Modell einsortiert hat (nicht von Hand
+    /// verschoben und nicht über den Ordner zugeordnet).
+    func resortableImportedNotes() -> [Note] {
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { note in
+            note.importKey != nil && note.categoryID != nil && note.deletedAt == nil
+                && note.archivedAt == nil && !note.isManuallyAssigned
+        })
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    /// Feature I31: sortiert importierte Notizen noch einmal, vorsichtig wie beim Import
+    /// (Feature I35). Gibt die Anzahl zurück.
+    @discardableResult
+    func resortImported() -> Int {
+        resort(resortableImportedNotes())
+    }
+
+    private func resort(_ notes: [Note]) -> Int {
         for note in notes {
             // Wie neu geschrieben: ursprünglicher Text, keine Einträge.
             if let original = note.originalText {
@@ -212,6 +235,7 @@ final class SortingCoordinator {
             note.categoryID = nil
             note.sortedAt = nil
             note.needsProcessing = true
+            note.suggestedCategoryIDs = nil
             quietNoteIDs.insert(note.persistentModelID)
         }
         try? context.save()
@@ -226,6 +250,7 @@ final class SortingCoordinator {
         note.sortedAt = .now
         note.isManuallyAssigned = true
         note.needsProcessing = true
+        note.suggestedCategoryIDs = nil
         let example = note.originalText ?? note.text
         if !example.isEmpty {
             categories.configuration.recordExample(text: example, categoryID: categoryID)
@@ -558,7 +583,9 @@ final class SortingCoordinator {
         defer { updateWidgets() }
         let pending = pendingNotes()
         let images = unanalyzedImages()
-        guard !pending.isEmpty || !unprocessedNotes().isEmpty || !images.isEmpty else { return }
+        guard !pending.isEmpty || !unprocessedNotes().isEmpty || !images.isEmpty || !unsuggestedNotes().isEmpty else {
+            return
+        }
 
         isSorting = !pending.isEmpty
         defer {
@@ -569,6 +596,7 @@ final class SortingCoordinator {
         await analyze(images)
         guard await classify(pendingNotes()) else { return }
         await process(unprocessedNotes())
+        await suggest(unsuggestedNotes())
     }
 
     /// Feature F8: Fotos, die Vision noch nicht ausgewertet hat.
@@ -626,17 +654,18 @@ final class SortingCoordinator {
             defer { progress?.done += 1 }
             // Feature F8: Text auf Fotos und Bildinhalte zählen beim Sortieren mit.
             // Notizen mit Fotos werden nicht aufgeteilt, die Fotos gehören zur ganzen Notiz.
-            let images = note.sortedImages
-            let input = images.isEmpty
-                ? note.text
-                : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
+            let input = classificationInput(for: note)
             // Importierte (I31) und neu sortierte (I33) Notizen bleiben ganz: Sie wurden
             // bewusst so geschrieben, und Aufteilen zerlegte z. B. Songtexte Zeile für Zeile.
-            let canSplit = images.isEmpty && note.importKey == nil && !quietNoteIDs.contains(note.persistentModelID)
+            // Sie sortieren sich außerdem vorsichtig ein (Feature I35): Ohne Rückmeldung
+            // fällt ein Fehlgriff niemandem auf, im Zweifel also lieber „Sonstiges“.
+            let unattended = note.importKey != nil || quietNoteIDs.contains(note.persistentModelID)
+            let canSplit = note.sortedImages.isEmpty && !unattended
             let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
                 for: input, among: candidates, examples: examples, splitter: canSplit ? allowedSplitter : nil,
-                withAlternative: AppFeature.askWhenUnsure.isEnabled  // Feature F5
+                withAlternative: AppFeature.askWhenUnsure.isEnabled,  // Feature F5
+                cautious: unattended
             ), let first = assignments.first else {
                 return false
             }
@@ -656,6 +685,10 @@ final class SortingCoordinator {
             }
             note.categoryID = first.categoryID
             note.sortedAt = .now
+            // Feature I35: `nil` lässt `suggest` die Vorschläge später ermitteln.
+            note.suggestedCategoryIDs = first.categoryID == CategoryCatalog.otherID
+                ? first.suggestionIDs?.joined(separator: ",")
+                : nil
             try? context.save()
 
             let sortedInto = assignments.compactMap { configuration.category(withID: $0.categoryID) }
@@ -683,6 +716,9 @@ final class SortingCoordinator {
                     return assignments.count > 1 ? "\(name): \(assignment.text)" : name
                 }.joined(separator: " | "),
                 detail: first.failure.map { "Sonstiges, weil \($0)" }
+                    ?? first.suggestionIDs.map { ids in
+                        "unsicher, Vorschläge: " + ids.map { configuration.category(withID: $0)?.name ?? $0 }.joined(separator: ", ")
+                    }
                     ?? (assignments.count > 1
                         ? "aufgeteilt in \(assignments.count) Teile"
                         : alternative.map { "unsicher, Rückfrage: \($0.name)" } ?? ""),
@@ -690,6 +726,52 @@ final class SortingCoordinator {
             )
         }
         return true
+    }
+
+    /// Feature F8: Text auf Fotos und Bildinhalte zählen beim Sortieren mit.
+    private func classificationInput(for note: Note) -> String {
+        let images = note.sortedImages
+        return images.isEmpty
+            ? note.text
+            : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
+    }
+
+    // MARK: Vorschläge in Sonstiges (Feature I35)
+
+    /// Notizen, die das Modell nach „Sonstiges“ gelegt hat und die noch keine Vorschläge haben.
+    private func unsuggestedNotes() -> [Note] {
+        guard AppFeature.otherSuggestions.isEnabled else { return [] }
+        let other: String? = CategoryCatalog.otherID
+        let descriptor = FetchDescriptor<Note>(
+            predicate: #Predicate { note in
+                note.categoryID == other && note.deletedAt == nil && note.archivedAt == nil
+                    && !note.isManuallyAssigned && note.suggestedCategoryIDs == nil
+            },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    private func suggest(_ notes: [Note]) async {
+        let configuration = categories.configuration
+        let candidates = configuration.activeCategories
+        let examples = configuration.examples(for: candidates, limit: CategoryConfiguration.maxExamples)
+        for note in notes {
+            guard !Task.isCancelled else { return }
+            let input = classificationInput(for: note)
+            let start = ContinuousClock.now
+            guard let ids = await sorter.suggestions(for: input, among: candidates, examples: examples) else { return }
+            guard isAlive(note), note.categoryID == CategoryCatalog.otherID else { continue }
+            note.suggestedCategoryIDs = ids.joined(separator: ",")
+            try? context.save()
+            record(
+                .sorted,
+                input: input,
+                result: CategoryCatalog.other.name,
+                detail: "Vorschläge: " + ids.map { configuration.category(withID: $0)?.name ?? $0 }.joined(separator: ", "),
+                since: start
+            )
+        }
     }
 
     private func process(_ notes: [Note]) async {

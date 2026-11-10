@@ -34,6 +34,9 @@ final class Note {
     var remindersAddedAt: Date? = nil
     /// Feature I31: Kennung aus `NoteImport.key`, wenn die Notiz aus Apple Notizen importiert wurde.
     var importKey: String? = nil
+    /// Feature I35: mögliche Kategorien für eine Notiz in „Sonstiges“, mit Komma getrennt.
+    /// `nil` heißt: noch nicht ermittelt.
+    var suggestedCategoryIDs: String? = nil
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem]? = []
     /// Feature F8
@@ -48,6 +51,11 @@ final class Note {
         self.sortedAt = categoryID == nil ? nil : createdAt
         self.isManuallyAssigned = false
         self.needsProcessing = needsProcessing
+    }
+
+    /// Feature I35
+    var suggestionIDs: [String] {
+        (suggestedCategoryIDs ?? "").split(separator: ",").map(String.init)
     }
 
     var allItems: [ListItem] {

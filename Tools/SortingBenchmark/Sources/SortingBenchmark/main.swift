@@ -4,7 +4,8 @@ import SortedNotesCore
 
 // Aufruf:
 //   swift run --package-path Tools/SortingBenchmark -c release [alle|standard] [--pruefset] [--nur <id>]
-//     [--vorfilter sortieren|<Anzahl>] [--vorfilter-recall] [--lernen <n>] [--rueckfrage]
+//     [--vorfilter sortieren|<Anzahl>] [--vorfilter-recall] [--lernen <n>] [--rueckfrage] [--vorsichtig]
+// `--vorsichtig`: wie beim Import (Feature I35), unsichere Notizen nach „Sonstiges“ mit Vorschlägen.
 // `alle`: alle Kategorien aktiv (Standard), `standard`: Vorauswahl beim ersten Start.
 // `FoundationModelsClassifier.swift` ist ein Symlink auf die Datei der App,
 // getestet wird also genau derselbe Code.
@@ -68,11 +69,13 @@ let evaluation = await SortingEvaluation.run(
     cases: cases,
     scorer: scorer,
     prefilter: prefilter,
-    withAlternative: arguments.contains("--rueckfrage")
+    withAlternative: arguments.contains("--rueckfrage"),
+    cautious: arguments.contains("--vorsichtig")
 ) { result, done in
     let mark = result.isCorrect ? "✓" : "✗"
     let alternative = result.alternative.map { " (oder \($0)\(result.alternativeIsCorrect ? " ✓" : ""))" } ?? ""
-    print("[\(done)/\(total)] \(mark) \(result.answer ?? "nicht verfügbar")\(alternative) ← \(result.testCase.text)")
+    let suggestions = result.suggestions.map { " [Vorschläge: \($0.joined(separator: ", "))\(result.suggestionIsCorrect ? " ✓" : "")]" } ?? ""
+    print("[\(done)/\(total)] \(mark) \(result.answer ?? "nicht verfügbar")\(alternative)\(suggestions) ← \(result.testCase.text)")
 }
 
 print("")

@@ -1,10 +1,15 @@
+import SortedNotesCore
 import SwiftUI
 import UIKit
 
 /// Feature I31: erklärt, wie man Apple Notizen über einen Kurzbefehl nach Ordly holt.
 struct ImportGuideView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(SortingCoordinator.self) private var coordinator
     @State private var copied = false
+    @State private var confirmsResort = false
+    @State private var resortableCount = 0
+    @State private var resortedCount: Int?
 
     /// Beschreibung für den Assistenten in der Kurzbefehle-App.
     static let prompt = """
@@ -101,6 +106,22 @@ struct ImportGuideView: View {
                 Info(symbol: "folder", text: "Heißt ein Ordner in Apple Notizen genau wie eine deiner Kategorien, z. B. „Einkaufsliste“, landen seine Notizen direkt dort.")
                 Info(symbol: "sparkles", text: "Alle anderen Notizen sortiert Ordly ein, sobald du die App öffnest. Du siehst sie solange unter „Noch nicht sortiert“.")
                 Info(symbol: "calendar", text: "Importierte Notizen sortieren sich still ein: keine Rückmeldung pro Notiz und keine automatischen Kalendereinträge.")
+                Info(symbol: "tray", text: "Ist sich Apple Intelligence nicht sicher, landet eine Notiz in „Sonstiges“. Dort stehen passende Kategorien als Knöpfe darunter, ein Tipp sortiert sie ein.")
+            }
+
+            if resortableCount > 0 || resortedCount != nil {
+                Section {
+                    Button("Importierte Notizen neu sortieren", systemImage: "arrow.triangle.2.circlepath") {
+                        confirmsResort = true
+                    }
+                    .disabled(resortableCount == 0)
+                } footer: {
+                    if let resortedCount {
+                        Text(resortedCount == 1 ? "1 Notiz wird neu sortiert." : "\(resortedCount) Notizen werden neu sortiert.")
+                    } else {
+                        Text("Für Notizen, die früher importiert wurden und falsch einsortiert sind. Von dir verschobene Notizen und solche aus passenden Ordnern bleiben, wo sie sind.")
+                    }
+                }
             }
 
             Section("Gut zu wissen") {
@@ -112,6 +133,17 @@ struct ImportGuideView: View {
         }
         .navigationTitle("Apple Notizen importieren")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            resortableCount = coordinator.resortableImportedNotes().count
+        }
+        .confirmationDialog("Importierte Notizen neu sortieren?", isPresented: $confirmsResort, titleVisibility: .visible) {
+            Button("\(resortableCount) Notizen neu sortieren") {
+                resortedCount = coordinator.resortImported()
+                resortableCount = 0
+            }
+        } message: {
+            Text("Ordly sortiert sie noch einmal, diesmal vorsichtiger: Im Zweifel landen sie in „Sonstiges“, mit Vorschlägen zum schnellen Einsortieren.")
+        }
     }
 }
 

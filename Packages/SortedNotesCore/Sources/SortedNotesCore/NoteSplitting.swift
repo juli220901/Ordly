@@ -46,12 +46,15 @@ public struct Assignment: Equatable, Sendable {
     public let alternativeID: String?
     /// Grund, wenn das Modell nicht antworten konnte (siehe `NoteSorter.Decision.failure`).
     public let failure: String?
+    /// Feature I35: siehe `NoteSorter.Decision.suggestionIDs`.
+    public let suggestionIDs: [String]?
 
-    public init(text: String, categoryID: String, alternativeID: String? = nil, failure: String? = nil) {
+    public init(text: String, categoryID: String, alternativeID: String? = nil, failure: String? = nil, suggestionIDs: [String]? = nil) {
         self.text = text
         self.categoryID = categoryID
         self.alternativeID = alternativeID
         self.failure = failure
+        self.suggestionIDs = suggestionIDs
     }
 }
 
@@ -65,7 +68,8 @@ extension NoteSorter {
         among categories: [NoteCategory],
         examples: [SortingExample] = [],
         splitter: (any NoteSplitter)?,
-        withAlternative: Bool = false
+        withAlternative: Bool = false,
+        cautious: Bool = false
     ) async -> [Assignment]? {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -99,10 +103,11 @@ extension NoteSorter {
         }
 
         guard let decision = await decision(
-            for: text, among: categories, examples: examples, withAlternative: withAlternative
+            for: text, among: categories, examples: examples, withAlternative: withAlternative, cautious: cautious
         ) else { return nil }
         return [Assignment(
-            text: text, categoryID: decision.categoryID, alternativeID: decision.alternativeID, failure: decision.failure
+            text: text, categoryID: decision.categoryID, alternativeID: decision.alternativeID,
+            failure: decision.failure, suggestionIDs: decision.suggestionIDs
         )]
     }
 

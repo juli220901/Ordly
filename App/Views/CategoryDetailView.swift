@@ -50,6 +50,10 @@ private struct NotesListView: View {
     /// Feature I33
     @AppStorage(AppFeature.resortOther.settingsKey) private var allowsResort = AppFeature.resortOther.isEnabledByDefault
     @State private var confirmsResort = false
+    /// Feature I35
+    @AppStorage(AppFeature.otherSuggestions.settingsKey)
+    private var showsSuggestions = AppFeature.otherSuggestions.isEnabledByDefault
+    @State private var openedNote: Note?
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
@@ -130,14 +134,55 @@ private struct NotesListView: View {
         }
         .calendarEventSheet($calendarDraft)
         .remindersExportSheet($remindersExport)
+        // Feature I35: Zeilen mit Vorschlägen öffnen die Notiz selbst, damit die Knöpfe antippbar bleiben.
+        .navigationDestination(item: $openedNote) { note in
+            NoteDetailView(note: note)
+        }
+    }
+
+    /// Feature I35: vorgeschlagene, aktive Kategorien für eine Notiz in „Sonstiges“.
+    private func suggestedCategories(for note: Note) -> [NoteCategory] {
+        guard showsSuggestions, categoryID == CategoryCatalog.otherID, !note.isManuallyAssigned else { return [] }
+        let active = store.configuration.activeCategories
+        return note.suggestionIDs.compactMap { id in
+            id == CategoryCatalog.otherID ? nil : active.first { $0.id == id }
+        }
+    }
+
+    @ViewBuilder
+    private func rowContent(_ note: Note) -> some View {
+        let suggestions = suggestedCategories(for: note)
+        if suggestions.isEmpty {
+            NavigationLink {
+                NoteDetailView(note: note)
+            } label: {
+                NoteRow(note: note)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Button {
+                    openedNote = note
+                } label: {
+                    HStack(spacing: 8) {
+                        NoteRow(note: note)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                SuggestionButtons(categories: suggestions) { category in
+                    withAnimation { coordinator.move(note, to: category.id) }
+                }
+            }
+        }
     }
 
     private func row(_ note: Note) -> some View {
-        NavigationLink {
-            NoteDetailView(note: note)
-        } label: {
-            NoteRow(note: note)
-        }
+        rowContent(note)
         .swipeActions(edge: .leading) {
             if allowsPinning {
                 Button(note.isPinned ? "Lösen" : "Anheften", systemImage: note.isPinned ? "pin.slash" : "pin") {
@@ -235,6 +280,32 @@ private struct SimilarNotesBanner: View {
         } footer: {
             Text("Beim Zusammenführen wandert der Text der älteren Notiz in die neuere, die ältere kommt in den Papierkorb.")
         }
+    }
+}
+
+/// Feature I35: Knöpfe mit möglichen Kategorien unter einer Notiz in „Sonstiges“.
+private struct SuggestionButtons: View {
+    let categories: [NoteCategory]
+    let onSelect: (NoteCategory) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(categories) { category in
+                    Button {
+                        onSelect(category)
+                    } label: {
+                        Label(category.name, systemImage: category.symbol)
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .accessibilityLabel("Nach \(category.name) verschieben")
+                }
+            }
+        }
+        .scrollClipDisabled()
     }
 }
 
