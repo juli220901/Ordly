@@ -6,7 +6,7 @@ set -euo pipefail
 APP_PATH="$1"
 OUT_DIR="$2"
 BUNDLE_ID="com.juli220901.sortednotes"
-SCENES=(einfuehrung onboarding editor categories einkauf todo business settings kategorien favoriten papierkorb stil protokoll import termin foto archiv fortschritt neusortieren tour)
+SCENES=(einfuehrung onboarding editor categories einkauf todo business settings kategorien favoriten papierkorb stil protokoll import termin foto archiv fortschritt neusortieren tour listen)
 # Dunkelmodus nur für einige Szenen, um CI-Minuten zu sparen.
 DARK_SCENES=" einkauf "
 

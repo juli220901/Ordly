@@ -17,6 +17,8 @@ enum SettingsKey {
     static let dismissedSimilarPairs = "dismissedSimilarPairs"
     /// Feature I33: aktive Kategorien beim letzten Neusortieren (mit Komma getrennt).
     static let resortCategorySnapshot = "resortCategorySnapshot"
+    /// Feature I39: Stand der einmaligen Formatierung importierter Notizen.
+    static let importFormatVersion = "importFormatVersion"
 }
 
 enum PaperStyle: String, CaseIterable, Identifiable {

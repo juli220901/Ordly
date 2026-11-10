@@ -44,7 +44,7 @@ public enum FeatureTour {
             case .other:
                 "Was nirgends passt, landet in „Sonstiges“. Sammelt sich dort Ähnliches, schlägt Ordly eine neue Kategorie vor und sortiert auf Wunsch neu."
             case .editor:
-                "Mit der Favoritenleiste über der Tastatur legst du eine Notiz mit einem Tipp ab. Fotos hängst du direkt an, ihr Text hilft beim Sortieren."
+                "Checklisten und Aufzählungen schreibst du wie in Apple Notizen. Mit der Favoritenleiste legst du eine Notiz mit einem Tipp ab, Fotos hängst du direkt an."
             case .checklists:
                 "Einkäufe und To-dos werden zu Ankreuzlisten: nach Abteilungen im Supermarkt gruppiert, doppelte Einträge zusammengefasst, Fristen erkannt."
             case .overview:
@@ -68,7 +68,7 @@ public enum FeatureTour {
             case .sorting: "Sofort sortieren: Knopf oben im Editor. Falsch einsortiert? „Ändern“ im Hinweis."
             case .splitting: "Passiert von selbst, z. B. bei „Milch kaufen und Dune schauen“."
             case .other: "Der Vorschlag erscheint oben in der Kategorien-Übersicht."
-            case .editor: "Favoriten wählst du unter Einstellungen → Favoritenleiste."
+            case .editor: "Listen: Knöpfe über der Tastatur oder „-“ und Leerzeichen. Kreis antippen zum Abhaken."
             case .checklists: "Pro Kategorie einstellbar unter Einstellungen → Kategorien."
             case .overview: "Kategorie nach rechts wischen zum Anheften, „Bearbeiten“ zum Verschieben."
             case .notes: "Notiz lange drücken oder nach rechts wischen zum Anheften."
@@ -101,7 +101,7 @@ public enum FeatureTour {
             case .sorting: [.automaticSorting, .sortButton, .sortingFeedback, .quickChange, .askWhenUnsure]
             case .splitting: [.splitNotes]
             case .other: [.categorySuggestions, .resortOther, .otherSuggestions, .resortAll]
-            case .editor: [.favoritesBar, .images]
+            case .editor: [.textLists, .favoritesBar, .images]
             case .checklists: [.aisleGrouping, .mergeDuplicates, .deadlines]
             case .overview: [.arrangeCategories, .manageCategories, .search, .allNotes]
             case .notes: [.pinning, .similarNotes, .linkPreviews, .newNoteButton]

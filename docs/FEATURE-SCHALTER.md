@@ -23,6 +23,7 @@ grep -rn "Feature I17" App Packages
 | – | `sortingFeedback` – Rückmeldung nach dem Sortieren | an | `MainView` (`SortingToast`) |
 | I17 | `quickChange` – „Ändern“ in der Rückmeldung | an | `MainView` (`SortingToast`), `SortingCoordinator.changeCategory` |
 | F5 | `askWhenUnsure` – Rückfrage bei Unsicherheit | aus | `NoteSorter.decision` (`withAlternative`), `Assignment.alternativeID`, `SortingCoordinator.classify` (`SortResult.alternative`), `MainView` (`SortingToast`, „Oder …?“) |
+| I39 | `textLists` – Listen im Editor | an | `NoteTextFormat.swift` (`ListLine`, `ListMarker`, Fortsetzen, Kürzel, `normalizedImport`), `EditorView` (`LinedTextView`: `insertText`, Leiste über der Tastatur, Kreise als Symbole, `CheckboxTapRecognizer`), `SortingCoordinator.importNote` und `formatImportedNotes` (einmalig, `SettingsKey.importFormatVersion`), `NoteItemSplitter.clean`. Ausgeschaltet fehlen Leiste, Fortsetzen und Kürzel; vorhandene Listen werden weiter dargestellt und lassen sich abhaken |
 | F6 | `favoritesBar` – Favoritenleiste | aus | `MainView` (`FavoritesBar`), `FavoritesSettingsView` |
 | I19 | `mergeDuplicates` – Gleiche Einträge zusammenfassen | an | `ChecklistGrouping.swift`, `ChecklistView.entries(for:)` |
 | I20 | `aisleGrouping` – Nach Abteilungen gruppieren | an | `Aisle.swift`, `NoteProcessor.aisles`, `ChecklistView`, `FoundationModelsAisleAssigner`, `ListItem.section`, Option `groupsByAisle` |

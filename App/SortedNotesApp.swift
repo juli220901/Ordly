@@ -69,6 +69,11 @@ struct SortedNotesApp: App {
             status: status
         )
 
+        // Feature I39: früher importierte Listen einmalig aufräumen.
+        if demo == nil {
+            coordinator.formatImportedNotes()
+        }
+
         // Feature I22: Antippen einer Mitteilung öffnet die Notiz.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         NotificationRouter.shared.onOpen = { [weak coordinator] id in

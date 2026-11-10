@@ -20,6 +20,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case askWhenUnsure
     case favoritesBar
     case images
+    case textLists
     case mergeDuplicates
     case aisleGrouping
     case deadlines
@@ -107,13 +108,14 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .widgets: "I6"
         case .importNotes: "I31"
         case .iCloudSync: "I12"
+        case .textLists: "I39"
         }
     }
 
     public var group: Group {
         switch self {
         case .automaticSorting, .splitNotes, .categorySuggestions, .resortOther, .otherSuggestions, .resortAll, .askWhenUnsure: .sorting
-        case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
+        case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images, .textLists: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .manageCategories, .arrangeCategories, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
         case .introduction, .featureTour, .widgets, .importNotes, .iCloudSync: .general
@@ -158,6 +160,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .widgets: "Widgets"
         case .importNotes: "Import aus Apple Notizen"
         case .iCloudSync: "iCloud-Sync"
+        case .textLists: "Listen im Editor"
         }
     }
 
@@ -231,6 +234,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und eine Kategorie deiner Wahl auf einen Blick, z. B. die Einkaufsliste."
         case .importNotes:
             "Aktion für die Kurzbefehle-App, mit der du deine Apple Notizen nach Ordly holst. Ordly sortiert sie danach ein."
+        case .textLists:
+            "Leiste über der Tastatur für Checklisten, Aufzählungen und nummerierte Listen wie in Apple Notizen. „-“ oder „*“ und ein Leerzeichen beginnen eine Liste."
         case .iCloudSync:
             "Notizen und Kategorien über iCloud mit deinen anderen Geräten abgleichen. Wirkt nach dem nächsten Start der App."
         }
@@ -273,6 +278,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .widgets: "widget.small"
         case .importNotes: "square.and.arrow.down"
         case .iCloudSync: "icloud"
+        case .textLists: "checklist"
         }
     }
 

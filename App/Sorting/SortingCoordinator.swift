@@ -142,23 +142,43 @@ final class SortingCoordinator {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .empty }
 
+        // Die Kennung kommt vom Originaltext, damit frühere Importe weiter erkannt werden.
         let key: String? = NoteImport.key(text: trimmed, createdAt: createdAt)
+        // Feature I39: Listen aus Apple Notizen in das Listenformat von Ordly bringen.
+        let formatted = NoteTextFormat.normalizedImport(trimmed)
         let existing = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey == key })
         if let note = try? context.fetch(existing).first {
             // Früher beim Aufteilen zerlegt? Dann aus dem Original wiederherstellen.
-            guard note.deletedAt == nil, NoteImport.isFragment(note.originalText ?? note.text, of: trimmed) else {
+            guard note.deletedAt == nil, NoteImport.isFragment(note.originalText ?? note.text, of: formatted) else {
                 return .duplicate
             }
-            repair(note, fullText: trimmed)
+            repair(note, fullText: formatted)
             return .repaired
         }
 
         let categoryID = NoteImport.categoryID(forFolder: folder, in: categories.configuration.activeCategories)
-        let note = Note(text: trimmed, createdAt: createdAt ?? .now, categoryID: categoryID)
+        let note = Note(text: formatted, createdAt: createdAt ?? .now, categoryID: categoryID)
         note.importKey = key
         context.insert(note)
         try? context.save()
         return .imported
+    }
+
+    /// Feature I39: bringt früher importierte Notizen einmalig in das Listenformat.
+    func formatImportedNotes() {
+        let defaults = UserDefaults.standard
+        guard defaults.integer(forKey: SettingsKey.importFormatVersion) < 1 else { return }
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey != nil })
+        for note in (try? context.fetch(descriptor)) ?? [] {
+            let text = NoteTextFormat.normalizedImport(note.text)
+            if text != note.text { note.text = text }
+            if let original = note.originalText {
+                let formatted = NoteTextFormat.normalizedImport(original)
+                if formatted != original { note.originalText = formatted }
+            }
+        }
+        try? context.save()
+        defaults.set(1, forKey: SettingsKey.importFormatVersion)
     }
 
     /// Feature I31: stellt eine beim Aufteilen zerlegte Notiz wieder her. Die abgespaltenen

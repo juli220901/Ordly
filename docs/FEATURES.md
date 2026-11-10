@@ -43,6 +43,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I36 | Alle Notizen neu sortieren | Version 5 | `resortAll` |
 | I37 | Kategorien anordnen | Version 5 | `arrangeCategories` |
 | I38 | ✅ | **Funktionen-Tour:** ganz oben in den Einstellungen, stellt alle Funktionen in elf Stationen mit kleinen Animationen vor; ausgeschaltete Funktionen lassen sich direkt einschalten | klein | Ein Test sorgt dafür, dass neue Funktionen in der Tour landen |
+| I39 | ✅ | **Listen im Editor wie in Apple Notizen:** Checklisten mit antippbaren Kreisen, Aufzählung, Strichliste, nummerierte Liste, Ein- und Ausrücken über eine Leiste über der Tastatur; Return setzt die Liste fort, leerer Eintrag beendet sie, „-“, „*“ und „[]“ mit Leerzeichen beginnen eine. Listen aus Apple Notizen werden beim Import umgewandelt, früher importierte Notizen einmalig | mittel | Text bleibt reiner Text (`○`/`●`, `•`, `–`, `1.`), damit iCloud, Sprachmodell und Widgets unverändert funktionieren |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |

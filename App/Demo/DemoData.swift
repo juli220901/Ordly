@@ -39,6 +39,8 @@ enum DemoScene: String {
     case fortschritt
     /// Hinweis „Sonstiges neu sortieren?“ nach einer neuen Kategorie (Feature I33)
     case neusortieren
+    /// Editor mit Checkliste, Aufzählung und nummerierter Liste (Feature I39)
+    case listen
     /// Funktionen-Tour, Station „Deine Übersicht“ (Feature I38)
     case tour
 
@@ -88,6 +90,15 @@ enum DemoScene: String {
         return FeatureTour.Step(rawValue: arguments[index + 1]) ?? .overview
     }
 
+    var draft: String {
+        switch self {
+        case .editor: "Morgen Oma anrufen\nGeburtstagsgeschenk für Lea: Kletterkurs?"
+        // Feature I39
+        case .listen: "Umzug am Samstag\n● Transporter mieten\n○ Kartons besorgen\n\t○ Klebeband\n○ Helfer fragen\n\nMitbringen:\n• Akkuschrauber\n• Snacks für alle\n\nAblauf\n1. Küche\n2. Schlafzimmer\n3. Wohnzimmer, das ist am meisten Arbeit und dauert vermutlich bis zum Abend"
+        default: ""
+        }
+    }
+
     var isOnboarding: Bool {
         self == .onboarding || self == .einfuehrung
     }
@@ -102,8 +113,7 @@ enum DemoData {
         let defaults = UserDefaults.standard
         defaults.set(!scene.isOnboarding, forKey: SettingsKey.onboardingCompleted)
         defaults.set(PaperStyle.lined.rawValue, forKey: SettingsKey.paperStyle)
-        defaults.set(scene == .editor ? "Morgen Oma anrufen\nGeburtstagsgeschenk für Lea: Kletterkurs?" : "",
-                     forKey: SettingsKey.draft)
+        defaults.set(scene.draft, forKey: SettingsKey.draft)
         for feature in AppFeature.allCases {
             defaults.removeObject(forKey: feature.settingsKey)
         }

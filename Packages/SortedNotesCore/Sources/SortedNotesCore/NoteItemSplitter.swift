@@ -20,7 +20,7 @@ public enum NoteItemSplitter {
     static func clean(_ raw: Substring) -> String {
         var text = Substring(raw.trimmingCharacters(in: .whitespaces))
 
-        for marker in ["[ ]", "[x]", "[X]", "- ", "• ", "* ", "– ", "· "] where text.hasPrefix(marker) {
+        for marker in ["[ ]", "[x]", "[X]", "- ", "• ", "* ", "– ", "· ", "○ ", "● "] where text.hasPrefix(marker) {
             text = Substring(text.dropFirst(marker.count).trimmingCharacters(in: .whitespaces))
         }
 
