@@ -1,6 +1,6 @@
 immer wenn etwas fertig ist (ein feature oder so automatisch branch in main mergen und den feature branch löschen)
 
-
+du musst dich nicht um altbestände kümmern da die app nur mit demo daten momentan genutzt wird und deshalb keine unnötigen kompabilitäts sachen gemacht werdne müssen
 
 
 # Ordly
