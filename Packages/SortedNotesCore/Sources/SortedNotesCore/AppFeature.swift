@@ -38,6 +38,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case remindersApp
     case categoryLock
     case introduction
+    case featureTour
     case widgets
     case importNotes
     case iCloudSync
@@ -97,6 +98,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .calendarEvents: "F7"
         case .categoryLock: "I25"
         case .introduction: "I28"
+        case .featureTour: "I38"
         case .processingLog: "I18"
         case .images: "F8"
         case .archive: "I11"
@@ -114,7 +116,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .manageCategories, .arrangeCategories, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
-        case .introduction, .widgets, .importNotes, .iCloudSync: .general
+        case .introduction, .featureTour, .widgets, .importNotes, .iCloudSync: .general
         case .processingLog: .development
         }
     }
@@ -147,6 +149,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .calendarEvents: "Termine in den Kalender"
         case .categoryLock: "Kategorien sperren"
         case .introduction: "Einführung beim ersten Start"
+        case .featureTour: "Funktionen-Tour"
         case .processingLog: "Verarbeitungsprotokoll"
         case .images: "Fotos in Notizen"
         case .archive: "Archiv"
@@ -212,6 +215,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Einzelne Kategorien wie Tagebuch oder Finanzen mit Face ID sperren. Pro Kategorie einstellbar."
         case .introduction:
             "Kurze Einführung beim ersten Start, in der sich eine Beispielnotiz einsortiert."
+        case .featureTour:
+            "Eintrag oben in den Einstellungen, der alle Funktionen mit kleinen Animationen nacheinander vorstellt."
         case .processingLog:
             "Zeigt für die letzten Notizen Original, Kategorie und Ergebnis von Apple Intelligence, zum Kopieren und Weitergeben."
         case .images:
@@ -259,6 +264,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .calendarEvents: "calendar.badge.plus"
         case .categoryLock: "lock"
         case .introduction: "play.circle"
+        case .featureTour: "map"
         case .processingLog: "list.bullet.clipboard"
         case .images: "photo"
         case .archive: "archivebox"

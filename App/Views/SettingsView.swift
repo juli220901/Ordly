@@ -28,11 +28,32 @@ struct SettingsView: View {
     /// Feature I36
     @AppStorage(AppFeature.resortAll.settingsKey) private var allowsResortAll = AppFeature.resortAll.isEnabledByDefault
     @State private var resortCount: Int?
+    /// Feature I38
+    @AppStorage(AppFeature.featureTour.settingsKey) private var offersTour = AppFeature.featureTour.isEnabledByDefault
+    @State private var showsTour = DemoScene.current == .tour
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                // Feature I38
+                if offersTour {
+                    Section {
+                        Button {
+                            showsTour = true
+                        } label: {
+                            Label {
+                                Text("Funktionen-Tour")
+                                    .foregroundStyle(Color.primary)
+                                Text("Alles, was Ordly kann, in \(FeatureTour.Step.allCases.count) kurzen Stationen.")
+                                    .foregroundStyle(Color.secondary)
+                            } icon: {
+                                Image(systemName: AppFeature.featureTour.symbol)
+                            }
+                        }
+                    }
+                }
+
                 Section("Papier") {
                     Picker("Papier", selection: $paperStyle) {
                         ForEach(PaperStyle.allCases) { style in
@@ -143,6 +164,10 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
+            }
+            // Feature I38
+            .fullScreenCover(isPresented: $showsTour) {
+                FeatureTourView(start: DemoScene.current == .tour ? DemoScene.tourStart : .sorting)
             }
             .confirmationDialog("Alle Daten löschen?", isPresented: $confirmsReset, titleVisibility: .visible) {
                 Button("Alles löschen", role: .destructive) {

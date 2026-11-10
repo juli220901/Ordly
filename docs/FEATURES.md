@@ -42,6 +42,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I35 | Vorschläge in Sonstiges | Version 5 | `otherSuggestions` |
 | I36 | Alle Notizen neu sortieren | Version 5 | `resortAll` |
 | I37 | Kategorien anordnen | Version 5 | `arrangeCategories` |
+| I38 | ✅ | **Funktionen-Tour:** ganz oben in den Einstellungen, stellt alle Funktionen in elf Stationen mit kleinen Animationen vor; ausgeschaltete Funktionen lassen sich direkt einschalten | klein | Ein Test sorgt dafür, dass neue Funktionen in der Tour landen |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |

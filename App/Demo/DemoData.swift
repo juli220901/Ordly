@@ -39,6 +39,8 @@ enum DemoScene: String {
     case fortschritt
     /// Hinweis „Sonstiges neu sortieren?“ nach einer neuen Kategorie (Feature I33)
     case neusortieren
+    /// Funktionen-Tour, Station „Deine Übersicht“ (Feature I38)
+    case tour
 
     static let current: DemoScene? = {
         let arguments = ProcessInfo.processInfo.arguments
@@ -63,7 +65,7 @@ enum DemoScene: String {
     }
 
     var showsSettings: Bool {
-        !settingsPath.isEmpty || self == .settings
+        !settingsPath.isEmpty || self == .settings || self == .tour
     }
 
     var settingsPath: [SettingsRoute] {
@@ -75,6 +77,15 @@ enum DemoScene: String {
         case .import_: [.importGuide]
         default: []
         }
+    }
+
+    /// Feature I38: Station der Szene `tour`, z. B. `-tourStep lock`. Standard: „Deine Übersicht“.
+    static var tourStart: FeatureTour.Step {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-tourStep"), arguments.indices.contains(index + 1) else {
+            return .overview
+        }
+        return FeatureTour.Step(rawValue: arguments[index + 1]) ?? .overview
     }
 
     var isOnboarding: Bool {
