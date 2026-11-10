@@ -15,10 +15,9 @@ public enum CategoryCatalog {
                      hint: "Allgemeine Aufgaben und Erledigungen: abholen, wegbringen, anrufen, beantragen, verlängern"),
         NoteCategory(id: "termine", name: "Termine & Erinnerungen", symbol: "calendar",
                      hint: "Nur mit konkretem Datum, Wochentag oder Uhrzeit: Verabredungen, Fristen, Geburtstage"),
-        NoteCategory(id: "business", name: "Business-Ideen", symbol: "lightbulb",
-                     hint: "Ideen für ein eigenes Geschäft: Start-up, Produkt, Dienstleistung, Geschäftsmodell, Geld verdienen. Nicht: der eigene Job"),
-        NoteCategory(id: "projekte", name: "Projektideen", symbol: "hammer",
-                     hint: "Private Vorhaben zum Selbermachen: Basteln, Bauen, Heimwerken, Elektronik, eigene App- oder Website-Ideen. Nicht: Code, Befehle, Pflanzenpflege, Putzen"),
+        // Früher getrennt in „Business-Ideen“ und „Projektideen“ (`projekte`), siehe `mergedIDs`.
+        NoteCategory(id: "business", name: "Ideen & Projekte", symbol: "lightbulb",
+                     hint: "Ideen für ein eigenes Geschäft und private Vorhaben: Start-up, Produkt, Dienstleistung, Geld verdienen, Basteln, Bauen, Heimwerken, Elektronik, eigene App- oder Website-Ideen. Nicht: der eigene Job, Code, Befehle, Pflanzenpflege, Putzen"),
         NoteCategory(id: "coding", name: "Coding & Software", symbol: "chevron.left.forwardslash.chevron.right",
                      hint: "Alles mit Code und Computern: Code-Schnipsel, Terminal- und Shell-Befehle, Git, Docker, Python, Conda, Installationsanleitungen, Server, Fehlermeldungen, Programmieren lernen"),
         NoteCategory(id: "filme", name: "Filme & Serien", symbol: "film",
@@ -114,7 +113,6 @@ public enum CategoryCatalog {
 
         // Ideen und Vorhaben: ausformuliert
         "business": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .sentences),
-        "projekte": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
         "ziele": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
         "rezepte": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .bullets),
         "wissen": CategoryOptions(textProcessing: .polished, corrects: true, polishStyle: .concise),
@@ -145,6 +143,15 @@ public enum CategoryCatalog {
         // Bewusst Original, ohne Eintrag: gedanken, traeume, zitate, kreativ, musik
         // (Songtexte), personen (Namen, Nummern), links (URLs).
     ]
+
+    /// Zusammengelegte Kategorien: alte Kennung → neue. Gespeicherte Auswahl,
+    /// Beispiele, Notizen und Widgets werden beim Laden umgeschrieben.
+    public static let mergedIDs: [String: String] = ["projekte": "business"]
+
+    /// Aktuelle Kennung, auch für Kennungen zusammengelegter Kategorien.
+    public static func currentID(for id: String) -> String {
+        mergedIDs[id] ?? id
+    }
 
     public static func category(withID id: String) -> NoteCategory? {
         lookup[id]

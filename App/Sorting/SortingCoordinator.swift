@@ -164,6 +164,34 @@ final class SortingCoordinator {
         return .imported
     }
 
+    /// Notizen zusammengelegter Kategorien (`CategoryCatalog.mergedIDs`) in die neue
+    /// verschieben. Läuft bei jedem Start, damit auch Notizen von älteren Geräten
+    /// (iCloud-Sync) ankommen. Eigene Kategorien mit derselben Kennung bleiben.
+    func moveNotesOfMergedCategories() {
+        let customIDs = Set(categories.configuration.customCategories.map(\.id))
+        var changed = false
+        for (old, new) in CategoryCatalog.mergedIDs where !customIDs.contains(old) {
+            let oldID: String? = old
+            let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.categoryID == oldID })
+            for note in (try? context.fetch(descriptor)) ?? [] {
+                note.categoryID = new
+                changed = true
+            }
+        }
+        // Feature I35: Vorschläge gibt es nur in „Sonstiges“.
+        let other: String? = CategoryCatalog.otherID
+        let inOther = FetchDescriptor<Note>(predicate: #Predicate { $0.categoryID == other })
+        for note in (try? context.fetch(inOther)) ?? [] where !note.suggestedCategoryIDs.isEmpty {
+            var seen = Set<String>()
+            let ids = note.suggestedCategoryIDs.map(CategoryCatalog.currentID).filter { seen.insert($0).inserted }
+            if ids != note.suggestedCategoryIDs {
+                note.suggestedCategoryIDs = ids
+                changed = true
+            }
+        }
+        if changed { try? context.save() }
+    }
+
     /// Feature I39: bringt früher importierte Notizen einmalig in das Listenformat.
     func formatImportedNotes() {
         let defaults = UserDefaults.standard

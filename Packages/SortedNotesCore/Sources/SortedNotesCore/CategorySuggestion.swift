@@ -56,7 +56,8 @@ public enum CategorySuggestionRules {
     }
 
     /// Zwei Kategorienamen teilen ein Wort, auch in zusammengesetzten Wörtern:
-    /// „Ideen & Projekte“ überschneidet sich mit „Business-Ideen“ und „Projektideen“.
+    /// „Ideen & Projekte“ überschneidet sich mit „Business-Ideen“ und „Projektideen“
+    /// (Beispiele aus der Zeit vor dem Zusammenlegen).
     /// Das kleine Modell hält sich nicht an „keine vorhandene Kategorie“ und benennt
     /// bestehende Kategorien sonst einfach um.
     static func overlaps(_ name: String, _ existing: String) -> Bool {

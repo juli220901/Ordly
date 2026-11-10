@@ -65,13 +65,13 @@ public enum SortingTestSet {
         .init("SaaS für Handwerker: Termine und Rechnungen in einer App", "business"),
         .init("könnte man gebrauchte Kinderkleidung im Abo vermieten?", "business"),
 
-        // projekte
-        .init("Hochbeet aus alten Paletten bauen", "projekte", alsoAccepted: ["garten"]),
-        .init("Raspberry Pi als Wetterstation fürs Fenster", "projekte"),
-        .init("eigene Website mit Astro aufsetzen", "projekte", alsoAccepted: ["coding"]),
-        .init("Regal fürs Arbeitszimmer selber bauen", "projekte", alsoAccepted: ["haushalt"]),
-        .init("altes Rennrad restaurieren und neu lackieren", "projekte", alsoAccepted: ["auto"]),
-        .init("Smart-Home-Lampen mit Home Assistant steuern", "projekte", alsoAccepted: ["coding"]),
+        // business (früher projekte)
+        .init("Hochbeet aus alten Paletten bauen", "business", alsoAccepted: ["garten"]),
+        .init("Raspberry Pi als Wetterstation fürs Fenster", "business"),
+        .init("eigene Website mit Astro aufsetzen", "business", alsoAccepted: ["coding"]),
+        .init("Regal fürs Arbeitszimmer selber bauen", "business", alsoAccepted: ["haushalt"]),
+        .init("altes Rennrad restaurieren und neu lackieren", "business", alsoAccepted: ["auto"]),
+        .init("Smart-Home-Lampen mit Home Assistant steuern", "business", alsoAccepted: ["coding"]),
 
         // coding
         .init("python3 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt", "coding"),
@@ -117,7 +117,7 @@ public enum SortingTestSet {
         .init("Brettspiel Flügelschlag für den Spieleabend", "spiele"),
         .init("Baldur's Gate 3 im Sale?", "spiele"),
         .init("Catan Erweiterung Seefahrer", "spiele"),
-        .init("Spielidee: Roguelike, in dem man einen Leuchtturm verteidigt", "spiele", alsoAccepted: ["kreativ", "projekte"]),
+        .init("Spielidee: Roguelike, in dem man einen Leuchtturm verteidigt", "spiele", alsoAccepted: ["kreativ", "business"]),
         .init("Mario Kart Turnier mit den Jungs", "spiele"),
 
         // rezepte
@@ -339,10 +339,10 @@ public enum SortingTestSet {
         .init("Marktplatz für Leihwerkzeug in der Nachbarschaft, Gebühr pro Ausleihe", "business"),
         .init("Kurse für Senioren, wie man Smartphones benutzt – könnte man als Firma anbieten", "business"),
         .init("Startup-Idee: KI-Tool, das Rechnungen automatisch prüft", "business"),
-        .init("Lampe aus Treibholz basteln", "projekte"),
-        .init("Discord-Bot für unsere Gruppe programmieren der an Geburtstage erinnert", "projekte", alsoAccepted: ["coding"]),
+        .init("Lampe aus Treibholz basteln", "business"),
+        .init("Discord-Bot für unsere Gruppe programmieren der an Geburtstage erinnert", "business", alsoAccepted: ["coding"]),
         .init("npm run dev geht nicht mehr, port 3000 belegt -> lsof -i :3000 und kill", "coding"),
-        .init("Vogelhaus mit den Kindern bauen", "projekte"),
+        .init("Vogelhaus mit den Kindern bauen", "business"),
         .init("Breaking Bad nochmal von vorne", "filme"),
         .init("die neue Staffel von Stranger Things kommt raus", "filme"),
         .init("Filme von Wes Anderson die ich noch nicht kenne", "filme"),

@@ -71,6 +71,7 @@ struct SortedNotesApp: App {
 
         // Feature I39: früher importierte Listen einmalig aufräumen.
         if demo == nil {
+            coordinator.moveNotesOfMergedCategories()
             coordinator.formatImportedNotes()
         }
 

@@ -204,3 +204,30 @@ struct RemovedPolishStyleTests {
         #expect(options.textProcessing == .polished)
     }
 }
+
+struct MergedCategoryTests {
+    /// „Projektideen“ (`projekte`) gehört jetzt zu „Ideen & Projekte“ (`business`).
+    @Test func storedProjectIdeasMoveToIdeas() throws {
+        let json = """
+        {"selectedIDs":["einkauf","projekte","business"],"favoriteIDs":["projekte"],
+         "categoryOrder":["projekte","einkauf"],"pinnedCategoryIDs":["projekte"],
+         "examples":[{"text":"Regal bauen","categoryID":"projekte"}],
+         "options":{"projekte":{"display":"text"}},"customCategories":[]}
+        """
+        let configuration = try JSONDecoder().decode(CategoryConfiguration.self, from: Data(json.utf8))
+        #expect(configuration.selectedIDs == ["einkauf", "business"])
+        #expect(configuration.favoriteIDs == ["business"])
+        #expect(configuration.categoryOrder == ["business", "einkauf"])
+        #expect(configuration.pinnedCategoryIDs == ["business"])
+        #expect(configuration.examples.map(\.categoryID) == ["business"])
+        #expect(configuration.options["projekte"] == nil)
+        #expect(CategoryCatalog.category(withID: "projekte") == nil)
+        #expect(CategoryCatalog.currentID(for: "projekte") == "business")
+    }
+
+    @Test func widgetFindsMergedCategory() {
+        let list = WidgetSnapshot.List(categoryID: "business", title: "Ideen & Projekte", symbol: "lightbulb", items: [], openCount: 0)
+        let snapshot = WidgetSnapshot(isEnabled: true, list: nil, lists: [list], updatedAt: .now)
+        #expect(snapshot.list(forCategoryID: "projekte")?.categoryID == "business")
+    }
+}

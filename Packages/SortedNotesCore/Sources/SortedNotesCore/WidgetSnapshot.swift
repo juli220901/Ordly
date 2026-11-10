@@ -79,7 +79,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// `nil`, wenn die gewählte gerade nicht verfügbar ist (gesperrt oder abgewählt).
     public func list(forCategoryID categoryID: String?) -> List? {
         guard let categoryID else { return list }
-        return lists.first { $0.categoryID == categoryID }
+        // Widgets, die noch auf eine zusammengelegte Kategorie eingestellt sind.
+        let id = CategoryCatalog.currentID(for: categoryID)
+        return lists.first { $0.categoryID == id }
     }
 
     /// Notizen-Kategorie: die Titel der neuesten Notizen (neueste zuerst übergeben).

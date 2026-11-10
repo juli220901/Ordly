@@ -23,7 +23,7 @@ enum DemoScene: String {
     /// Einstellungen → Favoritenleiste
     case favoriten
     case papierkorb
-    /// Einstellungen → Kategorien → Business-Ideen
+    /// Einstellungen → Kategorien → Ideen & Projekte
     case stil
     /// Einstellungen → Verarbeitungsprotokoll
     case protokoll

@@ -318,7 +318,7 @@ und einen bezahlten Developer-Account braucht.
 | I21 | ✅ | **Neue Kategorie vorschlagen:** Landen viele ähnliche Notizen in „Sonstiges“, schlägt die App eine passende Kategorie vor | mittel | Hält „Sonstiges“ klein, ohne dass man selbst planen muss |
 | I22 | ✅ | **Wiedervorlage:** Notiz zu einem Zeitpunkt erneut anzeigen („in 3 Tagen“, „Samstag“) per Mitteilung | mittel | Ganz lokal, ergänzt den Kalender (F7) |
 | I23 | ✅ | **Fristen in To-dos erkennen** und anzeigen („bis Freitag“), überfällige oben | mittel | Grundlage für die Datumserkennung von F7 |
-| I24 | ✅ | **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Business- und Projektideen |
+| I24 | ✅ | **Doppelte Ideen erkennen:** Ähnliche Notizen in einer Kategorie zum Zusammenführen anbieten | mittel | Besonders für Ideen & Projekte |
 | I25 | ✅ | **Kategorie sperren** mit Face ID (z. B. Tagebuch, Finanzen) | klein | Privatsphäre, passt zu „alles lokal“ |
 | I26 | ✅ | **Notizen anheften** innerhalb einer Kategorie | klein | Wichtiges bleibt oben |
 | I27 | ⬜ | **Gemeinsame Liste** (z. B. Einkaufsliste mit Partner) über iCloud-Freigabe | groß | Braucht I12 (iCloud-Sync) |

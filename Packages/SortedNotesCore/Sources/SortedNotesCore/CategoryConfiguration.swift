@@ -288,5 +288,27 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         examples = try container.decodeIfPresent([SortingExample].self, forKey: .examples) ?? []
         categoryOrder = try container.decodeIfPresent([String].self, forKey: .categoryOrder) ?? []
         pinnedCategoryIDs = try container.decodeIfPresent([String].self, forKey: .pinnedCategoryIDs) ?? []
+        replaceMergedCategories()
+    }
+
+    /// Kennungen zusammengelegter Kategorien (`CategoryCatalog.mergedIDs`) durch die
+    /// neue ersetzen, ohne Doppel. Eigene Kategorien mit derselben Kennung bleiben.
+    mutating func replaceMergedCategories() {
+        let customIDs = Set(customCategories.map(\.id))
+        let merged = CategoryCatalog.mergedIDs.filter { !customIDs.contains($0.key) }
+        guard !merged.isEmpty else { return }
+        func replaced(_ ids: [String]) -> [String] {
+            var seen = Set<String>()
+            return ids.map { merged[$0] ?? $0 }.filter { seen.insert($0).inserted }
+        }
+        selectedIDs = replaced(selectedIDs)
+        favoriteIDs = replaced(favoriteIDs)
+        categoryOrder = replaced(categoryOrder)
+        pinnedCategoryIDs = replaced(pinnedCategoryIDs)
+        examples = examples.map { example in
+            guard let id = merged[example.categoryID] else { return example }
+            return SortingExample(text: example.text, categoryID: id)
+        }
+        for id in merged.keys { options[id] = nil }
     }
 }

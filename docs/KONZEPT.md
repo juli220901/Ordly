@@ -5,7 +5,7 @@
 Man öffnet die App und hat sofort ein leeres Blatt vor sich (weiß oder liniert).
 Man schreibt einfach los. Sobald man die App schließt, sortiert ein kleines
 Sprachmodell **lokal auf dem iPhone** die Notiz in eine passende Kategorie,
-zum Beispiel „Einkaufsliste“, „Business-Ideen“ oder „Filme & Serien“.
+zum Beispiel „Einkaufsliste“, „Ideen & Projekte“ oder „Filme & Serien“.
 
 - Beim ersten Start wählt man aus einer großen Vorauswahl die Kategorien aus,
   die man nutzen möchte.
