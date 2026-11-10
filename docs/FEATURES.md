@@ -41,6 +41,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I34 | Alle Daten löschen | Version 5 | `resetData` |
 | I35 | Vorschläge in Sonstiges | Version 5 | `otherSuggestions` |
 | I36 | Alle Notizen neu sortieren | Version 5 | `resortAll` |
+| I37 | Kategorien anordnen | Version 5 | `arrangeCategories` |
 | F7 | Termine in den Kalender | Version 5 | `calendarEvents` |
 | F8 | Fotos in Notizen | Version 5 | `images` |
 | I3 | An Erinnerungen übergeben | Version 5 | `remindersApp` |
@@ -328,3 +329,4 @@ und einen bezahlten Developer-Account braucht.
 | I34 | ✅ | **Alle Daten löschen:** Knopf unter Einstellungen → Entwicklung, setzt die App wie frisch installiert zurück | klein | Zum Testen, standardmäßig aus |
 | I35 | ✅ | **Vorschläge in Sonstiges:** Importierte und neu sortierte Notizen werden doppelt geprüft (zweite Frage mit umgekehrter Reihenfolge); nur eine stabile Antwort zählt, sonst landen sie in „Sonstiges“ mit Knöpfen für bis zu drei mögliche Kategorien | klein | Kostet beim Import zwei bis vier Modellaufrufe pro Notiz |
 | I36 | ✅ | **Alle Notizen neu sortieren:** Knopf in den Einstellungen unter Kategorien, z. B. nach neuen Kategorien oder wenn Ordly aus Korrekturen gelernt hat. Von Hand verschobene, abgehakte und gesperrte Notizen bleiben | klein | Unsichere landen in „Sonstiges“ mit Vorschlägen (I35) |
+| I37 | ✅ | **Kategorien anordnen:** in der Übersicht oben anheften (Wischen oder langes Drücken) und über „Bearbeiten“ verschieben; „Sonstiges“ bleibt unten | klein | Reihenfolge für das Sprachmodell bleibt unverändert |

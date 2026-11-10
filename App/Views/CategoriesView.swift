@@ -25,6 +25,9 @@ struct CategoriesView: View {
     @AppStorage(AppFeature.mergeDuplicates.settingsKey)
     private var mergesDuplicates = AppFeature.mergeDuplicates.isEnabledByDefault
     @State private var query = ""
+    /// Feature I37
+    @AppStorage(AppFeature.arrangeCategories.settingsKey)
+    private var arrangesCategories = AppFeature.arrangeCategories.isEnabledByDefault
 
     var body: some View {
         Group {
@@ -36,6 +39,14 @@ struct CategoriesView: View {
         }
         .navigationTitle("Kategorien")
         .noteListToolbar(count: nil)
+        .toolbar {
+            // Feature I37: Griffe zum Verschieben einblenden.
+            if arrangesCategories, query.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    EditButton()
+                }
+            }
+        }
         .sheet(isPresented: $showsNewCategory) {
             CustomCategoryForm(category: nil)
         }
@@ -148,20 +159,34 @@ struct CategoriesView: View {
                 }
             }
 
-            Section {
-                ForEach(visibleCategories(counts: counts)) { category in
-                    NavigationLink(value: Route.category(category.id)) {
-                        HStack {
-                            Label(category.name, systemImage: category.symbol)
-                            Spacer()
-                            if coordinator.isLocked(category.id) {
-                                Image(systemName: "lock.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            CountText(count: displayedCount(for: category.id, notes: notes))
-                        }
+            let visible = visibleCategories(counts: counts)
+            // Feature I37: angeheftete Kategorien ganz oben.
+            let pinned = arrangesCategories ? store.configuration.pinned(among: visible) : []
+            let pinnedIDs = Set(pinned.map(\.id))
+            let rest = visible.filter { !pinnedIDs.contains($0.id) }
+
+            if !pinned.isEmpty {
+                Section("Angeheftet") {
+                    ForEach(pinned) { category in
+                        categoryRow(category)
+                    }
+                    .onMove { source, destination in
+                        let ids = CategoryConfiguration.moving(pinned.map(\.id), from: source, to: destination)
+                        store.configuration.reorderPinned(ids)
                     }
                 }
+            }
+
+            Section {
+                ForEach(rest) { category in
+                    categoryRow(category)
+                        // „Sonstiges“ bleibt immer unten.
+                        .moveDisabled(category.id == CategoryCatalog.otherID)
+                }
+                .onMove(perform: arrangesCategories ? { source, destination in
+                    let ids = CategoryConfiguration.moving(rest.map(\.id), from: source, to: destination)
+                    store.configuration.reorderCategories(ids)
+                } : nil)
             }
 
             if showsArchive, !archivedNotes.isEmpty {
@@ -236,9 +261,45 @@ struct CategoriesView: View {
         }
     }
 
-    /// Ausgewählte Kategorien plus abgewählte, in denen noch Notizen liegen. „Sonstiges“ zuletzt.
+    private func categoryRow(_ category: NoteCategory) -> some View {
+        NavigationLink(value: Route.category(category.id)) {
+            HStack {
+                Label(category.name, systemImage: category.symbol)
+                Spacer()
+                if coordinator.isLocked(category.id) {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(.secondary)
+                }
+                CountText(count: displayedCount(for: category.id, notes: notes))
+            }
+        }
+        // Feature I37
+        .swipeActions(edge: .leading) {
+            if arrangesCategories {
+                pinButton(for: category)
+                    .tint(.orange)
+            }
+        }
+        .contextMenu {
+            if arrangesCategories {
+                pinButton(for: category)
+            }
+        }
+    }
+
+    /// Feature I37
+    private func pinButton(for category: NoteCategory) -> some View {
+        let isPinned = store.configuration.isPinnedCategory(category.id)
+        return Button(isPinned ? "Lösen" : "Oben anheften", systemImage: isPinned ? "pin.slash" : "pin") {
+            withAnimation { store.configuration.setPinned(!isPinned, forCategory: category.id) }
+        }
+    }
+
+    /// Ausgewählte Kategorien plus abgewählte, in denen noch Notizen liegen, in der
+    /// eigenen Reihenfolge (Feature I37). „Sonstiges“ zuletzt.
     private func visibleCategories(counts: [String?: Int]) -> [NoteCategory] {
-        store.configuration.allCategories.filter { store.configuration.isSelected($0.id) || counts[$0.id] != nil }
+        let visible = store.configuration.allCategories.filter { store.configuration.isSelected($0.id) || counts[$0.id] != nil }
+        return arrangesCategories ? store.configuration.arranged(visible) : visible
     }
 }
 

@@ -33,6 +33,7 @@ grep -rn "Feature I17" App Packages
 | I29 | `allNotes` – Alle Notizen | an | `AllNotesView`, `CategoriesView` (Eintrag oben), `Route.allNotes` |
 | I30 | `newNoteButton` – Neue Notiz aus den Listen | an | `NoteListStyle.swift` (`NoteListToolbar`, `startNewNote`), `MainView` (`.environment(\.startNewNote)`) |
 | I32 | `manageCategories` – Kategorien in der Übersicht verwalten | an | `CategoriesView` (letzter Abschnitt), `CategorySelectionView`, `CustomCategoryForm` |
+| I37 | `arrangeCategories` – Kategorien anordnen | an | `CategoryConfiguration` (`categoryOrder`, `pinnedCategoryIDs`, `arranged`, `pinned(among:)`, `reorderCategories`, `reorderPinned`, `setPinned(_:forCategory:)`), `CategoriesView` (Abschnitt „Angeheftet“, `EditButton`, `onMove`, `pinButton`). Gilt nur für die Übersicht, das Sprachmodell sieht weiter `activeCategories` |
 | I5 | `trash` – Papierkorb | an | `Note.deletedAt`, `TrashView`, `SortingCoordinator` (Papierkorb) |
 | I22 | `reminders` – Wiedervorlage | an | `ReminderPreset.swift`, `Reminders.swift`, `ReminderMenu`, `ReminderNoteView`, `Note.remindAt` |
 | F7 | `calendarEvents` – Termine in den Kalender | an | `AppointmentDetector.swift`, `Note.appointment()`, `CalendarEvents.swift` (`EventEditView`, `CalendarMenuButton`, `CalendarSuggestionBar`), `MainView` (`SortingToast`), `SortingCoordinator.calendarDraft(for:)`, `Note.calendarEventAddedAt`, Einstellung `CalendarEntryMode` (`CalendarModePicker`, `CalendarWriter`, `SortingCoordinator.addAppointmentAutomatically`), `NSCalendarsWriteOnlyAccessUsageDescription` in `project.yml` |

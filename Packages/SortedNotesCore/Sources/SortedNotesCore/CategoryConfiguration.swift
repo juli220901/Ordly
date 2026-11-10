@@ -30,6 +30,12 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
     public private(set) var options: [String: CategoryOptions]
     public private(set) var favoriteIDs: [String]
     public private(set) var examples: [SortingExample]
+    /// Feature I37: eigene Reihenfolge in der Kategorien-Übersicht. Nicht genannte
+    /// Kategorien folgen in der gewohnten Reihenfolge. Das Sprachmodell sieht die
+    /// Kategorien weiter in der Katalog-Reihenfolge (`activeCategories`).
+    public private(set) var categoryOrder: [String] = []
+    /// Feature I37: oben angeheftete Kategorien, in dieser Reihenfolge.
+    public private(set) var pinnedCategoryIDs: [String] = []
 
     public init(
         selectedIDs: [String] = CategoryCatalog.defaultSelectionIDs,
@@ -127,6 +133,61 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    // MARK: Anordnen (Feature I37)
+
+    /// `categories` in der Reihenfolge der Übersicht: zuerst nach `categoryOrder`,
+    /// der Rest wie übergeben, „Sonstiges“ immer zuletzt. Angeheftete sind mit drin.
+    public func arranged(_ categories: [NoteCategory]) -> [NoteCategory] {
+        let rank = Dictionary(categoryOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        return categories.enumerated()
+            .sorted { lhs, rhs in
+                let a = lhs.element.id == CategoryCatalog.otherID ? Int.max : rank[lhs.element.id, default: Int.max - 1]
+                let b = rhs.element.id == CategoryCatalog.otherID ? Int.max : rank[rhs.element.id, default: Int.max - 1]
+                return a != b ? a < b : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+    }
+
+    /// Die angehefteten unter `categories`, in Anheft-Reihenfolge.
+    public func pinned(among categories: [NoteCategory]) -> [NoteCategory] {
+        pinnedCategoryIDs.compactMap { id in categories.first { $0.id == id } }
+    }
+
+    public func isPinnedCategory(_ id: String) -> Bool {
+        pinnedCategoryIDs.contains(id)
+    }
+
+    /// Neu angeheftete kommen ans Ende der angehefteten.
+    public mutating func setPinned(_ isPinned: Bool, forCategory id: String) {
+        pinnedCategoryIDs.removeAll { $0 == id }
+        if isPinned {
+            pinnedCategoryIDs.append(id)
+        }
+    }
+
+    /// Übernimmt die neue Reihenfolge der angezeigten angehefteten Kategorien.
+    /// Nicht angezeigte angeheftete (z. B. abgewählte) bleiben dahinter.
+    public mutating func reorderPinned(_ orderedIDs: [String]) {
+        let ordered = orderedIDs.filter(pinnedCategoryIDs.contains)
+        pinnedCategoryIDs = ordered + pinnedCategoryIDs.filter { !ordered.contains($0) }
+    }
+
+    /// Übernimmt die neue Reihenfolge der angezeigten Kategorien. Bisher bekannte,
+    /// gerade nicht angezeigte behalten ihren Platz dahinter.
+    public mutating func reorderCategories(_ orderedIDs: [String]) {
+        let ordered = orderedIDs.filter { $0 != CategoryCatalog.otherID }
+        categoryOrder = ordered + categoryOrder.filter { !ordered.contains($0) }
+    }
+
+    /// Wie `Array.move(fromOffsets:toOffset:)` aus SwiftUI, für `onMove`.
+    public static func moving(_ ids: [String], from source: IndexSet, to destination: Int) -> [String] {
+        let moved = source.filter { $0 < ids.count }.map { ids[$0] }
+        var rest = ids.enumerated().filter { !source.contains($0.offset) }.map(\.element)
+        let index = destination - source.filter { $0 < destination }.count
+        rest.insert(contentsOf: moved, at: min(max(index, 0), rest.count))
+        return rest
+    }
+
     /// Legt die Reihenfolge der Favoriten fest. Unbekannte IDs werden ignoriert,
     /// nicht genannte Favoriten bleiben in ihrer Reihenfolge dahinter.
     public mutating func reorderFavorites(_ orderedIDs: [String]) {
@@ -157,6 +218,8 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         customCategories.removeAll { $0.id == id }
         selectedIDs.removeAll { $0 == id }
         favoriteIDs.removeAll { $0 == id }
+        categoryOrder.removeAll { $0 == id }
+        pinnedCategoryIDs.removeAll { $0 == id }
         options[id] = nil
         examples.removeAll { $0.categoryID == id }
     }
@@ -207,7 +270,7 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
     // MARK: Codable
 
     private enum CodingKeys: String, CodingKey {
-        case selectedIDs, customCategories, options, favoriteIDs, examples
+        case selectedIDs, customCategories, options, favoriteIDs, examples, categoryOrder, pinnedCategoryIDs
     }
 
     /// Fehlende Felder bekommen Standardwerte, damit ältere gespeicherte Stände lesbar bleiben.
@@ -223,5 +286,7 @@ public struct CategoryConfiguration: Codable, Equatable, Sendable {
         options = defaults.options.merging(stored) { _, chosen in chosen }
         favoriteIDs = try container.decodeIfPresent([String].self, forKey: .favoriteIDs) ?? defaults.favoriteIDs
         examples = try container.decodeIfPresent([SortingExample].self, forKey: .examples) ?? []
+        categoryOrder = try container.decodeIfPresent([String].self, forKey: .categoryOrder) ?? []
+        pinnedCategoryIDs = try container.decodeIfPresent([String].self, forKey: .pinnedCategoryIDs) ?? []
     }
 }

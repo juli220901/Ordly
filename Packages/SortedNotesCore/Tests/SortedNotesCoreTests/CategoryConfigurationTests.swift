@@ -117,6 +117,53 @@ struct CategoryConfigurationTests {
         #expect(configuration.options(for: "business") == CategoryCatalog.defaultOptions["business"])
     }
 
+    // MARK: Feature I37
+
+    @Test func arrangedFollowsOwnOrderAndKeepsOtherLast() {
+        var configuration = CategoryConfiguration(selectedIDs: ["einkauf", "todo", "filme"])
+        #expect(configuration.arranged(configuration.activeCategories).map(\.id) == ["einkauf", "todo", "filme", "sonstiges"])
+        configuration.reorderCategories(["filme", "sonstiges", "einkauf"])
+        #expect(configuration.arranged(configuration.activeCategories).map(\.id) == ["filme", "einkauf", "todo", "sonstiges"])
+        // Sortiert wird für das Modell weiter in Katalog-Reihenfolge.
+        #expect(configuration.activeCategories.map(\.id) == ["einkauf", "todo", "filme", "sonstiges"])
+    }
+
+    @Test func reorderKeepsHiddenCategoriesBehind() {
+        var configuration = CategoryConfiguration()
+        configuration.reorderCategories(["filme", "buecher", "einkauf"])
+        configuration.reorderCategories(["einkauf", "filme"])
+        #expect(configuration.categoryOrder == ["einkauf", "filme", "buecher"])
+    }
+
+    @Test func pinningKeepsOrder() {
+        var configuration = CategoryConfiguration(selectedIDs: ["einkauf", "todo", "filme"])
+        configuration.setPinned(true, forCategory: "filme")
+        configuration.setPinned(true, forCategory: "einkauf")
+        #expect(configuration.pinned(among: configuration.activeCategories).map(\.id) == ["filme", "einkauf"])
+        configuration.reorderPinned(["einkauf", "filme"])
+        #expect(configuration.pinnedCategoryIDs == ["einkauf", "filme"])
+        configuration.setPinned(false, forCategory: "einkauf")
+        #expect(!configuration.isPinnedCategory("einkauf"))
+        #expect(configuration.pinnedCategoryIDs == ["filme"])
+    }
+
+    @Test func movingMatchesSwiftUI() {
+        let ids = ["a", "b", "c", "d"]
+        #expect(CategoryConfiguration.moving(ids, from: [0], to: 3) == ["b", "c", "a", "d"])
+        #expect(CategoryConfiguration.moving(ids, from: [3], to: 0) == ["d", "a", "b", "c"])
+        #expect(CategoryConfiguration.moving(ids, from: [1], to: 4) == ["a", "c", "d", "b"])
+    }
+
+    @Test func orderAndPinsSurviveSaving() throws {
+        var configuration = CategoryConfiguration()
+        configuration.reorderCategories(["filme", "einkauf"])
+        configuration.setPinned(true, forCategory: "todo")
+        let decoded = try JSONDecoder().decode(CategoryConfiguration.self, from: JSONEncoder().encode(configuration))
+        #expect(decoded.categoryOrder == ["filme", "einkauf"])
+        #expect(decoded.pinnedCategoryIDs == ["todo"])
+        #expect(try JSONDecoder().decode(CategoryConfiguration.self, from: Data("{}".utf8)).pinnedCategoryIDs.isEmpty)
+    }
+
     @Test func optionsReadOlderVersions() throws {
         let decode = { (json: String) in try JSONDecoder().decode(CategoryOptions.self, from: Data(json.utf8)) }
         #expect(try decode(#"{"display":"text","textProcessing":"corrected"}"#)
