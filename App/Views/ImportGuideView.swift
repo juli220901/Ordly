@@ -50,16 +50,22 @@ struct ImportGuideView: View {
                 }
                 Step(number: 3, title: "Ergebnis prüfen") {
                     Text("Der Assistent macht oft kleine Fehler. Der fertige Kurzbefehl muss so aussehen, genau in dieser Reihenfolge:")
-                    ActionBlock(symbol: "note.text", color: .yellow, text: "Notiz suchen")
-                    ActionBlock(symbol: "repeat", color: .gray, text: "Mit jedem Objekt aus Notiz wiederholen")
-                    ActionBlock(symbol: "square.and.arrow.down", color: .orange, text: "Text in Ordly importieren", indented: true)
-                    ActionBlock(symbol: "repeat", color: .gray, text: "Wiederholung beenden")
+                    ActionBlock(symbol: "note.text", color: .yellow, title: Text("\(ActionBlock.token("Notiz", repeated: false)) suchen"))
+                    ActionBlock(symbol: "repeat", color: .gray, title: Text("Mit jedem Objekt aus \(ActionBlock.token("Notiz", repeated: false)) wiederholen"))
+                    ActionBlock(
+                        symbol: "square.and.arrow.down",
+                        color: .orange,
+                        title: Text("\(ActionBlock.token("Text")) in Ordly importieren"),
+                        fields: [("Erstellt am", "Erstellungsdatum"), ("Ordner", "Ordner")],
+                        indented: true
+                    )
+                    ActionBlock(symbol: "repeat", color: .gray, title: Text("Wiederholung beenden"))
                     Text("So behebst du die häufigsten Fehler:")
                     Fix(text: "Steht da „Notiz anzeigen“ oder eine andere Aktion? Mit ✕ löschen.")
                     Fix(text: "Steht die Ordly-Aktion unter „Wiederholung beenden“? Gedrückt halten und zwischen „wiederholen“ und „Wiederholung beenden“ ziehen.")
                     Fix(text: "Steht in der Ordly-Aktion nur grau „Text“? Antippen und „Objekt wiederholen“ einsetzen.")
                     Fix(text: "Wichtig: Tippe danach das blaue „Objekt wiederholen“ an und wähle die Eigenschaft „Text“. Sonst meldet Kurzbefehle „Keine Konvertierung von Notiz in Text“. Richtig ist es, wenn dort „Text in Ordly importieren“ mit blauem „Text“ steht.")
-                    Fix(text: "Tippe in der Ordly-Aktion auf ›. Bei „Erstellt am“ „Objekt wiederholen“ einsetzen, antippen und „Erstellungsdatum“ wählen. Bei „Ordner“ genauso „Ordner“ wählen.")
+                    Fix(text: "Fehlen „Erstellt am“ und „Ordner“? Tippe in der Ordly-Aktion auf ›. Bei „Erstellt am“ „Objekt wiederholen“ einsetzen, antippen und „Erstellungsdatum“ wählen. Bei „Ordner“ genauso „Ordner“ wählen. Steht dort nur grau „Ordner“, ist noch nichts eingesetzt. Ohne Erstellungsdatum bekommen alle Notizen das Datum des Imports.")
                 }
                 Step(number: 4, title: "Ausführen") {
                     Text("Tippe auf ▶︎. Beim ersten Mal fragt iOS, ob der Kurzbefehl auf deine Notizen zugreifen darf. Bei vielen Notizen kann es etwas dauern.")
@@ -140,24 +146,57 @@ private struct Step<Content: View>: View {
 }
 
 /// Nachgebauter Aktionsblock wie in der Kurzbefehle-App, damit man ihn wiedererkennt.
+/// Eingesetzte Werte („Objekt wiederholen“ mit Eigenschaft) erscheinen blau wie dort.
 private struct ActionBlock: View {
     let symbol: String
     let color: Color
-    let text: String
+    let title: Text
+    /// Zusätzliche Felder, die nach Tippen auf › erscheinen: Name und eingesetzter Wert.
+    var fields: [(name: String, value: String)] = []
     var indented = false
 
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.caption.bold())
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color))
-            Text(text)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.primary)
+    /// Ein eingesetzter Wert, blau, bei „Objekt wiederholen“ mit dem Wiederholen-Symbol davor.
+    static func token(_ text: String, repeated: Bool = true) -> Text {
+        if repeated {
+            return Text("\(Image(systemName: "repeat")) \(text)").foregroundStyle(.blue)
         }
-        .padding(10)
+        return Text(text).foregroundStyle(.blue)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.caption.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(color))
+                title
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.primary)
+                if !fields.isEmpty {
+                    Image(systemName: "chevron.down.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.blue)
+                }
+            }
+            .padding(10)
+            ForEach(fields, id: \.name) { field in
+                Divider()
+                HStack {
+                    Text(field.name)
+                        .font(.footnote)
+                    Spacer(minLength: 8)
+                    Self.token(field.value)
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Color.blue.opacity(0.12)))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+            }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
         .padding(.leading, indented ? 16 : 0)
