@@ -46,6 +46,8 @@ markiert, damit sie sich leicht wieder entfernen lässt.
   einem Gerät mit Apple Intelligence getestet.
 - Sortierqualität messen auf einem Mac mit macOS 26 und Apple Intelligence:
   `caffeinate -dis swift run --package-path Tools/SortingBenchmark -c release SortingBenchmark [alle|standard] [--pruefset] [--nur <id>] [--lernen <n>] [--vorfilter sortieren|<n>] [--vorfilter-recall]`.
+  Eine einzelne Notiz prüfen (beide Antworten der doppelten Prüfung und die
+  Import-Entscheidung): `... SortingBenchmark [alle|standard] --text "<Notiz>"`.
   Testnotizen: `SortingTestSet` in SortedNotesCore, `cases` ist das
   Entwicklungsset, `holdout` das Prüfset. Auf das Prüfset nicht optimieren,
   nur am Ende gegenprüfen. Das Tool nutzt per Symlink denselben

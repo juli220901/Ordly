@@ -5,6 +5,7 @@ import SortedNotesCore
 // Aufruf:
 //   swift run --package-path Tools/SortingBenchmark -c release [alle|standard] [--pruefset] [--nur <id>]
 //     [--vorfilter sortieren|<Anzahl>] [--vorfilter-recall] [--lernen <n>] [--rueckfrage]
+//   ... [alle|standard] --text "<Notiz>"   (eine Notiz prüfen, wie beim Import)
 // `alle`: alle Kategorien aktiv (Standard), `standard`: Vorauswahl beim ersten Start.
 // `FoundationModelsClassifier.swift` ist ein Symlink auf die Datei der App,
 // getestet wird also genau derselbe Code.
@@ -22,6 +23,31 @@ if arguments.contains("standard") {
     categories = CategoryCatalog.selectable.filter { ids.contains($0.id) } + [CategoryCatalog.other]
 } else {
     categories = CategoryCatalog.all
+}
+
+// `--text`: eine einzelne Notiz prüfen. Zeigt beide Antworten der doppelten Prüfung
+// (Feature I35) und die Entscheidung, die die App beim Import treffen würde.
+if let index = arguments.firstIndex(of: "--text"), index + 1 < arguments.count {
+    let text = arguments[index + 1]
+    let classifier = FoundationModelsClassifier()
+    let candidates = ClassificationPrompt.ordered(categories)
+    func name(_ answer: String) -> String {
+        categories.first { $0.id == answer || $0.name.lowercased() == answer.lowercased() }?.name ?? answer
+    }
+    do {
+        let normal = try await classifier.classify(text, among: categories, examples: [])
+        let reversed = try await classifier.classify(text, among: Array(categories.reversed()), examples: [])
+        print("Normale Reihenfolge:   \(name(normal))")
+        print("Umgekehrte Reihenfolge: \(name(reversed))")
+    } catch {
+        print("Fehler: \(error)")
+    }
+    let decision = await NoteSorter(classifier: classifier).decision(for: text, among: candidates, strict: true)
+    print("Import-Entscheidung:   \(decision.map { name($0.categoryID) } ?? "später erneut")")
+    if let suggestions = decision?.suggestionIDs, !suggestions.isEmpty {
+        print("Vorschläge:            \(suggestions.map(name).joined(separator: ", "))")
+    }
+    exit(0)
 }
 
 // `--pruefset`: das zurückgehaltene Prüfset statt des Entwicklungssets.
