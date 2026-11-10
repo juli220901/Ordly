@@ -18,7 +18,9 @@ public enum CategoryCatalog {
         NoteCategory(id: "business", name: "Business-Ideen", symbol: "lightbulb",
                      hint: "Ideen für ein eigenes Geschäft: Start-up, Produkt, Dienstleistung, Geschäftsmodell, Geld verdienen. Nicht: der eigene Job"),
         NoteCategory(id: "projekte", name: "Projektideen", symbol: "hammer",
-                     hint: "Private Vorhaben zum Selbermachen: Basteln, Bauen, Heimwerken, Programmieren, Elektronik. Nicht: Pflanzenpflege, Putzen"),
+                     hint: "Private Vorhaben zum Selbermachen: Basteln, Bauen, Heimwerken, Elektronik, eigene App- oder Website-Ideen. Nicht: Code, Befehle, Pflanzenpflege, Putzen"),
+        NoteCategory(id: "coding", name: "Coding & Software", symbol: "chevron.left.forwardslash.chevron.right",
+                     hint: "Alles mit Code und Computern: Code-Schnipsel, Terminal- und Shell-Befehle, Git, Docker, Python, Conda, Installationsanleitungen, Server, Fehlermeldungen, Programmieren lernen"),
         NoteCategory(id: "filme", name: "Filme & Serien", symbol: "film",
                      hint: "Filme, Serien, Staffeln, Dokus, Streaming, Kino, Schauspieler"),
         NoteCategory(id: "buecher", name: "Bücher", symbol: "book",
@@ -133,6 +135,9 @@ public enum CategoryCatalog {
         "garten": CategoryOptions(corrects: true),
         "kleidung": CategoryOptions(corrects: true),
         "haustiere": CategoryOptions(corrects: true),
+
+        // Code und Befehle müssen Zeichen für Zeichen stimmen: nie korrigieren.
+        "coding": CategoryOptions(),
 
         // Zugangsdaten sind sensibel: gesperrt (Feature I25), solange die Sperre eingeschaltet ist.
         "passwoerter": CategoryOptions(isLocked: true),

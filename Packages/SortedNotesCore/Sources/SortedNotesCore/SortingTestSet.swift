@@ -68,10 +68,18 @@ public enum SortingTestSet {
         // projekte
         .init("Hochbeet aus alten Paletten bauen", "projekte", alsoAccepted: ["garten"]),
         .init("Raspberry Pi als Wetterstation fürs Fenster", "projekte"),
-        .init("eigene Website mit Astro aufsetzen", "projekte"),
+        .init("eigene Website mit Astro aufsetzen", "projekte", alsoAccepted: ["coding"]),
         .init("Regal fürs Arbeitszimmer selber bauen", "projekte", alsoAccepted: ["haushalt"]),
         .init("altes Rennrad restaurieren und neu lackieren", "projekte", alsoAccepted: ["auto"]),
-        .init("Smart-Home-Lampen mit Home Assistant steuern", "projekte"),
+        .init("Smart-Home-Lampen mit Home Assistant steuern", "projekte", alsoAccepted: ["coding"]),
+
+        // coding
+        .init("python3 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt", "coding"),
+        .init("Docker: ROS2 starten mit docker start ros2 und docker exec -it ros2 bash", "coding"),
+        .init("conda env list, conda create -n mein_env python=3.11", "coding"),
+        .init("git rebase -i HEAD~3 zum Zusammenfassen von Commits", "coding"),
+        .init("Fehler: ModuleNotFoundError: No module named 'numpy'", "coding"),
+        .init("SSH-Key erzeugen: ssh-keygen -t ed25519", "coding"),
 
         // filme
         .init("Dune Part Two", "filme"),
@@ -332,7 +340,8 @@ public enum SortingTestSet {
         .init("Kurse für Senioren, wie man Smartphones benutzt – könnte man als Firma anbieten", "business"),
         .init("Startup-Idee: KI-Tool, das Rechnungen automatisch prüft", "business"),
         .init("Lampe aus Treibholz basteln", "projekte"),
-        .init("Discord-Bot für unsere Gruppe programmieren der an Geburtstage erinnert", "projekte"),
+        .init("Discord-Bot für unsere Gruppe programmieren der an Geburtstage erinnert", "projekte", alsoAccepted: ["coding"]),
+        .init("npm run dev geht nicht mehr, port 3000 belegt -> lsof -i :3000 und kill", "coding"),
         .init("Vogelhaus mit den Kindern bauen", "projekte"),
         .init("Breaking Bad nochmal von vorne", "filme"),
         .init("die neue Staffel von Stranger Things kommt raus", "filme"),
