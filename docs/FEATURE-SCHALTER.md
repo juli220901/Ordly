@@ -47,7 +47,10 @@ grep -rn "Feature I17" App Packages
 | I31 | `importNotes` – Import aus Apple Notizen | an | `NoteImport.swift`, `ImportNoteIntent` (Kurzbefehl-Aktion), `SortingCoordinator.importNote`, `Note.importKey`, Wiederherstellen zerlegter Notizen (`NoteImport.isFragment`, `SortingCoordinator.repair`), kein Aufteilen importierter Notizen, `ImportGuideView`, `SettingsView` (Anleitung), `AppDependencyManager` in `SortedNotesApp` |
 | I12 | `iCloudSync` – iCloud-Sync | aus | `CloudSync`, `CategoryStore` (iCloud-Schlüsselspeicher), `SettingsView` (Hinweis), iCloud-Entitlements und `UIBackgroundModes` in `project.yml` |
 | I18 | `processingLog` – Verarbeitungsprotokoll | aus | `ProcessingLog.swift`, `ProcessingLogStore`, `ProcessingLogView`, `SortingCoordinator.record` |
-| I34 | `resetData` – Alle Daten löschen | aus | `DataReset`, `SortingCoordinator.deleteEverything`, `CategoryStore.reset`, `SettingsView` (Knopf unter Entwicklung) |
+
+Ohne Schalter, immer da: Alle Daten löschen (I34, `DataReset`,
+`SortingCoordinator.deleteEverything`, `CategoryStore.reset`, letzter Abschnitt
+in `SettingsView`, mit Sicherheitsabfrage).
 
 Ohne eigenen Schalter, weil pro Kategorie einstellbar: Ankreuzliste (F1),
 Textbearbeitung (F2), Kürzen (F9). Lernen aus Korrekturen (I2) läuft immer

@@ -38,7 +38,7 @@ der Umsetzung steht in [KONZEPT.md](KONZEPT.md), die Schalter in der App in
 | I31 | Import aus Apple Notizen | Version 5 | `importNotes` |
 | I32 | Kategorien in der Übersicht verwalten | Version 5 | `manageCategories` |
 | I33 | Sonstiges neu sortieren | Version 5 | `resortOther` |
-| I34 | Alle Daten löschen | Version 5 | `resetData` |
+| I34 | Alle Daten löschen | Version 5 | – (immer da) |
 | I35 | Vorschläge in Sonstiges | Version 5 | `otherSuggestions` |
 | I36 | Alle Notizen neu sortieren | Version 5 | `resortAll` |
 | I37 | Kategorien anordnen | Version 5 | `arrangeCategories` |
@@ -326,7 +326,7 @@ und einen bezahlten Developer-Account braucht.
 | I31 | ✅ | **Import aus Apple Notizen** über eine Kurzbefehl-Aktion: Ordner mit gleichem Namen wie eine Kategorie landen direkt dort, der Rest wird still einsortiert, Doppel werden übersprungen | mittel | Apple bietet keinen direkten Zugriff auf Notizen |
 | I32 | ✅ | **Kategorien in der Übersicht verwalten:** unten in der Kategorien-Übersicht auswählen und neue anlegen | klein | Gleiche Ansichten wie in den Einstellungen |
 | I33 | ✅ | **Sonstiges neu sortieren:** Knopf in „Sonstiges“ und Hinweis nach neuen Kategorien; von Hand verschobene Notizen bleiben | klein | Dazu: Inhaltsfilter-Ablehnung wird im lockeren Modus wiederholt und im Protokoll mit Grund vermerkt |
-| I34 | ✅ | **Alle Daten löschen:** Knopf unter Einstellungen → Entwicklung, setzt die App wie frisch installiert zurück | klein | Zum Testen, standardmäßig aus |
+| I34 | ✅ | **Alle Daten löschen:** Knopf ganz unten in den Einstellungen mit Sicherheitsabfrage, setzt die App wie frisch installiert zurück | klein | Ohne Schalter |
 | I35 | ✅ | **Vorschläge in Sonstiges:** Importierte und neu sortierte Notizen werden doppelt geprüft (zweite Frage mit umgekehrter Reihenfolge); nur eine stabile Antwort zählt, sonst landen sie in „Sonstiges“ mit Knöpfen für bis zu drei mögliche Kategorien | klein | Kostet beim Import zwei bis vier Modellaufrufe pro Notiz |
 | I36 | ✅ | **Alle Notizen neu sortieren:** Knopf in den Einstellungen unter Kategorien, z. B. nach neuen Kategorien oder wenn Ordly aus Korrekturen gelernt hat. Von Hand verschobene, abgehakte und gesperrte Notizen bleiben | klein | Unsichere landen in „Sonstiges“ mit Vorschlägen (I35) |
 | I37 | ✅ | **Kategorien anordnen:** in der Übersicht oben anheften (Wischen oder langes Drücken) und über „Bearbeiten“ verschieben; „Sonstiges“ bleibt unten | klein | Reihenfolge für das Sprachmodell bleibt unverändert |

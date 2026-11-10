@@ -16,8 +16,7 @@ struct SettingsView: View {
     @Environment(CategoryStore.self) private var store
     @Environment(ProcessingLogStore.self) private var logStore
     @Environment(DraftImages.self) private var draftImages
-    /// Feature I34
-    @AppStorage(AppFeature.resetData.settingsKey) private var allowsReset = AppFeature.resetData.isEnabledByDefault
+    /// Alle Daten löschen, immer da, mit Sicherheitsabfrage.
     @State private var confirmsReset = false
     @AppStorage(SettingsKey.paperStyle) private var paperStyle = PaperStyle.lined
     @AppStorage(AppFeature.processingLog.settingsKey)
@@ -103,12 +102,6 @@ struct SettingsView: View {
                                 Label("Protokoll ansehen", systemImage: "doc.text.magnifyingglass")
                             }
                         }
-                        // Feature I34
-                        if group == .development, allowsReset {
-                            Button("Alle Daten löschen", systemImage: "trash", role: .destructive) {
-                                confirmsReset = true
-                            }
-                        }
                     } header: {
                         Text(group == .sorting ? "Funktionen · \(group.title)" : group.title)
                     } footer: {
@@ -125,6 +118,14 @@ struct SettingsView: View {
                         coordinator.unavailableMessage ?? "Bereit. Notizen werden lokal auf deinem iPhone sortiert.",
                         systemImage: coordinator.unavailableMessage == nil ? "checkmark.circle" : "exclamationmark.triangle"
                     )
+                }
+
+                Section {
+                    Button("Alle Daten löschen", systemImage: "trash", role: .destructive) {
+                        confirmsReset = true
+                    }
+                } footer: {
+                    Text("Löscht Notizen, Kategorien und Einstellungen, wie frisch installiert. Deine Apple Notizen bleiben unberührt.")
                 }
             }
             .navigationTitle("Einstellungen")

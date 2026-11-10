@@ -42,7 +42,6 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case importNotes
     case iCloudSync
     case processingLog
-    case resetData
 
     /// Abschnitte in den Einstellungen.
     public enum Group: String, CaseIterable, Sendable {
@@ -99,7 +98,6 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "I25"
         case .introduction: "I28"
         case .processingLog: "I18"
-        case .resetData: "I34"
         case .images: "F8"
         case .archive: "I11"
         case .linkPreviews: "I10"
@@ -117,7 +115,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .manageCategories, .arrangeCategories, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
         case .introduction, .widgets, .importNotes, .iCloudSync: .general
-        case .processingLog, .resetData: .development
+        case .processingLog: .development
         }
     }
 
@@ -150,7 +148,6 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "Kategorien sperren"
         case .introduction: "Einführung beim ersten Start"
         case .processingLog: "Verarbeitungsprotokoll"
-        case .resetData: "Alle Daten löschen"
         case .images: "Fotos in Notizen"
         case .archive: "Archiv"
         case .linkPreviews: "Link-Vorschau"
@@ -215,8 +212,6 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Einzelne Kategorien wie Tagebuch oder Finanzen mit Face ID sperren. Pro Kategorie einstellbar."
         case .introduction:
             "Kurze Einführung beim ersten Start, in der sich eine Beispielnotiz einsortiert."
-        case .resetData:
-            "Zeigt einen Knopf, der Notizen, Kategorien und Einstellungen löscht, wie frisch installiert. Zum Testen."
         case .processingLog:
             "Zeigt für die letzten Notizen Original, Kategorie und Ergebnis von Apple Intelligence, zum Kopieren und Weitergeben."
         case .images:
@@ -265,7 +260,6 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .categoryLock: "lock"
         case .introduction: "play.circle"
         case .processingLog: "list.bullet.clipboard"
-        case .resetData: "trash.slash"
         case .images: "photo"
         case .archive: "archivebox"
         case .linkPreviews: "link"
@@ -278,7 +272,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
 
     public var isEnabledByDefault: Bool {
         switch self {
-        case .favoritesBar, .processingLog, .resetData, .iCloudSync, .askWhenUnsure: false
+        case .favoritesBar, .processingLog, .iCloudSync, .askWhenUnsure: false
         default: true
         }
     }
