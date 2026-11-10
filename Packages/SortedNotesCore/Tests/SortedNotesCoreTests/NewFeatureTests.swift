@@ -132,6 +132,18 @@ struct CategorySuggestionTests {
         ) == nil)
     }
 
+    @Test func similarNamesAreRejected() {
+        let custom = existing + [NoteCategory(id: "projektideen", name: "Projektideen", symbol: "hammer", hint: "")]
+        for name in ["Ideen & Projekte", "Neue Ideen", "Projekte", "Einkäufe Liste", "business-ideen"] {
+            #expect(CategorySuggestionRules.validated(
+                CategorySuggestion(name: name, hint: "", noteIndices: [0, 1]), noteCount: 5, existing: custom
+            ) == nil, "\(name)")
+        }
+        #expect(CategorySuggestionRules.validated(
+            CategorySuggestion(name: "Weinliste", hint: "", noteIndices: [0, 1]), noteCount: 5, existing: custom
+        ) != nil)
+    }
+
     @Test func promptListsNotesAndCategories() {
         let prompt = CategorySuggestionPrompt(notes: ["Riesling probieren", "Merlot\nkaufen"], existing: existing)
         #expect(prompt.text.contains("1. Riesling probieren"))
