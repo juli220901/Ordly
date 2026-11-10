@@ -22,6 +22,8 @@ struct CategoriesView: View {
     /// Feature I33
     @AppStorage(AppFeature.resortOther.settingsKey) private var allowsResort = AppFeature.resortOther.isEnabledByDefault
     @AppStorage(SettingsKey.resortCategorySnapshot) private var resortSnapshot = ""
+    @AppStorage(AppFeature.mergeDuplicates.settingsKey)
+    private var mergesDuplicates = AppFeature.mergeDuplicates.isEnabledByDefault
     @State private var query = ""
 
     var body: some View {
@@ -47,6 +49,13 @@ struct CategoriesView: View {
         .task(id: otherNotes.count) {
             await coordinator.refreshCategorySuggestion(otherNotes: otherNotes)
         }
+    }
+
+    /// Bei Ankreuzlisten die offenen Einträge wie in der Liste selbst, sonst die Notizen.
+    private func displayedCount(for categoryID: String, notes: [Note]) -> Int {
+        let inCategory = notes.filter { $0.categoryID == categoryID }
+        guard store.configuration.options(for: categoryID).display == .checklist else { return inCategory.count }
+        return ChecklistView.openCount(of: inCategory, mergesDuplicates: mergesDuplicates)
     }
 
     /// Feature I33: aktive Kategorien als vergleichbarer Text.
@@ -149,7 +158,7 @@ struct CategoriesView: View {
                                 Image(systemName: "lock.fill")
                                     .foregroundStyle(.secondary)
                             }
-                            CountText(count: counts[category.id] ?? 0)
+                            CountText(count: displayedCount(for: category.id, notes: notes))
                         }
                     }
                 }

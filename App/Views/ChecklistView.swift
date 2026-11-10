@@ -36,6 +36,16 @@ struct ChecklistView: View {
         var aisle: Aisle { items.first?.section.flatMap(Aisle.init(rawValue:)) ?? .other }
     }
 
+    /// Offene Zeilen der Liste, so gezählt, wie sie angezeigt werden: gleiche Einträge
+    /// zusammengefasst (I19), dazu Notizen, deren Einträge noch entstehen. Für die
+    /// Zahl in der Kategorien-Übersicht und unten in der Liste.
+    static func openCount(of notes: [Note], mergesDuplicates: Bool) -> Int {
+        let open = notes.flatMap(\.sortedItems).filter { !$0.isDone }.map(\.text)
+        let rows = mergesDuplicates ? ChecklistGrouping.groups(of: open).count : open.count
+        let waiting = notes.filter { $0.allItems.isEmpty && !$0.text.isEmpty }.count
+        return rows + waiting
+    }
+
     private func entries(for items: [ListItem]) -> [Entry] {
         guard mergesDuplicates else {
             return items.map { Entry(items: [$0], label: $0.text) }
@@ -131,7 +141,10 @@ struct ChecklistView: View {
                 }
             }
         }
-        .noteListToolbar(count: nil)
+        .noteListToolbar(status: { () -> String? in
+            let count = Self.openCount(of: notes, mergesDuplicates: mergesDuplicates)
+            return count > 0 ? "\(count) offen" : nil
+        }())
         .task(id: notes.count) {
             createMissingItems()
         }

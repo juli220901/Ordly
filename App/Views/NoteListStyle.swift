@@ -44,12 +44,18 @@ extension View {
     /// Wie in Apple Notizen: großer Titel, in der Fußleiste in der Mitte `count` Notizen,
     /// rechts eine neue Notiz.
     func noteListToolbar(count: Int?) -> some View {
-        modifier(NoteListToolbar(count: count))
+        let status = count.flatMap { $0 > 0 ? ($0 == 1 ? "1 Notiz" : "\($0) Notizen") : nil }
+        return modifier(NoteListToolbar(status: status))
+    }
+
+    /// Wie `noteListToolbar(count:)`, mit eigenem Text in der Mitte, z. B. „12 offen“.
+    func noteListToolbar(status: String?) -> some View {
+        modifier(NoteListToolbar(status: status))
     }
 }
 
 private struct NoteListToolbar: ViewModifier {
-    let count: Int?
+    let status: String?
     @Environment(\.startNewNote) private var startNewNote
     /// Feature I30
     @AppStorage(AppFeature.newNoteButton.settingsKey)
@@ -59,9 +65,9 @@ private struct NoteListToolbar: ViewModifier {
         content
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-            if let count, count > 0 {
+            if let status {
                 ToolbarItem(placement: .status) {
-                    Text(count == 1 ? "1 Notiz" : "\(count) Notizen")
+                    Text(status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
