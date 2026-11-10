@@ -73,6 +73,23 @@ struct WidgetSnapshotTests {
         #expect(WidgetSnapshot.listCategoryID(among: []) == nil)
     }
 
+    @Test func chosenCategoryOrDefault() {
+        let shopping = WidgetSnapshot.List(categoryID: "einkauf", title: "Einkaufsliste", symbol: "cart", items: [], openCount: 0)
+        let films = WidgetSnapshot.notesList(categoryID: "filme", title: "Filme", symbol: "film", noteTitles: ["Dune", "Alien"])
+        let snapshot = WidgetSnapshot(isEnabled: true, list: shopping, lists: [shopping, films], updatedAt: wednesday)
+        #expect(snapshot.list(forCategoryID: nil) == shopping)
+        #expect(snapshot.list(forCategoryID: "filme") == films)
+        #expect(snapshot.list(forCategoryID: "tagebuch") == nil)
+        #expect(!films.isChecklist && films.openCount == 2)
+    }
+
+    @Test func readsOlderSnapshots() throws {
+        let json = #"{"isEnabled":true,"updatedAt":0,"list":{"categoryID":"einkauf","title":"E","symbol":"cart","items":[],"openCount":0}}"#
+        let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: Data(json.utf8))
+        #expect(snapshot.lists.isEmpty)
+        #expect(snapshot.list?.isChecklist == true)
+    }
+
     @Test func codable() throws {
         let snapshot = WidgetSnapshot(
             isEnabled: true,

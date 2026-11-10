@@ -35,31 +35,39 @@ enum WidgetSync {
         guard AppFeature.widgets.isEnabled else {
             return WidgetSnapshot(isEnabled: false, list: nil, updatedAt: .now)
         }
-        let checklists = configuration.activeCategories
-            .filter { configuration.options(for: $0.id).display == .checklist }
-            .map(\.id)
-        guard let categoryID = WidgetSnapshot.listCategoryID(among: checklists),
-              let category = configuration.category(withID: categoryID) else {
-            return WidgetSnapshot(isEnabled: true, list: nil, updatedAt: .now)
-        }
-        // Gesperrte Kategorien (Feature I25) zeigen keine Einträge auf dem Sperrbildschirm.
-        if AppFeature.categoryLock.isEnabled, configuration.options(for: categoryID).isLocked {
-            return WidgetSnapshot(isEnabled: true, list: nil, updatedAt: .now)
-        }
+        // Gesperrte Kategorien (Feature I25) zeigen keine Einträge auf dem Sperrbildschirm
+        // und tauchen auch in der Auswahl des Widgets nicht auf.
+        let locks = AppFeature.categoryLock.isEnabled
+        let categories = configuration.arranged(configuration.activeCategories)
+            .filter { !(locks && configuration.options(for: $0.id).isLocked) }
 
         let descriptor = FetchDescriptor<Note>(
-            predicate: Note.visible(inCategory: categoryID),
+            predicate: #Predicate { $0.deletedAt == nil && $0.archivedAt == nil && $0.categoryID != nil },
             sortBy: [SortDescriptor(\.createdAt)]
         )
-        let notes = (try? context.fetch(descriptor)) ?? []
-        let open = notes.flatMap(\.sortedItems).filter { !$0.isDone }.map(\.text)
-        let list = WidgetSnapshot.list(
-            categoryID: categoryID,
-            title: category.name,
-            symbol: category.symbol,
-            openItems: open,
-            mergesDuplicates: AppFeature.mergeDuplicates.isEnabled
-        )
-        return WidgetSnapshot(isEnabled: true, list: list, updatedAt: .now)
+        let notesByCategory = Dictionary(grouping: (try? context.fetch(descriptor)) ?? [], by: { $0.categoryID ?? "" })
+        let mergesDuplicates = AppFeature.mergeDuplicates.isEnabled
+
+        let lists = categories.map { category in
+            let notes = notesByCategory[category.id] ?? []
+            if configuration.options(for: category.id).display == .checklist {
+                let open = notes.flatMap(\.sortedItems).filter { !$0.isDone }.map(\.text)
+                return WidgetSnapshot.list(
+                    categoryID: category.id, title: category.name, symbol: category.symbol,
+                    openItems: open, mergesDuplicates: mergesDuplicates
+                )
+            }
+            // Neueste zuerst, wie in der Liste der Kategorie.
+            let titles = notes.reversed().map { note in
+                let title = NoteListLayout.titleAndPreview(of: note.displayText).title
+                return title.isEmpty ? "Neue Notiz" : title
+            }
+            return WidgetSnapshot.notesList(categoryID: category.id, title: category.name, symbol: category.symbol, noteTitles: titles)
+        }
+
+        // Ohne gewählte Kategorie wie bisher: die Einkaufsliste, sonst die erste Ankreuzliste.
+        let checklists = lists.filter(\.isChecklist).map(\.categoryID)
+        let defaultList = WidgetSnapshot.listCategoryID(among: checklists).flatMap { id in lists.first { $0.categoryID == id } }
+        return WidgetSnapshot(isEnabled: true, list: defaultList, lists: lists, updatedAt: .now)
     }
 }

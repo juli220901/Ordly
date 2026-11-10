@@ -223,7 +223,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .remindersApp:
             "To-dos und Einkaufslisten in Apples Erinnerungen-App übernehmen. Du wählst vorher aus, was übernommen wird."
         case .widgets:
-            "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und deine Einkaufsliste auf einen Blick."
+            "Widgets für Home- und Sperrbildschirm: neue Notiz mit einem Tipp und eine Kategorie deiner Wahl auf einen Blick, z. B. die Einkaufsliste."
         case .importNotes:
             "Aktion für die Kurzbefehle-App, mit der du deine Apple Notizen nach Ordly holst. Ordly sortiert sie danach ein."
         case .iCloudSync:
