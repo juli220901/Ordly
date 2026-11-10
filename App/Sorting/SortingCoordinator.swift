@@ -203,21 +203,6 @@ final class SortingCoordinator {
         resort(resortableOtherNotes())
     }
 
-    /// Feature I31/I35: importierte Notizen, die das Modell einsortiert hat (nicht von Hand
-    /// verschoben und nicht über den Ordner zugeordnet).
-    func resortableImportedNotes() -> [Note] {
-        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey != nil && $0.deletedAt == nil })
-        let imported = (try? context.fetch(descriptor)) ?? []
-        return imported.filter { $0.sortedAt != nil && $0.archivedAt == nil && !$0.isManuallyAssigned }
-    }
-
-    /// Feature I31/I35: sortiert importierte Notizen noch einmal, diesmal streng: Unsichere
-    /// landen in „Sonstiges“ mit Vorschlägen. Gibt die Anzahl zurück.
-    @discardableResult
-    func resortImported() -> Int {
-        resort(resortableImportedNotes())
-    }
-
     /// Setzt die Notizen zurück, als wären sie neu geschrieben, und sortiert sie still und streng neu.
     private func resort(_ notes: [Note]) -> Int {
         for note in notes {
