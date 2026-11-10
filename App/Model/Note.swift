@@ -34,6 +34,8 @@ final class Note {
     var remindersAddedAt: Date? = nil
     /// Feature I31: Kennung aus `NoteImport.key`, wenn die Notiz aus Apple Notizen importiert wurde.
     var importKey: String? = nil
+    /// Feature I35: mögliche Kategorien, wenn die Notiz unsicher in „Sonstiges“ gelandet ist.
+    var suggestedCategoryIDs: [String] = []
     @Relationship(deleteRule: .cascade, inverse: \ListItem.note)
     var items: [ListItem]? = []
     /// Feature F8

@@ -143,4 +143,37 @@ struct AskWhenUnsureTests {
             .decision(for: "Der Schwarm", among: categories, withAlternative: true)
         #expect(decision == NoteSorter.Decision(categoryID: "filme"))
     }
+    // MARK: Feature I35
+
+    @Test func strictKeepsStableTopic() async {
+        let decision = await NoteSorter(classifier: Always(id: "buecher"))
+            .decision(for: "Der Schwarm", among: categories, strict: true)
+        #expect(decision == NoteSorter.Decision(categoryID: "buecher"))
+    }
+
+    @Test func strictSendsUnstableAnswerToOtherWithSuggestions() async {
+        let decision = await NoteSorter(classifier: FirstInList())
+            .decision(for: "Der Schwarm", among: categories, strict: true)
+        #expect(decision?.categoryID == CategoryCatalog.otherID)
+        #expect(decision?.suggestionIDs == ["filme", "buecher"])
+    }
+
+    @Test func strictAsksWithoutOtherWhenModelChoosesOther() async {
+        struct OtherUnlessMissing: NoteClassifier {
+            func classify(_ note: String, among categories: [NoteCategory], examples: [SortingExample]) async throws -> String {
+                categories.contains { $0.id == CategoryCatalog.otherID } ? CategoryCatalog.otherID : categories[0].id
+            }
+        }
+        let decision = await NoteSorter(classifier: OtherUnlessMissing())
+            .decision(for: "python3 -m venv .venv", among: categories, strict: true)
+        #expect(decision?.categoryID == CategoryCatalog.otherID)
+        #expect(decision?.suggestionIDs == ["filme", "buecher"])
+    }
+
+    @Test func strictPassesSuggestionsThroughAssignments() async {
+        let assignments = await NoteSorter(classifier: FirstInList())
+            .assignments(for: "Der Schwarm", among: categories, splitter: nil, strict: true)
+        #expect(assignments?.first?.categoryID == CategoryCatalog.otherID)
+        #expect(assignments?.first?.suggestionIDs == ["filme", "buecher"])
+    }
 }

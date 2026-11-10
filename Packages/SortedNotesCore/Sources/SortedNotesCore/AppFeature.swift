@@ -12,6 +12,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
     case splitNotes
     case categorySuggestions
     case resortOther
+    case otherSuggestions
     case sortButton
     case sortingFeedback
     case quickChange
@@ -74,6 +75,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .splitNotes: "I1"
         case .categorySuggestions: "I21"
         case .resortOther: "I33"
+        case .otherSuggestions: "I35"
         case .sortButton: "F3"
         case .sortingFeedback: "–"
         case .quickChange: "I17"
@@ -106,7 +108,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
 
     public var group: Group {
         switch self {
-        case .automaticSorting, .splitNotes, .categorySuggestions, .resortOther, .askWhenUnsure: .sorting
+        case .automaticSorting, .splitNotes, .categorySuggestions, .resortOther, .otherSuggestions, .askWhenUnsure: .sorting
         case .sortButton, .sortingFeedback, .quickChange, .favoritesBar, .images: .editor
         case .mergeDuplicates, .aisleGrouping, .deadlines, .pinning, .similarNotes, .search, .allNotes, .newNoteButton, .manageCategories, .trash, .archive, .linkPreviews: .notes
         case .reminders, .calendarEvents, .remindersApp, .categoryLock: .privacy
@@ -121,6 +123,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .splitNotes: "Notizen aufteilen"
         case .categorySuggestions: "Neue Kategorien vorschlagen"
         case .resortOther: "Sonstiges neu sortieren"
+        case .otherSuggestions: "Vorschläge in Sonstiges"
         case .sortButton: "Einsortieren-Knopf"
         case .sortingFeedback: "Rückmeldung nach dem Sortieren"
         case .quickChange: "„Ändern“ in der Rückmeldung"
@@ -162,6 +165,8 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
             "Landen viele ähnliche Notizen in „Sonstiges“, schlägt die Kategorien-Übersicht eine passende neue Kategorie vor."
         case .resortOther:
             "Notizen aus „Sonstiges“ noch einmal sortieren lassen, z. B. nach neuen Kategorien. Von dir dorthin verschobene bleiben."
+        case .otherSuggestions:
+            "War sich Apple Intelligence bei importierten oder neu sortierten Notizen nicht sicher, stehen sie in „Sonstiges“ mit Knöpfen für die möglichen Kategorien."
         case .sortButton:
             "Knopf im Editor, um eine Notiz sofort einzusortieren. Ohne ihn wird beim Schließen der App sortiert."
         case .sortingFeedback:
@@ -227,6 +232,7 @@ public enum AppFeature: String, CaseIterable, Identifiable, Sendable {
         case .splitNotes: "scissors"
         case .categorySuggestions: "wand.and.stars"
         case .resortOther: "arrow.triangle.2.circlepath"
+        case .otherSuggestions: "hand.tap"
         case .sortButton: "tray.and.arrow.down"
         case .sortingFeedback: "text.bubble"
         case .quickChange: "arrow.triangle.swap"

@@ -179,6 +179,7 @@ final class SortingCoordinator {
         note.categoryID = nil
         note.sortedAt = nil
         note.isManuallyAssigned = false
+        note.suggestedCategoryIDs = []
         note.needsProcessing = true
         try? context.save()
     }
@@ -199,7 +200,26 @@ final class SortingCoordinator {
     /// neuer Kategorien. Von Hand dorthin verschobene bleiben. Gibt die Anzahl zurück.
     @discardableResult
     func resortOther() -> Int {
-        let notes = resortableOtherNotes()
+        resort(resortableOtherNotes())
+    }
+
+    /// Feature I31/I35: importierte Notizen, die das Modell einsortiert hat (nicht von Hand
+    /// verschoben und nicht über den Ordner zugeordnet).
+    func resortableImportedNotes() -> [Note] {
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.importKey != nil && $0.deletedAt == nil })
+        let imported = (try? context.fetch(descriptor)) ?? []
+        return imported.filter { $0.sortedAt != nil && $0.archivedAt == nil && !$0.isManuallyAssigned }
+    }
+
+    /// Feature I31/I35: sortiert importierte Notizen noch einmal, diesmal streng: Unsichere
+    /// landen in „Sonstiges“ mit Vorschlägen. Gibt die Anzahl zurück.
+    @discardableResult
+    func resortImported() -> Int {
+        resort(resortableImportedNotes())
+    }
+
+    /// Setzt die Notizen zurück, als wären sie neu geschrieben, und sortiert sie still und streng neu.
+    private func resort(_ notes: [Note]) -> Int {
         for note in notes {
             // Wie neu geschrieben: ursprünglicher Text, keine Einträge.
             if let original = note.originalText {
@@ -211,6 +231,7 @@ final class SortingCoordinator {
             }
             note.categoryID = nil
             note.sortedAt = nil
+            note.suggestedCategoryIDs = []
             note.needsProcessing = true
             quietNoteIDs.insert(note.persistentModelID)
         }
@@ -225,6 +246,7 @@ final class SortingCoordinator {
         note.categoryID = categoryID
         note.sortedAt = .now
         note.isManuallyAssigned = true
+        note.suggestedCategoryIDs = []
         note.needsProcessing = true
         let example = note.originalText ?? note.text
         if !example.isEmpty {
@@ -632,11 +654,15 @@ final class SortingCoordinator {
                 : ImageContext.classificationText(note: note.text, images: images.map(\.analysis))
             // Importierte (I31) und neu sortierte (I33) Notizen bleiben ganz: Sie wurden
             // bewusst so geschrieben, und Aufteilen zerlegte z. B. Songtexte Zeile für Zeile.
-            let canSplit = images.isEmpty && note.importKey == nil && !quietNoteIDs.contains(note.persistentModelID)
+            let isResorted = note.importKey != nil || quietNoteIDs.contains(note.persistentModelID)
+            let canSplit = images.isEmpty && !isResorted
             let start = ContinuousClock.now
             guard let assignments = await sorter.assignments(
                 for: input, among: candidates, examples: examples, splitter: canSplit ? allowedSplitter : nil,
-                withAlternative: AppFeature.askWhenUnsure.isEnabled  // Feature F5
+                withAlternative: AppFeature.askWhenUnsure.isEnabled,  // Feature F5
+                // Feature I35: Bei importierten und neu sortierten Notizen zählt nur eine
+                // stabile Antwort, unsichere landen mit Vorschlägen in „Sonstiges“.
+                strict: isResorted
             ), let first = assignments.first else {
                 return false
             }
@@ -656,6 +682,7 @@ final class SortingCoordinator {
             }
             note.categoryID = first.categoryID
             note.sortedAt = .now
+            note.suggestedCategoryIDs = first.suggestionIDs  // Feature I35
             try? context.save()
 
             let sortedInto = assignments.compactMap { configuration.category(withID: $0.categoryID) }
@@ -683,6 +710,7 @@ final class SortingCoordinator {
                     return assignments.count > 1 ? "\(name): \(assignment.text)" : name
                 }.joined(separator: " | "),
                 detail: first.failure.map { "Sonstiges, weil \($0)" }
+                    ?? suggestionSummary(first.suggestionIDs, in: configuration)
                     ?? (assignments.count > 1
                         ? "aufgeteilt in \(assignments.count) Teile"
                         : alternative.map { "unsicher, Rückfrage: \($0.name)" } ?? ""),
@@ -690,6 +718,13 @@ final class SortingCoordinator {
             )
         }
         return true
+    }
+
+    /// Feature I35: Vorschläge fürs Protokoll, `nil` ohne Vorschläge.
+    private func suggestionSummary(_ ids: [String], in configuration: CategoryConfiguration) -> String? {
+        guard !ids.isEmpty else { return nil }
+        let names = ids.map { configuration.category(withID: $0)?.name ?? $0 }
+        return "unsicher, Vorschläge: " + names.joined(separator: ", ")
     }
 
     private func process(_ notes: [Note]) async {

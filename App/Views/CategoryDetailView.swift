@@ -50,6 +50,8 @@ private struct NotesListView: View {
     /// Feature I33
     @AppStorage(AppFeature.resortOther.settingsKey) private var allowsResort = AppFeature.resortOther.isEnabledByDefault
     @State private var confirmsResort = false
+    /// Feature I35
+    @AppStorage(AppFeature.otherSuggestions.settingsKey) private var showsSuggestions = AppFeature.otherSuggestions.isEnabledByDefault
     @Query private var notes: [Note]
 
     init(categoryID: String?, symbol: String) {
@@ -136,7 +138,13 @@ private struct NotesListView: View {
         NavigationLink {
             NoteDetailView(note: note)
         } label: {
-            NoteRow(note: note)
+            VStack(alignment: .leading, spacing: 8) {
+                NoteRow(note: note)
+                // Feature I35: mögliche Kategorien zum schnellen Einsortieren.
+                if showsSuggestions, categoryID == CategoryCatalog.otherID, !note.suggestedCategoryIDs.isEmpty {
+                    SuggestedCategoryButtons(note: note)
+                }
+            }
         }
         .swipeActions(edge: .leading) {
             if allowsPinning {
@@ -314,6 +322,36 @@ struct NoteRow: View {
 }
 
 /// Menüeinträge zum Verschieben einer Notiz in eine andere Kategorie.
+/// Feature I35: Knöpfe mit den möglichen Kategorien einer unsicher einsortierten Notiz.
+private struct SuggestedCategoryButtons: View {
+    let note: Note
+    @Environment(CategoryStore.self) private var store
+    @Environment(SortingCoordinator.self) private var coordinator
+
+    var body: some View {
+        let categories = note.suggestedCategoryIDs.compactMap(store.configuration.category(withID:))
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(categories) { category in
+                    Button {
+                        withAnimation { coordinator.move(note, to: category.id) }
+                    } label: {
+                        Label(category.name, systemImage: category.symbol)
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(.tint.opacity(0.12), in: .capsule)
+                    }
+                    // Eigener Tippbereich statt der ganzen Zeile.
+                    .buttonStyle(.borderless)
+                    .accessibilityHint("Verschiebt die Notiz nach \(category.name)")
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
 struct MoveMenu: View {
     let note: Note
     @Environment(CategoryStore.self) private var store

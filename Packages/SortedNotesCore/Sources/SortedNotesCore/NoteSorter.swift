@@ -28,13 +28,19 @@ public struct NoteSorter: Sendable {
         public let alternativeID: String?
         /// Warum die Notiz in „Sonstiges“ gelandet ist, wenn das Modell nicht antworten konnte.
         public let failure: String?
+        /// Feature I35: mögliche Kategorien für eine unsichere Notiz in „Sonstiges“.
+        public let suggestionIDs: [String]
 
-        public init(categoryID: String, alternativeID: String? = nil, failure: String? = nil) {
+        public init(categoryID: String, alternativeID: String? = nil, failure: String? = nil, suggestionIDs: [String] = []) {
             self.categoryID = categoryID
             self.alternativeID = alternativeID
             self.failure = failure
+            self.suggestionIDs = suggestionIDs
         }
     }
+
+    /// Feature I35: höchstens so viele Vorschläge für eine Notiz in „Sonstiges“.
+    public static let maxSuggestions = 3
 
     /// Liefert die ID einer der übergebenen Kategorien oder „Sonstiges“.
     /// `nil` heißt: Das Modell ist gerade nicht verfügbar, später erneut versuchen.
@@ -47,11 +53,14 @@ public struct NoteSorter: Sendable {
     }
 
     /// Wie `categoryID(for:)`, mit `withAlternative` auch eine Alternative (Feature F5).
+    /// Mit `strict` (Feature I35, z. B. für importierte Notizen) zählt nur eine stabile
+    /// Antwort, sonst landet die Notiz in „Sonstiges“ mit Vorschlägen.
     public func decision(
         for note: String,
         among categories: [NoteCategory],
         examples: [SortingExample] = [],
-        withAlternative: Bool = false
+        withAlternative: Bool = false,
+        strict: Bool = false
     ) async -> Decision? {
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         var candidates = categories.filter { $0.id != CategoryCatalog.otherID }
@@ -68,6 +77,9 @@ public struct NoteSorter: Sendable {
         do {
             let answer = try await classifier.classify(text, among: candidates, examples: examples)
             let id = Self.resolve(answer, among: candidates)
+            if strict {
+                return try await strictDecision(for: text, first: id, among: candidates, examples: examples)
+            }
             guard withAlternative else { return Decision(categoryID: id) }
 
             // Feature F5: Unsicherheit erkennen, indem das Modell ein zweites Mal mit
@@ -87,6 +99,39 @@ public struct NoteSorter: Sendable {
         } catch {
             return Decision(categoryID: CategoryCatalog.otherID, failure: "Fehler des Sprachmodells: \(error)")
         }
+    }
+
+    /// Feature I35: Das Modell wird ein zweites Mal mit umgekehrter Reihenfolge gefragt
+    /// (wie bei F5). Nur wenn beide Antworten dieselbe Themenkategorie nennen, wird sie
+    /// genommen. Sonst kommt die Notiz nach „Sonstiges“, und die genannten Kategorien
+    /// werden Vorschläge. Gibt es so zu wenige, wird ohne „Sonstiges“ nachgefragt.
+    private func strictDecision(
+        for text: String,
+        first: String,
+        among candidates: [NoteCategory],
+        examples: [SortingExample]
+    ) async throws -> Decision {
+        let other = CategoryCatalog.otherID
+        let reversed = try await classifier.classify(text, among: candidates.reversed(), examples: examples)
+        let second = Self.match(reversed, among: candidates)
+        if second == first, first != other {
+            return Decision(categoryID: first)
+        }
+
+        var suggestions: [String] = []
+        func add(_ id: String?) {
+            guard let id, id != other, !suggestions.contains(id), suggestions.count < Self.maxSuggestions else { return }
+            suggestions.append(id)
+        }
+        add(first)
+        add(second)
+
+        let topics = candidates.filter { $0.id != other }
+        for order in [topics, topics.reversed()] where suggestions.count < min(2, topics.count) {
+            let answer = try await classifier.classify(text, among: order, examples: examples)
+            add(Self.match(answer, among: order))
+        }
+        return Decision(categoryID: other, suggestionIDs: suggestions)
     }
 
     static func apply(_ prefilter: Prefilter, to categories: [NoteCategory], scores: [String: Double]) -> [NoteCategory] {

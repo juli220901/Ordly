@@ -26,7 +26,14 @@ struct SettingsView: View {
     private var syncsWithICloud = AppFeature.iCloudSync.isEnabledByDefault
     @AppStorage(AppFeature.importNotes.settingsKey)
     private var allowsImport = AppFeature.importNotes.isEnabledByDefault
+    /// Feature I35
+    @State private var confirmsImportResort = false
     @State private var path: [SettingsRoute] = DemoScene.current?.settingsPath ?? []
+
+    /// Feature I35: Gibt es importierte Notizen, die das Modell einsortiert hat?
+    private var hasResortableImports: Bool {
+        !coordinator.resortableImportedNotes().isEmpty
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -57,8 +64,21 @@ struct SettingsView: View {
                         NavigationLink(value: SettingsRoute.importGuide) {
                             Label("Apple Notizen importieren", systemImage: "square.and.arrow.down.on.square")
                         }
+                        // Feature I35: frühere Importe streng nachsortieren.
+                        if hasResortableImports {
+                            Button("Importierte Notizen neu sortieren", systemImage: "arrow.triangle.2.circlepath") {
+                                confirmsImportResort = true
+                            }
+                        }
                     } footer: {
-                        Text("Schritt für Schritt erklärt: deine bisherigen Notizen mit einem Kurzbefehl nach Ordly holen.")
+                        Text("Schritt für Schritt erklärt: deine bisherigen Notizen mit einem Kurzbefehl nach Ordly holen. Beim Neusortieren landen unsichere Notizen in „Sonstiges“, mit Knöpfen für die möglichen Kategorien.")
+                    }
+                    .confirmationDialog("Importierte Notizen neu sortieren?", isPresented: $confirmsImportResort, titleVisibility: .visible) {
+                        Button("Neu sortieren") {
+                            coordinator.resortImported()
+                        }
+                    } message: {
+                        Text("Ordly sortiert alle importierten Notizen noch einmal. Notizen, die du selbst verschoben hast oder die über ihren Ordner zugeordnet wurden, bleiben.")
                     }
                 }
 
