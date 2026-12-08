@@ -1,8 +1,3 @@
-immer wenn etwas fertig ist (ein feature oder so automatisch branch in main mergen und den feature branch löschen)
-
-du musst dich nicht um altbestände kümmern da die app nur mit demo daten momentan genutzt wird und deshalb keine unnötigen kompabilitäts sachen gemacht werdne müssen
-
-
 # Ordly
 
 iOS-Notiz-App (iOS 26, SwiftUI, SwiftData), die Notizen mit Apples
@@ -16,6 +11,12 @@ bekommt einen Fall in `AppFeature` (SortedNotesCore) und damit automatisch
 einen Schalter unter Einstellungen → Funktionen. Jede Funktion wird in
 `docs/FEATURE-SCHALTER.md` eingetragen und im Code mit `Feature <ID>`
 markiert, damit sie sich leicht wieder entfernen lässt.
+
+## Arbeitsweise
+
+- Ist ein Feature fertig, den Feature-Branch in `main` mergen und danach löschen.
+- Die App läuft derzeit nur mit Demodaten. Migrationen oder Rückwärtskompatibilität
+  für alte Datenbestände sind deshalb nicht nötig.
 
 ## Aufbau
 
@@ -40,7 +41,7 @@ markiert, damit sie sich leicht wieder entfernen lässt.
     `INFO.txt` landen als einzelner Commit auf dem Branch `ci-ergebnisse`
     (`git fetch origin ci-ergebnisse`), weil Artefakt-Downloads aus der
     Cloud-Umgebung blockiert sind.
-- Das Repo ist privat: macOS-Minuten zählen zehnfach. Unnötige Pushes
+- macOS-Minuten in der CI sind teuer. Unnötige Pushes
   vermeiden, Änderungen bündeln.
 - Das Sprachmodell läuft nicht in der CI. Echte Sortierqualität wird auf
   einem Gerät mit Apple Intelligence getestet.

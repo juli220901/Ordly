@@ -247,7 +247,7 @@ public enum SortingTestSet {
 
         // passwoerter
         .init("WLAN-Passwort Gäste: Sonnenblume42", "passwoerter", alsoAccepted: ["haushalt"]),
-        .init("Netflix Login: lisa.m@web.de / Kino123", "passwoerter", alsoAccepted: ["filme"]),
+        .init("Netflix Login: lisa.m@example.com / Kino123", "passwoerter", alsoAccepted: ["filme"]),
         .init("PIN Fahrradschloss 4711", "passwoerter", alsoAccepted: ["auto"]),
         .init("Benutzername Uni-Portal: s4821923", "passwoerter", alsoAccepted: ["uni"]),
         .init("Apple-ID Wiederherstellungsschlüssel: K7PQ-9XLM-22RT", "passwoerter"),
@@ -434,6 +434,6 @@ public enum SortingTestSet {
         .init("ok", "sonstiges"),
         .init("Fahrstuhl im Büro riecht komisch", "sonstiges", alsoAccepted: ["arbeit"]),
         .init("login fürs elster portal: max.k / passwort steht im ordner nicht", "passwoerter", alsoAccepted: ["finanzen"]),
-        .init("Spotify – mail: jule99@gmx.de pw: Lalala!88", "passwoerter", alsoAccepted: ["musik"]),
+        .init("Spotify – mail: jule99@example.com pw: Lalala!88", "passwoerter", alsoAccepted: ["musik"]),
     ]
 }
