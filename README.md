@@ -5,7 +5,7 @@ Eine iOS-Notiz-App ohne Ordner und Tags: Beim Schließen sortiert Apples
 On-Device-Sprachmodell jede Notiz automatisch in die passende Kategorie.
 Keine Cloud, kein Account, alles bleibt auf dem iPhone.
 
-[![CI](https://github.com/juli220901/sortedNotes/actions/workflows/ci.yml/badge.svg)](https://github.com/juli220901/sortedNotes/actions/workflows/ci.yml)
+[![CI](https://github.com/juli220901/Ordly/actions/workflows/ci.yml/badge.svg)](https://github.com/juli220901/Ordly/actions/workflows/ci.yml)
 ![iOS 26](https://img.shields.io/badge/iOS-26-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-SwiftData-0A84FF)
